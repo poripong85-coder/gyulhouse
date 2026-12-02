@@ -1,0 +1,248 @@
+/**
+ * 귤 하우스 방문 신청 접수 (Google Apps Script)
+ *
+ * 이 스크립트는 구글 시트에 붙어서 세 가지 일을 해요.
+ *   1. 홈페이지 신청 양식에서 보낸 신청을 '신청' 시트에 한 줄씩 쌓아요.
+ *   2. 새 신청이 오면 NOTIFY_EMAIL 로 알림 메일을 보내요.
+ *   3. 웹 앱 주소 뒤에 ?admin=관리자키 를 붙여 열면 관리자 페이지를 보여줘요.
+ *
+ * 처음 한 번은 편집기에서 setup 함수를 실행하세요. 관리자 키가 만들어지고
+ * 시트 머리글이 준비돼요. 자세한 순서는 설정 안내 문서를 보세요.
+ */
+
+const NOTIFY_EMAIL = 'essayhee1@gmail.com';
+const SHEET_NAME = '신청';
+const STATUSES = ['대기', '확정', '보류', '취소'];
+const HEADERS = ['신청ID', '접수시각', '상태', '이름', '연락처', '인원', '희망1', '희망2', '희망3', '가져올 책', '알게 된 경로', '한마디', '메모'];
+const COL = { id: 1, at: 2, status: 3, memo: 13 };
+
+/* ---------- 처음 설정 ---------- */
+
+function setup() {
+  sheet_();
+  const props = PropertiesService.getScriptProperties();
+  let key = props.getProperty('ADMIN_KEY');
+  if (!key) {
+    key = Utilities.getUuid().replace(/-/g, '');
+    props.setProperty('ADMIN_KEY', key);
+  }
+  MailApp.getRemainingDailyQuota(); // 메일 보내기 권한을 이때 함께 받아 둬요
+  Logger.log('준비됐어요. 관리자 키: ' + key);
+  Logger.log('관리자 페이지 = 웹 앱 주소(…/exec) 뒤에 ?admin=' + key);
+}
+
+/** 관리자 키를 새로 바꿔요. 관리자 주소가 다른 사람에게 알려졌을 때 실행하세요. */
+function resetAdminKey() {
+  PropertiesService.getScriptProperties().deleteProperty('ADMIN_KEY');
+  setup();
+}
+
+/* ---------- 홈페이지에서 오는 신청 ---------- */
+
+function doPost(e) {
+  try {
+    const p = (e && e.parameter) || {};
+    if (p.website) return json_({ ok: true });                       // 스팸 봇이 채우는 숨은 칸
+    if (Number(p.elapsed || 0) < 3000) return json_({ ok: false, error: '조금만 천천히 작성해 주세요.' });
+
+    const r = {
+      rid: line_(p.rid, 40).replace(/[^A-Za-z0-9_-]/g, '') || ('r' + Utilities.getUuid()),
+      name: line_(p.name, 40),
+      contact: line_(p.contact, 80),
+      people: ['1명', '2명', '3명 이상'].indexOf(p.people) >= 0 ? p.people : '1명',
+      w1: slot_(p.d1, p.t1),
+      w2: slot_(p.d2, p.t2),
+      w3: slot_(p.d3, p.t3),
+      book: line_(p.book, 200),
+      source: line_(p.source, 40),
+      message: text_(p.message, 500)
+    };
+    if (!r.name) return json_({ ok: false, error: '이름이나 닉네임을 적어 주세요.' });
+    if (!r.contact) return json_({ ok: false, error: '연락받을 곳을 적어 주세요.' });
+    if (!r.w1) return json_({ ok: false, error: '1순위 희망 날짜와 시간을 골라 주세요.' });
+    if (p.consent !== 'yes') return json_({ ok: false, error: '개인정보 수집·이용에 동의해야 신청할 수 있어요.' });
+
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    let added = false;
+    try {
+      const sh = sheet_();
+      if (findRow_(sh, r.rid) < 0) {                                   // 같은 신청을 두 번 보내도 한 줄만 남겨요
+        sh.appendRow([r.rid, new Date(), '대기', asText_(r.name), asText_(r.contact), r.people,
+          asText_(r.w1), asText_(r.w2), asText_(r.w3), asText_(r.book), asText_(r.source), asText_(r.message), '']);
+        added = true;
+      }
+    } finally {
+      lock.releaseLock();
+    }
+    if (added) {
+      try { notify_(r); } catch (mailErr) { console.error('알림 메일 실패: ' + mailErr); }
+    }
+    return json_({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, error: '접수 중에 문제가 생겼어요. 잠시 후 다시 눌러 주세요.' });
+  }
+}
+
+/* ---------- 관리자 페이지 ---------- */
+
+function doGet(e) {
+  const key = (e && e.parameter && e.parameter.admin) || '';
+  if (key && keyOk_(key)) {
+    const t = HtmlService.createTemplateFromFile('admin');
+    t.key = key;
+    return t.evaluate()
+      .setTitle('귤 하우스 관리실')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
+  return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:24px">귤 하우스 방문 신청을 받는 주소예요.</p>')
+    .setTitle('귤 하우스');
+}
+
+/** 관리자 페이지가 부르는 함수들. 모두 관리자 키를 확인해요. */
+function listRequests(key) {
+  assertKey_(key);
+  const sh = sheet_();
+  const n = sh.getLastRow();
+  if (n < 2) return [];
+  const rows = sh.getRange(2, 1, n - 1, HEADERS.length).getValues();
+  return rows.map(function (row) {
+    return {
+      id: String(row[0]),
+      at: row[1] instanceof Date ? row[1].toISOString() : String(row[1]),
+      status: STATUSES.indexOf(String(row[2])) >= 0 ? String(row[2]) : '대기',
+      name: String(row[3]),
+      contact: String(row[4]),
+      people: String(row[5]),
+      wishes: [row[6], row[7], row[8]].map(String).filter(function (w) { return w; }),
+      book: String(row[9]),
+      source: String(row[10]),
+      message: String(row[11]),
+      memo: String(row[12])
+    };
+  }).filter(function (r) { return r.id; }).reverse();
+}
+
+function updateRequest(key, id, patch) {
+  assertKey_(key);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = sheet_();
+    const row = findRow_(sh, String(id));
+    if (row < 0) throw new Error('이미 지워진 신청이에요. 새로고침해 주세요.');
+    if (patch && patch.status != null) {
+      if (STATUSES.indexOf(patch.status) < 0) throw new Error('알 수 없는 상태예요.');
+      sh.getRange(row, COL.status).setValue(patch.status);
+    }
+    if (patch && patch.memo != null) sh.getRange(row, COL.memo).setValue(asText_(text_(patch.memo, 1000)));
+    return true;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteRequest(key, id) {
+  assertKey_(key);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = sheet_();
+    const row = findRow_(sh, String(id));
+    if (row > 0) sh.deleteRow(row);
+    return true;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------- 내부 도우미 (이름 끝의 _ 는 페이지에서 부를 수 없다는 뜻) ---------- */
+
+function sheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) sh = ss.insertSheet(SHEET_NAME);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  }
+  return sh;
+}
+
+function findRow_(sh, id) {
+  const n = sh.getLastRow();
+  if (n < 2 || !id) return -1;
+  const ids = sh.getRange(2, COL.id, n - 1, 1).getValues();
+  for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) return i + 2;
+  return -1;
+}
+
+function keyOk_(key) {
+  const real = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  return !!real && String(key) === real;
+}
+
+function assertKey_(key) {
+  if (!keyOk_(key)) throw new Error('관리자 주소가 맞지 않아요.');
+}
+
+function adminUrl_() {
+  const key = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  const base = ScriptApp.getService().getUrl();
+  return base && key ? base + '?admin=' + key : '';
+}
+
+/** 한 줄 글: 줄바꿈과 제어 문자를 없애고 길이를 자른다. */
+function line_(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
+}
+
+/** 여러 줄 글: 줄바꿈은 남긴다. */
+function text_(v, max) {
+  return String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').trim().slice(0, max);
+}
+
+/** 시트가 숫자·날짜·수식으로 바꾸지 않게 글자로 저장한다. */
+function asText_(v) {
+  return v ? "'" + v : '';
+}
+
+/** '2026-12-14' + '14:00' → '2026-12-14 (일) 14:00' */
+function slot_(d, t) {
+  d = String(d || '');
+  t = String(t || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
+  const parts = d.split('-').map(Number);
+  const wd = '일월화수목금토'.charAt(new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay());
+  return d + ' (' + wd + ')' + (/^\d{2}:\d{2}$/.test(t) ? ' ' + t : '');
+}
+
+function notify_(r) {
+  const link = adminUrl_();
+  const lines = [
+    '귤 하우스에 새 방문 신청이 들어왔어요.',
+    '',
+    '이름: ' + r.name,
+    '연락처: ' + r.contact,
+    '인원: ' + r.people,
+    '희망 1순위: ' + r.w1
+  ];
+  if (r.w2) lines.push('희망 2순위: ' + r.w2);
+  if (r.w3) lines.push('희망 3순위: ' + r.w3);
+  if (r.book) lines.push('가져올 책: ' + r.book);
+  if (r.source) lines.push('알게 된 곳: ' + r.source);
+  if (r.message) lines.push('', '하고 싶은 말:', r.message);
+  if (link) lines.push('', '관리자 페이지: ' + link);
+  MailApp.sendEmail({
+    to: NOTIFY_EMAIL,
+    subject: '[귤 하우스] 새 방문 신청 · ' + r.name + ' · ' + r.w1,
+    body: lines.join('\n'),
+    name: '귤 하우스'
+  });
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}

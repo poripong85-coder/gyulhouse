@@ -1,0 +1,1383 @@
+<title>귤 하우스</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+/* Layout: one phone-width column. Pixel stage on top, the guide's speech box under it, then the room route. */
+:root{
+  --ground:#E3EFD3;      /* pale grass, from the guide's world */
+  --paper:#FFFFFF;
+  --ink:#3B2416;         /* the guide's own outline brown */
+  --ink-soft:#6B5A4D;
+  --peel:#F98A1C;
+  --peel-soft:#FFE3BE;
+  --leaf:#2F6E37;
+  --wood:#8E4B30;
+  --display:"Jua","Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+html,body{background:var(--ground);color:var(--ink)}
+body{
+  font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:20px 40px;
+}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:2px}
+.eyebrow{font-size:13px;letter-spacing:.12em;color:var(--ink-soft);margin:0}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(36px,10vw,48px);line-height:1.05;margin:0;text-wrap:balance}
+h1 .dot{color:var(--peel)}
+.sub{margin:0;color:var(--ink-soft);font-size:15px}
+
+.stage{position:relative;width:100%;max-width:100%;aspect-ratio:4/3;background:#EFECE6;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
+.stage canvas:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
+.fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.roomtag{position:absolute;left:10px;top:10px;font-family:var(--display);font-size:17px;line-height:1;background:var(--paper);border:2px solid var(--ink);padding:6px 9px 5px;box-shadow:2px 2px 0 var(--ink)}
+.roomtag small{font-family:var(--body);font-size:12px;color:var(--ink-soft);margin-right:6px;letter-spacing:.04em}
+.pop{position:absolute;font-family:var(--display);font-size:clamp(20px,6vw,30px);line-height:1;color:var(--ink);background:var(--paper);border:2px solid var(--ink);padding:6px 10px 4px;white-space:nowrap;transform:translate(-50%,-50%);animation:pop .8s ease-out forwards}
+.pop.voice{font-size:clamp(15px,4.2vw,19px);background:var(--peel-soft);animation-duration:1.6s}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.6);opacity:0}20%{transform:translate(-50%,-50%) scale(1.08);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-120%) scale(1);opacity:0}}
+
+.panel{background:var(--paper);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.speaker{display:flex;align-items:center;gap:10px;min-height:40px}
+.speaker canvas{width:45px;height:39px;image-rendering:pixelated;flex:none}
+.who{font-family:var(--display);font-size:20px;line-height:1}
+.where{font-size:13px;color:var(--ink-soft);letter-spacing:.04em}
+.who-box{display:flex;flex-direction:column;gap:3px}
+.line{margin:0;font-size:18px;line-height:1.65;min-height:3.3em;word-break:keep-all;overflow-wrap:anywhere}
+.tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.tags li{font-size:13px;border:1.5px solid var(--ink);padding:1px 8px;background:var(--peel-soft)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{font-family:var(--display);font-size:20px;line-height:1;color:#2A1A0E;background:var(--peel);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:12px 20px 10px;cursor:pointer;flex:1 1 auto;min-width:0}
+.btn.ghost{background:var(--paper);flex:0 1 auto}
+.actions.explore{display:grid;grid-template-columns:auto 1fr auto}
+.actions.explore .btn{padding:12px 12px 10px;white-space:nowrap}
+.actions.explore .spacer{display:block}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn:focus-visible,.route button:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
+.btn:disabled{opacity:.4;cursor:default}
+
+.route{display:flex;flex-direction:column;gap:8px}
+.route h2{font-family:var(--display);font-weight:400;font-size:16px;margin:0;color:var(--ink-soft)}
+.route ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.route button{font-family:var(--body);font-size:14px;color:var(--ink);background:var(--paper);border:2px solid var(--ink);padding:4px 10px;cursor:pointer;display:flex;gap:6px;align-items:baseline}
+.route button .n{font-size:11px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.route button[aria-current="step"]{background:var(--peel)}
+.route button.seen:not([aria-current="step"]){background:var(--peel-soft)}
+.sound{position:absolute;right:10px;top:10px;font-family:var(--display);font-size:14px;line-height:1;color:var(--ink);background:var(--paper);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:6px 9px 5px;cursor:pointer}
+.sound[aria-pressed="false"]{color:var(--ink-soft);background:#F1EEE6}
+.sound:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.route-head{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.modes{display:flex}
+.modes button{font-family:var(--display);font-size:16px;line-height:1;color:var(--ink);background:var(--paper);border:2px solid var(--ink);padding:8px 12px 6px;cursor:pointer}
+.modes button+button{border-left:0}
+.modes button[aria-pressed="true"]{background:var(--peel)}
+.modes button:focus-visible,.skybtn:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.skybtn{font-family:var(--body);font-size:13px;color:var(--ink);border:2px dashed var(--ink);background:transparent;padding:4px 10px;cursor:pointer}
+.tags li.stat{background:var(--paper);font-variant-numeric:tabular-nums}
+.tags li.rest{background:#DDEBFA}
+.visit{background:var(--peel-soft);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:16px;display:flex;flex-direction:column;gap:14px}
+.visit h2{font-family:var(--display);font-weight:400;font-size:24px;line-height:1.2;margin:0}
+.visit .lede{margin:-8px 0 0;font-size:14px;color:var(--ink-soft)}
+.visit-item{background:var(--paper);border:2px solid var(--ink);padding:12px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:center}
+.visit-item svg{width:44px;height:44px;grid-row:span 2}
+.visit-item h3{font-family:var(--display);font-weight:400;font-size:18px;line-height:1.3;margin:0}
+.visit-item p{margin:0;font-size:14px;color:var(--ink-soft);word-break:keep-all}
+.visit-item .btn{grid-column:1/-1;margin-top:8px;text-decoration:none;text-align:center;display:block}
+.visit-item .btn[aria-disabled="true"]{opacity:.45;pointer-events:none;background:var(--paper)}
+.visit-form{background:var(--paper);border:2px solid var(--ink);padding:14px;display:flex;flex-direction:column;gap:14px}
+.visit-form .form-title{font-family:var(--display);font-size:18px;margin:0}
+.field{display:flex;flex-direction:column;gap:6px;border:0;margin:0;padding:0;min-width:0}
+.field label,.field legend{font-size:15px;font-weight:700;padding:0}
+.field em{font-style:normal;font-weight:400;font-size:12px;color:var(--peel-deep,#B5560A);margin-left:4px}
+.field label span,.field legend span{font-weight:400;font-size:12px;color:var(--ink-soft);margin-left:4px}
+.field small{font-size:13px;color:var(--ink-soft)}
+.visit-form input[type=text],.visit-form input[type=date],.visit-form input[type=time],.visit-form select,.visit-form textarea{
+  font:inherit;font-size:16px;color:var(--ink);background:#FFFDF8;border:2px solid var(--ink);padding:8px 10px;width:100%;min-width:0;box-sizing:border-box;border-radius:0}
+.visit-form textarea{resize:vertical}
+.visit-form [aria-invalid="true"]{border-color:#C8361E;background:#FFF1EC}
+.visit-form input:focus-visible,.visit-form select:focus-visible,.visit-form textarea:focus-visible{outline:3px solid var(--leaf);outline-offset:1px}
+.choices{display:flex;flex-wrap:wrap;gap:6px}
+.choices label{font-weight:400;border:2px solid var(--ink);padding:6px 12px;cursor:pointer;background:#FFFDF8;display:flex;gap:6px;align-items:center}
+.choices input{accent-color:var(--peel)}
+.choices label:has(input:checked){background:var(--peel)}
+.slot{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.slot-n{font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.slot input{padding-left:6px!important;padding-right:4px!important}
+.linkbtn{align-self:flex-start;font:inherit;font-size:14px;color:var(--ink);background:none;border:0;border-bottom:2px dashed var(--ink);padding:2px 0;cursor:pointer}
+.linkbtn:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:700}
+.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--peel);flex:none}
+.consent details{font-size:13px;color:var(--ink-soft)}
+.consent summary{cursor:pointer}
+.consent details p{margin:6px 0 0;line-height:1.7}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.form-error{margin:0;font-size:14px;color:#A12B14;background:#FFF1EC;border:2px solid #C8361E;padding:8px 10px}
+.form-note{margin:0;font-size:13px;color:var(--ink-soft);background:#F4F1E8;border:2px dashed var(--ink-soft);padding:8px 10px}
+.form-actions{display:flex;gap:10px}
+.form-actions .btn{flex:1 1 auto}
+.visit-done{background:var(--paper);border:2px solid var(--ink);padding:14px;display:flex;flex-direction:column;gap:6px}
+.visit-done h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0}
+.visit-done p{margin:0;font-size:15px;color:var(--ink-soft)}
+.hint{font-size:13px;color:var(--ink-soft);margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.pop{animation:none;opacity:1}}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">온라인 집들이</p>
+    <h1>귤 하우스<span class="dot">.</span></h1>
+    <p class="sub">동글동글 알록달록, 귤껍질 작가의 첫 집</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="view" width="160" height="120" tabindex="0" role="img" aria-label="연체리우드색 나무와 모루유리로 만든 중문"></canvas>
+    <div class="fx" id="fx"></div>
+    <div class="roomtag" id="roomtag" hidden></div>
+    <button type="button" class="sound" id="sound" aria-pressed="true">소리 켜짐</button>
+  </div>
+
+  <section class="panel" aria-label="안내">
+    <div class="speaker">
+      <canvas id="face" width="15" height="13" hidden></canvas>
+      <div class="who-box">
+        <span class="who" id="who">중문 앞</span>
+        <span class="where" id="where">현관</span>
+      </div>
+    </div>
+    <p class="line" id="line" aria-hidden="true"></p>
+    <p class="sr" id="live" aria-live="polite"></p>
+    <ul class="tags" id="tags" hidden></ul>
+    <div class="actions" id="actions"></div>
+  </section>
+
+  <section class="visit" id="visit" aria-labelledby="visitTitle" hidden>
+    <h2 id="visitTitle">귤 하우스 직접 놀러가기</h2>
+    <p class="lede">화면 밖 진짜 귤 하우스에서 만나요.</p>
+    <article class="visit-item">
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="3" width="14" height="11" fill="#3B2416"/>
+        <rect x="2" y="4" width="5" height="9" fill="#FFFFFF"/><rect x="9" y="4" width="5" height="9" fill="#FFFFFF"/>
+        <rect x="7" y="4" width="2" height="10" fill="#F98A1C"/>
+        <rect x="3" y="6" width="3" height="1" fill="#C9BFAE"/><rect x="3" y="8" width="3" height="1" fill="#C9BFAE"/><rect x="3" y="10" width="2" height="1" fill="#C9BFAE"/>
+        <rect x="10" y="6" width="3" height="1" fill="#C9BFAE"/><rect x="10" y="8" width="3" height="1" fill="#C9BFAE"/><rect x="10" y="10" width="2" height="1" fill="#C9BFAE"/>
+      </svg>
+      <h3>귤 하우스에서 2시간 책읽기</h3>
+      <p>희망 날짜와 시간을 적어 방문을 신청해 주세요. 주소는 확정된 분께만 따로 알려드려요.</p>
+      <button type="button" class="btn" id="openForm" aria-expanded="false" aria-controls="visitForm">방문 신청하기</button>
+    </article>
+
+    <form class="visit-form" id="visitForm" hidden novalidate>
+      <p class="form-title">2시간 책읽기 방문 신청</p>
+      <div class="field">
+        <label for="vf-name">이름 또는 닉네임 <em>필수</em></label>
+        <input type="text" id="vf-name" name="name" maxlength="40" autocomplete="nickname">
+      </div>
+      <div class="field">
+        <label for="vf-contact">연락받을 곳 <em>필수</em></label>
+        <input type="text" id="vf-contact" name="contact" maxlength="80" placeholder="인스타 아이디 또는 전화번호" aria-describedby="vf-contact-help">
+        <small id="vf-contact-help">확정 연락은 여기로 드려요.</small>
+      </div>
+      <fieldset class="field">
+        <legend>인원 <em>필수</em></legend>
+        <div class="choices">
+          <label><input type="radio" name="people" value="1명" checked> 1명</label>
+          <label><input type="radio" name="people" value="2명"> 2명</label>
+          <label><input type="radio" name="people" value="3명 이상"> 3명 이상</label>
+        </div>
+      </fieldset>
+      <fieldset class="field" aria-describedby="vf-slot-help">
+        <legend>희망 날짜·시간 <em>첫 번째 필수</em></legend>
+        <div class="slot"><span class="slot-n">1순위</span><input type="date" id="vf-d1" name="d1" aria-label="1순위 날짜"><input type="time" id="vf-t1" name="t1" step="1800" aria-label="1순위 시작 시간"></div>
+        <div class="slot" hidden><span class="slot-n">2순위</span><input type="date" id="vf-d2" name="d2" aria-label="2순위 날짜"><input type="time" id="vf-t2" name="t2" step="1800" aria-label="2순위 시작 시간"></div>
+        <div class="slot" hidden><span class="slot-n">3순위</span><input type="date" id="vf-d3" name="d3" aria-label="3순위 날짜"><input type="time" id="vf-t3" name="t3" step="1800" aria-label="3순위 시작 시간"></div>
+        <button type="button" class="linkbtn" id="addSlot">+ 후보 시간 추가</button>
+        <small id="vf-slot-help">2시간 동안 머물러요. 시작 시간을 적어 주세요. 후보가 여러 개면 일정 맞추기가 쉬워요.</small>
+      </fieldset>
+      <div class="field">
+        <label for="vf-book">가져올 책 <span>선택</span></label>
+        <input type="text" id="vf-book" name="book" maxlength="200" placeholder="요즘 읽는 책이 있다면">
+      </div>
+      <div class="field">
+        <label for="vf-source">귤 하우스를 알게 된 곳 <span>선택</span></label>
+        <select id="vf-source" name="source">
+          <option value="">고르기</option><option>인스타그램</option><option>지인 소개</option><option>온라인 집들이</option><option>기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="vf-message">하고 싶은 말 <span>선택</span></label>
+        <textarea id="vf-message" name="message" rows="3" maxlength="500"></textarea>
+      </div>
+      <div class="field consent">
+        <label class="check" for="vf-consent"><input type="checkbox" id="vf-consent" name="consent" value="yes"> 개인정보 수집·이용에 동의해요 <em>필수</em></label>
+        <details>
+          <summary>자세히 보기</summary>
+          <p>수집 항목: 이름 또는 닉네임, 연락처, 희망 일정, 적어 주신 내용<br>목적: 방문 일정 확인과 확정 연락<br>보관 기간: 방문 일정이 끝나면 삭제해요<br>동의하지 않으면 신청할 수 없어요.</p>
+        </details>
+      </div>
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="form-note" id="vf-preview" hidden>미리보기 페이지라 신청이 접수되지 않아요. 정식 홈페이지에서 신청해 주세요.</p>
+      <p class="form-error" id="vf-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="button" class="btn ghost" id="cancelForm">닫기</button>
+        <button type="submit" class="btn" id="submitForm">신청 보내기</button>
+      </div>
+    </form>
+
+    <div class="visit-done" id="visitDone" role="status" hidden>
+      <h3>신청이 접수됐어요</h3>
+      <p>확인 후 적어 주신 연락처로 연락드릴게요. 고마워요!</p>
+    </div>
+    <article class="visit-item">
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="7" width="6" height="6" fill="#3B2416"/><rect x="2" y="8" width="4" height="4" fill="#F98A1C"/><rect x="2" y="8" width="1" height="2" fill="#FFB347"/>
+        <rect x="9" y="7" width="6" height="6" fill="#3B2416"/><rect x="10" y="8" width="4" height="4" fill="#F98A1C"/><rect x="10" y="8" width="1" height="2" fill="#FFB347"/>
+        <rect x="5" y="3" width="6" height="6" fill="#3B2416"/><rect x="6" y="4" width="4" height="4" fill="#F98A1C"/><rect x="6" y="4" width="1" height="2" fill="#FFB347"/>
+        <rect x="8" y="2" width="2" height="1" fill="#5AA65A"/><rect x="4" y="6" width="2" height="1" fill="#5AA65A"/><rect x="12" y="6" width="2" height="1" fill="#5AA65A"/>
+        <rect x="0" y="14" width="16" height="1" fill="#3B2416"/>
+      </svg>
+      <h3>귤 하우스 모임 구경하러 가기</h3>
+      <p>지금 열려 있는 모임을 볼 수 있어요.</p>
+      <a class="btn" id="linkMeetup" target="_blank" rel="noopener">모임 보러 가기</a>
+    </article>
+  </section>
+
+  <nav class="route" id="route" aria-label="집 안 동선" hidden>
+    <div class="route-head">
+      <div class="modes" role="group" aria-label="둘러보는 방법">
+        <button type="button" id="modeTour" aria-pressed="true">안내 투어</button>
+        <button type="button" id="modeFree" aria-pressed="false">자유 탐색</button>
+      </div>
+      <button type="button" class="skybtn" id="skyBtn">하늘: 지금 시각</button>
+    </div>
+    <ol id="routeList"></ol>
+    <p class="hint" id="hint">그림을 눌러도 다음 공간으로 넘어가요. 키보드는 ← → 키.</p>
+  </nav>
+</div>
+
+<script>
+(() => {
+/* 귤 하우스 직접 놀러가기 설정 */
+const SUBMIT_URL = '';   // 방문 신청을 받을 구글 앱스 스크립트 웹 앱 주소 (…/exec)
+const LINKS = {
+  meetup: ''             // 모임 리틀리 페이지
+};
+const W = 160, H = 120;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- palette ---------- */
+const INK='#3B2416', O='#F98A1C', OD='#D9620B', OL='#FFB347', BL='#FF7B7B',
+      LEAF='#5AA65A', LD='#2F6E37', STEM='#A86B3C',
+      WOOD='#8E4B30', WOODD='#6A3420', WOODL='#A0583A', GRAIN='#98523A',
+      GL='#DDE5E6', GLS='#C8D3D6', GLH='#F1F5F5';
+
+/* ---------- canvas plumbing ---------- */
+const off = document.createElement('canvas'); off.width = W; off.height = H;
+const main = off.getContext('2d');
+let c = main;
+const view = document.getElementById('view'), vctx = view.getContext('2d');
+function fit(){
+  const r = view.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const k = Math.max(1, Math.ceil(r.width * dpr / W));
+  if (view.width !== W*k){ view.width = W*k; view.height = H*k; }
+  vctx.imageSmoothingEnabled = false;
+}
+new ResizeObserver(fit).observe(view); fit();
+
+const R = (x,y,w,h,col) => { c.fillStyle = col; c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); };
+const P = (x,y,col) => R(x,y,1,1,col);
+function ell(cx,cy,rx,ry,col){
+  c.fillStyle = col; cx = Math.round(cx); cy = Math.round(cy);
+  for (let y=-ry; y<=ry; y++){
+    const f = 1 - (y*y)/((ry+.5)*(ry+.5));
+    const hw = Math.floor(rx*Math.sqrt(Math.max(0,f)) + .5);
+    c.fillRect(cx-hw, cy+y, hw*2+1, 1);
+  }
+}
+function alpha(a, fn){ const p = c.globalAlpha; c.globalAlpha = a; fn(); c.globalAlpha = p; }
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed>>>15, 1|seed); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; }; }
+const sway = a => RM ? 0 : a;
+
+/* ---------- the guide: a tangerine ---------- */
+/* The guide, pixel for pixel from the author's own tangerine (star taken off). 13 x 17 cells, top rows empty. */
+const GUIDE = [
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "......kk.....",
+  ".....kgGk....",
+  "...kkkkkkk...",
+  "..klloooook..",
+  ".kllkoookook.",
+  ".klloooooook.",
+  ".klppokoppok.",
+  ".kllookooook.",
+  "..klooooook..",
+  "...kkkkkkk..."
+];
+const GC = {k:'#3B2416', o:'#F98A1C', l:'#FFB347', p:'#FF7B7B', y:'#FFD23F', Y:'#E0A000', w:'#FFF3B0', g:'#2F6E37', G:'#5AA65A'};
+function sparkle(x,y,col){ P(x,y-1,col); P(x-1,y,col); P(x+1,y,col); P(x,y+1,col); P(x,y,'#FFFFFF'); }
+function zGlyph(x,y){ x=Math.round(x); y=Math.round(y); R(x,y,3,1,INK); P(x+1,y+1,INK); R(x,y+2,3,1,INK); }
+function drawGuide(g, t){
+  const k = g.scale || 2;                       // one sprite cell = k stage pixels
+  const lift = g.lift || 0;
+  const ox = Math.round(g.x - 6.5*k), feet = Math.round(g.y - lift);
+  const walk = g.moving ? Math.floor(t*8)%2 : 0;
+  const breathe = (!g.moving && !lift && !RM && !g.sit) ? Math.floor(t*1.5)%2 : 0;
+  const up = walk || breathe;
+  const oy = feet - (g.sit ? 16 : 17)*k - up*k;
+  const S = (cx,cy,col) => R(ox+cx*k, oy+cy*k, k, k, col);
+  alpha(lift > 2 ? .1 : .16, () => ell(Math.round(g.x), Math.round(g.y), lift > 2 ? 3*k : 5*k, 1, '#000'));
+  const mouthOpen = g.talk && Math.floor(t*9)%2 === 0;
+  for (let r=0; r<16; r++){
+    const row = GUIDE[r];
+    for (let col=0; col<13; col++){
+      let ch = row[col]; if (ch==='.') continue;
+      if (g.sleep && r===10 && (col===4 || col===9)){ S(col,r,GC.o); R(ox+col*k, oy+r*k+k-1, k, 1, GC.k); continue; }
+      if (r===13 && col===6 && g.talk && !mouthOpen) ch = 'o';
+      S(col, r, GC[ch]);
+    }
+  }
+  if (!g.sit){
+    for (const col of [3,4]) { S(col, 16+up, GC.k); if (up) S(col, 16, GC.k); }
+    for (const col of [8,9]) { if (!walk) S(col, 16+up, GC.k); if (up) S(col, 16, GC.k); }
+  }
+  if (g.sleep && !RM){
+    for (let i=0;i<3;i++){
+      const p = (t*.45 + i/3) % 1;
+      alpha(Math.sin(p*Math.PI), () => zGlyph(ox + 13*k + p*8, oy + 7*k - p*16));
+    }
+  }
+  if (g.wave){
+    const ph = Math.floor(t*4)%4;
+    if (ph < 2) sparkle(ox-3, oy+8*k, '#FFD23F'); else sparkle(ox+13*k+2, oy+10*k, '#FFD23F');
+  }
+}
+
+/* ---------- time of day: follows the visitor's clock, or the sky button ---------- */
+const SKIES = {
+  day:  {name:'낮',   sky:'#CFE6F2', far:'#D3E4EC', bld:'#CBD2D7', win:null,      tint:null},
+  dusk: {name:'노을', sky:'#F6C9A4', far:'#EFCFB8', bld:'#C9B9B4', win:'#FFD98A', tint:['#F2A65A',.10]},
+  night:{name:'밤',   sky:'#2D3A5E', far:'#3A4770', bld:'#46506E', win:'#FFD86B', tint:['#1E2747',.34]},
+  dawn: {name:'새벽', sky:'#E6D7E8', far:'#E0D6E4', bld:'#C7C3CF', win:'#F3E2A0', tint:['#8E7FB0',.10]}
+};
+const SKY_ORDER = ['auto','day','dusk','night','dawn'];
+let skyMode = 'auto';
+function autoSky(){ const d = new Date(), h = d.getHours() + d.getMinutes()/60; return (h>=6.5 && h<17) ? 'day' : (h>=17 && h<19.5) ? 'dusk' : (h>=5 && h<6.5) ? 'dawn' : 'night'; }
+let SKY = SKIES[autoSky()];
+function refreshSky(){ SKY = SKIES[skyMode==='auto' ? autoSky() : skyMode]; }
+setInterval(refreshSky, 30000);
+function tint(a){ if (SKY.tint) alpha(SKY.tint[1]*(a==null?1:a), () => R(0,0,W,H,SKY.tint[0])); }
+function stars(x,y,w,h,seed,t){
+  if (SKY !== SKIES.night) return;
+  const r = rng(seed);
+  for (let i=0;i<10;i++){ const sx=x+r()*w, sy=y+r()*h, ph=r()*6; P(sx,sy, Math.sin((t||0)*2+ph) > .3 ? '#FFFFFF' : '#8C9BC8'); }
+}
+
+/* ---------- shared pieces ---------- */
+function relief(cx, cy, kind){
+  const pts = {
+    d1:[[0,0]], d2:[[-2,-2],[2,2]], d3:[[-3,-3],[0,0],[3,3]], d4:[[-2,-2],[2,-2],[-2,2],[2,2]],
+    sun:[[-1,-2],[0,-2],[1,-2],[-1,2],[0,2],[1,2],[-2,-1],[-2,0],[-2,1],[2,-1],[2,0],[2,1],[0,-4],[0,4],[-4,0],[4,0],[-3,-3],[3,-3],[-3,3],[3,3]],
+    star:[[0,-4],[0,-3],[0,-2],[0,-1],[0,0],[0,1],[0,2],[0,3],[0,4],[-4,0],[-3,0],[-2,0],[-1,0],[1,0],[2,0],[3,0],[4,0],[-2,-2],[2,-2],[-2,2],[2,2]],
+    spiral:[[-1,-3],[0,-3],[1,-3],[2,-2],[3,-1],[3,0],[3,1],[2,2],[1,3],[0,3],[-1,3],[-2,2],[-3,1],[-3,0],[-2,-1],[-1,-1],[0,-1],[1,0],[0,1]],
+    ooo:[[-4,0],[-3,0],[-4,1],[-3,1],[-1,0],[0,0],[-1,1],[0,1],[2,0],[3,0],[2,1],[3,1]],
+    blank:[]
+  }[kind];
+  for (const [dx,dy] of pts) P(cx+dx+1, cy+dy+1, '#C6BFB2');
+  for (const [dx,dy] of pts) P(cx+dx, cy+dy, '#E2DDD3');
+}
+function pickRelief(r){
+  const v = r();
+  return v<.25?'blank':v<.40?'d1':v<.55?'d2':v<.65?'d3':v<.75?'d4':v<.82?'sun':v<.89?'star':v<.95?'spiral':'ooo';
+}
+function tileWall(x0,y0,w,h,s,seed,big){
+  const r = rng(seed);
+  R(x0,y0,w,h,'#D5D0C6');
+  for (let y=y0; y<y0+h; y+=s) for (let x=x0; x<x0+w; x+=s){
+    const tx=x+1, ty=y+1, tw=s-1, th=s-1;
+    const cw=Math.min(tw, x0+w-tx), ch=Math.min(th, y0+h-ty);
+    const kind = pickRelief(r), shade = r();
+    if (cw<=0 || ch<=0) continue;
+    R(tx,ty,cw,ch, shade<.5 ? '#F8F7F2' : '#F2F0E9');
+    R(tx,ty,cw,1,'#FFFFFF');
+    if (ch===th) R(tx,ty+th-1,cw,1,'#E2DED4');
+    if (cw!==tw || ch!==th) continue;
+    if (big) relief(tx+Math.floor(tw/2), ty+Math.floor(th/2), kind);
+    else if (kind!=='blank') P(tx+2, ty+2, '#CFC9BE');
+  }
+}
+function frosted(x,y,w,h){
+  R(x,y,w,h,GL);
+  for (let k=0; k<w; k+=2) R(x+k,y,1,h,GLS);
+  R(x,y,w,1,GLH);
+}
+
+/* ---------- scene: the middle door (중문) ---------- */
+function sceneDoor(t, st, guideBehind){
+  // wall + floor
+  R(0,0,W,100,'#EFECE6'); R(0,0,W,3,'#E3DFD7');
+  R(0,100,W,20,'#D6D1C7'); R(0,100,W,1,'#BDB6A9'); R(0,110,W,1,'#C7C1B5');
+  for (let x=10; x<W; x+=20) R(x,101,1,19,'#C7C1B5');
+  // handmade tile wainscot, left
+  tileWall(0,62,38,38,6,7,false); R(0,61,38,1,'#CFC9BE');
+  // oak cabinet with papers, right
+  R(126,6,34,94,'#C89A63'); R(126,6,1,94,'#A97E4C');
+  R(135,6,1,94,'#BD8E58'); R(150,6,1,94,'#BD8E58');
+  R(129,44,2,12,'#A97E4C'); P(131,45,'#A97E4C'); P(131,54,'#A97E4C');
+  R(138,16,14,18,'#FBFAF6'); for (const [yy,ww] of [[19,9],[22,7],[25,10],[28,6]]) R(140,yy,ww,1,'#B9B3A9');
+  R(143,14,3,3,'#3D7CC9');
+  R(140,38,13,9,'#9DC4E4'); R(143,41,6,2,'#FFFFFF'); R(145,40,3,1,'#FFFFFF');
+  R(134,52,12,14,'#F7D7DE'); ell(140,58,3,2,'#F2A36B'); P(139,58,INK); P(141,58,INK);
+  R(148,60,7,3,'#7A7A7A'); ell(152,74,2,2,'#2F7F86');
+
+  const dx = st.shake>0 ? (Math.floor(t*50)%2 ? 1 : -1) : 0;
+  const fx = 42 + dx;
+  R(fx,12,77,89,WOODD); R(fx+1,13,75,1,WOODL);
+  // what is behind the door: warm light, the arch, the floor
+  const ix = fx+3, iy = 15;
+  R(ix,iy,71,85,'#FFE6B0');
+  R(ix+12,iy+20,32,46,'#FFD98E'); R(ix+14,iy+17,28,3,'#FFD98E'); R(ix+18,iy+15,20,2,'#FFD98E');
+  R(ix,iy+66,71,19,'#E2C08F'); R(ix,iy+66,71,1,'#CFA877'); R(ix,iy+73,71,1,'#D4B183');
+  alpha(.5 + .1*Math.sin(t*2), () => ell(ix+52,iy+10,5,4,'#FFF6D6'));
+  if (guideBehind) guideBehind();
+
+  // fixed narrow leaf (right)
+  const rx = ix+49;
+  R(rx,iy,22,85,WOOD); R(rx,iy,1,85,WOODD); R(rx+19,iy+2,1,81,GRAIN);
+  R(rx+4,iy+5,14,62,WOODD); frosted(rx+5,iy+6,12,60);
+  R(rx+4,iy+70,14,12,WOODD); frosted(rx+5,iy+71,12,10);
+
+  // opening leaf (left), hinged on the left
+  const open = st.open;
+  const w = Math.max(5, Math.round(49*(1-.86*open))), s = w/49;
+  R(ix,iy,w,85,WOOD);
+  for (const g of [3,17,30,44]) if (g*s < w-2) R(ix+Math.round(g*s), iy+2, 1, 81, GRAIN);
+  const gx = ix+Math.round(6*s), gw = Math.max(1, Math.round(37*s));
+  R(gx-1,iy+6,gw+2,60,WOODD); frosted(gx,iy+7,gw,58);
+  alpha(.18, () => R(gx,iy+7,gw,58,'#FFE6B0'));
+  if (st.sil > 0.01 && open < .3){
+    alpha(st.sil*.85*(1-open*3), () => { ell(gx+gw/2, iy+57, 8, 6, '#F98A1C'); R(gx+gw/2, iy+49, 2, 2, '#5AA65A'); });
+    alpha(st.sil*.5, () => { for (let k=0; k<gw; k+=2) R(gx+k,iy+7,1,58,GLS); });
+  }
+  R(gx-1,iy+70,gw+2,13,WOODD); R(gx,iy+71,gw,11,WOODL);
+  if (open < .5){ const hx = ix+w-6; R(hx,iy+40,2,10,'#CFCAC0'); R(hx-6,iy+43,7,2,'#A9A398'); R(hx-6,iy+42,6,1,'#E2DED6'); }
+  R(ix+w-1,iy,1,85,WOODD);
+  if (open > 0) alpha(open*.35, () => R(ix,iy,w,85,'#000'));
+  R(fx,100,77,2,'#B5AFA4');
+}
+
+/* ---------- scene: shoe cabinet tiles ---------- */
+function sceneShoes(t){
+  R(0,0,W,34,'#EDEBE6');
+  const r = rng(3); for (let i=0;i<40;i++) P(r()*W, r()*32, '#E3E0DA');
+  R(0,33,W,1,'#CFC9BE');
+  tileWall(0,34,W,70,13,21,true);
+  // a band of sunlight across the tiles
+  c.save(); c.globalAlpha = .15 + sway(.04*Math.sin(t*1.3)); c.fillStyle = '#FFD36B';
+  c.beginPath(); c.moveTo(78,0); c.lineTo(118,0); c.lineTo(66,104); c.lineTo(26,104); c.closePath(); c.fill();
+  c.globalAlpha = .1; c.beginPath(); c.moveTo(124,0); c.lineTo(134,0); c.lineTo(82,104); c.lineTo(72,104); c.closePath(); c.fill();
+  c.restore();
+  // glints
+  const g = rng(9);
+  for (let i=0;i<6;i++){
+    const gx = 30 + g()*70, gy = 40 + g()*60, ph = g()*6;
+    const a = Math.max(0, Math.sin(t*2 + ph));
+    if (a > .6){ alpha(a, () => { P(gx,gy,'#FFFFFF'); P(gx-1,gy,'#FFF4C4'); P(gx+1,gy,'#FFF4C4'); P(gx,gy-1,'#FFF4C4'); P(gx,gy+1,'#FFF4C4'); }); }
+  }
+  // entry floor + a pair of sneakers
+  R(0,104,W,16,'#A8A39A'); R(0,104,W,1,'#8F8A81');
+  for (let x=12; x<W; x+=24) R(x,105,1,15,'#99948B');
+  for (const sx of [48,64]){
+    R(sx,110,11,4,'#F2C94C'); R(sx+1,108,5,2,'#F2C94C'); R(sx,114,12,2,'#FFFFFF');
+    P(sx+2,109,'#FFFFFF'); P(sx+4,109,'#FFFFFF'); R(sx+8,111,3,1,'#D9A93A');
+  }
+}
+
+/* ---------- scene: the fridge full of stories ---------- */
+function sceneFridge(t){
+  R(0,0,W,H,'#EFECE6');
+  R(0,0,20,H,'#C89A63'); R(19,0,1,H,'#A97E4C'); R(6,0,1,H,'#BD8E58'); R(13,0,1,H,'#BD8E58');
+  R(23,0,137,H,'#3F4044'); R(23,0,1,H,'#2B2C2F');
+  for (let y=2; y<H; y+=3) R(24,y,136,1,'#444549');
+  // big sheet of drawings
+  R(29,6,48,62,'#FAF8F1'); R(30,68,48,1,'#2E2F32');
+  ell(62,18,4,5,'#F4C1D0'); R(59,10,2,5,'#F4C1D0'); R(64,10,2,5,'#F4C1D0'); P(61,18,INK); P(64,18,INK); P(62,20,'#E58FA8');
+  ell(44,30,5,5,'#C77B4E'); ell(39,26,1,1,'#C77B4E'); ell(49,26,1,1,'#C77B4E'); ell(44,32,3,2,'#F1C9A5'); P(42,29,INK); P(46,29,INK);
+  R(66,30,5,4,'#F6D35B'); R(67,34,3,3,'#D9A65A'); P(68,37,'#D9A65A'); P(67,31,INK); P(69,31,INK);
+  R(36,46,10,3,'#8CCB6A'); R(46,46,3,3,'#E9E3A0'); R(34,49,4,2,'#8CCB6A');
+  for (const [yy,ww] of [[56,14],[60,10],[64,16]]) R(34,yy,ww,1,'#C9C3B8');
+  // poem sheet
+  R(81,12,40,58,'#FFFFFF'); R(95,15,12,2,'#7A756E');
+  const r = rng(11);
+  for (let y=20; y<67; y+=4){ let x=84; while (x<117){ const w = 2 + Math.floor(r()*6); if (x+w>118) break; R(x,y,w,1, r()<.5?'#8E8A84':'#B3AEA6'); x += w+1+Math.floor(r()*2); } }
+  // cyanotype print
+  R(125,26,19,25,'#3F6FA8');
+  R(134,30,1,17,'#E6F0FA'); R(131,34,3,1,'#E6F0FA'); R(135,38,3,1,'#E6F0FA'); R(130,42,4,1,'#E6F0FA');
+  for (const [px,py] of [[134,29],[130,33],[138,37],[129,41]]){ P(px,py-1,'#FFFFFF'); P(px-1,py,'#FFFFFF'); P(px+1,py,'#FFFFFF'); P(px,py+1,'#FFFFFF'); }
+  // polaroid
+  R(128,5,12,16,'#FFFFFF'); R(129,6,10,10,'#CFE0EC'); ell(134,10,2,2,'#2F2723'); R(133,11,3,2,'#F3D3B8'); R(132,13,5,3,'#F5F2EC');
+  // landscape postcard
+  R(29,74,26,20,'#F7D5DE'); R(29,82,26,4,'#9CCB7A'); R(29,86,26,4,'#7DB35A'); R(29,90,26,4,'#5E9A48');
+  for (const [px,py] of [[34,84],[41,88],[48,83],[37,91]]) P(px,py,'#F4F1E6');
+  // tape strip with yellow pins
+  R(58,72,62,4,'#EDE6D3'); for (const px of [64,80,96,112]) ell(px,74,1,1,'#F2CF3B');
+  // barcelona magnet
+  R(84,79,21,13,'#E9C27B'); R(88,74,2,6,'#C9773A'); R(93,72,2,8,'#C9773A'); R(98,74,2,6,'#C9773A'); R(86,84,17,2,'#5D9BD5'); R(86,87,17,2,'#E0483C');
+  // bear plush + magnets
+  ell(124,86,6,5,'#BFA58A'); ell(119,81,2,2,'#BFA58A'); ell(129,81,2,2,'#BFA58A'); ell(124,88,2,1,'#E8DCCB'); P(122,85,INK); P(126,85,INK);
+  ell(50,8,2,2,'#2F7F86'); ell(119,46,3,3,'#2F7F86'); ell(146,60,2,2,'#E06A5A'); ell(60,98,2,2,'#F2CF3B');
+  R(64,96,22,16,'#F0B9A8'); R(66,98,18,12,'#F6D5C7'); ell(75,104,3,3,'#E27B5B');
+  R(126,98,18,14,'#FAF8F1'); R(129,102,12,1,'#B9B3A9'); R(129,105,9,1,'#B9B3A9');
+  // stories bubbling up (와글와글)
+  for (let i=0;i<4;i++){
+    const p = RM ? .4 + i*.12 : ((t*.28 + i*.25) % 1);
+    const bx = 42 + i*28 + sway(Math.sin(t*2+i)*2), by = 108 - p*96;
+    const a = Math.sin(p*Math.PI);
+    alpha(a*.95, () => {
+      R(bx-7,by-4,15,9,INK); R(bx-6,by-3,13,7,'#FFFFFF'); R(bx-4,by+5,2,2,INK); P(bx-4,by+4,'#FFFFFF');
+      P(bx-3,by,INK); P(bx,by,INK); P(bx+3,by,INK);
+    });
+  }
+}
+
+/* ---------- scene: arch + ceramic pendant ---------- */
+function archSpan(y){
+  const L=48, Rr=124, top=16, rad=20;
+  if (y < top) return null;
+  if (y < top+rad){ const dy = top+rad-y; const dx = Math.round(rad - Math.sqrt(rad*rad - dy*dy)); return [L+dx, Rr-dx]; }
+  return [L, Rr];
+}
+function sceneArch(t){
+  // the living room seen through the arch
+  R(48,16,76,104,'#F4F1EA');
+  R(48,21,76,1,'#CFCAC0');
+  R(48,22,76,62,'#F7F5F0'); for (let x=50; x<124; x+=4) R(x,22,1,62,'#E7E2D9');
+  R(76,30,22,54,SKY.sky); stars(76,30,22,10,4,t); R(79,40,7,44,SKY.far); R(90,36,6,48,SKY.far);
+  if (SKY.win) for (const [wx,wy] of [[81,46],[83,58],[92,42],[92,62],[81,70],[93,52]]) R(wx,wy,2,2,SKY.win);
+  R(86,30,1,54,'#E8EEF0'); R(76,30,22,1,'#E8EEF0');
+  alpha(.45, () => { for (let x=76; x<98; x+=3) R(x,30,1,54,'#FFFFFF'); });
+  R(54,46,9,38,'#9A9DA2'); ell(58,54,3,3,'#B9BCC0'); ell(58,64,3,3,'#B9BCC0');
+  R(48,84,76,36,'#DDBB8E'); R(48,84,76,1,'#C9A272'); R(48,91,76,1,'#CDA676');
+  R(52,97,72,23,'#A9CDEB');
+  for (let yy=101; yy<120; yy+=8) for (let xx=56 + ((yy/8)%2)*6; xx<122; xx+=12) ell(xx,yy,4,2,'#6DBB72');
+  R(104,90,20,5,'#3A3836'); R(108,95,2,10,'#3A3836');
+  // wall with the arch carved out
+  for (let y=0; y<H; y++){
+    const sp = archSpan(y);
+    if (!sp){ R(40,y,120,1,'#F2EFE9'); continue; }
+    R(40,y,sp[0]-40,1,'#F2EFE9'); R(sp[1],y,160-sp[1],1,'#F2EFE9');
+    P(sp[0],y,'#DAD4CA'); P(sp[1]-1,y,'#E6E1D8');
+    if (y===16) R(sp[0],y,sp[1]-sp[0],1,'#DAD4CA');
+  }
+  // kitchen tiles, counter, machine
+  R(0,0,40,H,'#F7F6F2');
+  for (let x=7; x<40; x+=8) R(x,0,1,78,'#DCD9D2');
+  for (let y=7; y<78; y+=8) R(0,y,40,1,'#DCD9D2');
+  R(40,0,1,H,'#DCD6CC');
+  R(6,60,14,18,'#EEEBE4'); R(8,61,10,3,'#D8D4CC'); R(9,66,8,9,'#3A3633'); R(10,67,2,3,'#5A5450');
+  R(0,78,40,3,'#E9E6DF'); R(0,81,40,39,'#F7F7F5'); R(20,82,1,38,'#E2E0DA'); R(17,85,1,6,'#C8C5BE'); R(23,85,1,6,'#C8C5BE');
+  tint();
+  if (!world.lampOn) alpha(SKY===SKIES.night ? .4 : .14, () => R(0,0,W,H,'#14182A'));
+  // ceramic scalloped pendant with a warm glow
+  if (world.lampOn) alpha((SKY===SKIES.night ? .32 : .2) + sway(.07*Math.sin(t*2)), () => ell(140,32,17,15,'#FFE08A'));
+  R(140,0,1,19,'#8C8780');
+  for (let k=0; k<6; k++){ const hw = Math.round(2 + k*1.3); R(140-hw,19+k,hw*2+1,1,'#FBFAF6'); P(140-hw,19+k,'#CFC9BE'); P(140+hw,19+k,'#CFC9BE'); }
+  for (let i=-2; i<=2; i++){ ell(140+i*4,25,2,1,'#FBFAF6'); P(140+i*4,27,'#CFC9BE'); }
+  ell(140,29,3,2, world.lampOn ? '#FFF3C2' : '#D9D5CB');
+}
+
+/* ---------- scene: living room floor, from above ---------- */
+const BERRIES = [[47,43],[55,39],[63,37],[72,39],[80,43],[85,51],[47,53],[56,48],[65,46],[74,49],[53,59],[62,56],[71,58],[80,58],[64,64]];
+function sceneLiving(t){
+  R(0,0,W,H,'#EAD3AC');
+  for (let y=0, row=0; y<H; y+=8, row++){
+    R(0,y,W,1,'#DABE90');
+    for (let x=(row*29)%48; x<W; x+=48) R(x,y+1,1,7,'#DABE90');
+  }
+  const r = rng(5); for (let i=0;i<60;i++) P(r()*W, r()*H, '#E0C597');
+  // tablet
+  R(117,0,43,29,'#2B2B2D'); R(120,0,37,26,'#DCE6F1'); R(124,4,20,2,'#FFFFFF');
+  // gingham cloth
+  R(16,12,94,86,'#F4D7D7');
+  alpha(.5, () => { for (let x=16; x<110; x+=6) R(x,12,3,86,'#E2A9AF'); for (let y=12; y<98; y+=6) R(16,y,94,3,'#E2A9AF'); });
+  for (let x=16; x<110; x+=2){ P(x,11,'#F4D7D7'); P(x+1,98,'#F4D7D7'); }
+  // scalloped oval plate
+  ell(64,50,32,22,'#E2DACA'); ell(64,50,31,21,'#FBF8F1'); ell(64,50,25,16,'#F3EEE2'); ell(64,50,24,15,'#FBF8F1');
+  for (let a=0; a<Math.PI*2; a+=Math.PI/14) P(64+Math.cos(a)*30, 50+Math.sin(a)*20, '#E2DACA');
+  // strawberries
+  const berries = BERRIES;
+  berries.forEach(([bx,by], bi) => {
+    if (world.eaten.has(bi)) return;
+    ell(bx,by,4,3,'#C9302A'); ell(bx-1,by-1,3,2,'#E8493A');
+    P(bx-2,by,'#F6D97A'); P(bx+1,by+1,'#F6D97A'); P(bx,by-1,'#F6D97A'); P(bx+2,by-1,'#F6D97A');
+    R(bx-2,by-4,5,1,'#4E9A3A'); P(bx,by-5,LD);
+  });
+  // clover-shaped cup of tea
+  const lobes = [[37,75],[37,87],[31,81],[43,81]];
+  for (const [px,py] of lobes) ell(px,py,6,6,'#D8D0BF');
+  for (const [px,py] of lobes) ell(px,py,5,5,'#FBF8F1');
+  ell(37,81,6,6,'#FBF8F1');
+  for (const [px,py] of lobes) ell(px+(37-px)/3,py+(81-py)/3,3,3,'#4A2318');
+  ell(37,81,4,4,'#4A2318'); R(34,76,2,1,'#7A4A36');
+  R(20,79,6,4,'#D8D0BF'); R(21,80,4,2,'#FBF8F1');
+  // patchwork cushion
+  const cols = ['#F2E6C8','#C96A55','#B9A2C8','#8A6B5A','#F0D7A8','#D9C2A6','#E8A09A','#A7C08A'];
+  const q = rng(17);
+  for (let y=76; y<H; y+=11) for (let x=94; x<W; x+=11){
+    R(x,y,10,10, cols[Math.floor(q()*cols.length)]);
+    alpha(.25, () => { R(x,y+9,10,1,'#000'); R(x+9,y,1,10,'#000'); });
+    alpha(.5, () => R(x,y,9,1,'#FFFFFF'));
+    P(x+10,y+10,'#6E5B4E');
+  }
+  if (world.steam > 0){
+    for (let i=0;i<4;i++){
+      const p = (t*.8 + i/4) % 1;
+      alpha(world.steam*Math.sin(p*Math.PI)*.9, () => R(35 + Math.sin(t*3+i*1.7)*2 + (i%2)*3, 72 - p*16, 1, 2, '#FFFFFF'));
+    }
+  }
+  tint(.5);
+}
+
+/* ---------- scene: bathroom ---------- */
+function mirrorSpan(y){
+  const top=16, bot=90; if (y<top || y>bot) return null;
+  const tt = (y-top)/(bot-top);
+  const hw = 23*Math.pow(Math.sin(Math.PI*Math.pow(tt,1.25)), .5);
+  const cx = 86 - 8*tt;
+  return [Math.round(cx-hw), Math.round(cx+hw)];
+}
+function sceneBath(t){
+  R(0,0,W,H,'#E3D293');
+  const r = rng(13);
+  for (let y=0; y<H; y+=5) for (let x=0; x<W; x+=5){ const v=r(); R(x,y,4,4, v<.45?'#F6E7AE':v<.85?'#F2E0A0':'#F9EEC6'); }
+  // door, open toward us
+  R(0,0,30,H,'#F3F5F8'); R(29,0,1,H,'#D4D8DE'); alpha(.6, () => R(0,0,8,H,'#E3E7EE'));
+  // stainless panel
+  R(48,8,66,90,'#9E9D99'); for (let y=9; y<97; y+=2) R(49,y,64,1,'#ABAAA6');
+  R(48,8,66,1,'#C4C3BF'); R(113,8,1,90,'#7F7E7A'); R(48,97,66,1,'#7F7E7A');
+  // mango mirror
+  for (let y=15; y<=91; y++){ const s = mirrorSpan(Math.min(90,Math.max(16,y))); if (s) R(s[0]-1,y,s[1]-s[0]+2,1,'#2A2A2A'); }
+  for (let y=16; y<=90; y++){
+    const s = mirrorSpan(y); if (!s || s[1]-s[0] < 2) continue;
+    R(s[0],y,s[1]-s[0],1,'#F7EFCF');
+    if ((y-16)%5===0) R(s[0],y,s[1]-s[0],1,'#E9DCA9');
+    for (let x=s[0]; x<s[1]; x++) if (x%5===0) P(x,y,'#E9DCA9');
+    const gx = s[0] + 3 + (y-16)*.35;
+    if (gx+2 < s[1]) alpha(.8, () => R(gx,y,2,1,'#FFFFFF'));
+  }
+  // toothbrushes
+  R(92,92,17,3,'#C8C7C3');
+  R(94,82,1,10,'#E35B5B'); R(97,80,1,12,'#4A90D9'); R(100,83,1,9,'#F0C040');
+  R(103,80,3,12,'#FFFFFF'); R(103,79,3,1,'#4A90D9');
+  R(126,34,4,3,'#555555'); R(127,37,2,5,'#555555');
+  if (world.mirror > 0) alpha(Math.min(1,world.mirror)*.8, () => drawGuide({x:84, y:72, scale:1, talk:false}, t));
+  // cosy hug: a warm frame that breathes
+  const a = .08 + world.hug*.2 + sway(.05*Math.sin(t*1.4));
+  alpha(a, () => { R(0,0,W,4,'#F2A93B'); R(0,H-4,W,4,'#F2A93B'); R(0,4,4,H-8,'#F2A93B'); R(W-4,4,4,H-8,'#F2A93B'); });
+  alpha(a*.6, () => { R(4,4,W-8,3,'#F2A93B'); R(4,H-7,W-8,3,'#F2A93B'); R(4,7,3,H-14,'#F2A93B'); R(W-7,7,3,H-14,'#F2A93B'); });
+}
+
+/* ---------- scene: veranda ---------- */
+function sceneVeranda(t){
+  R(0,0,94,H,'#EEF0EE'); for (let x=8; x<94; x+=16) R(x,0,1,H,'#E7E9E7');
+  // window view
+  R(94,0,66,H,SKY.sky); stars(97,0,13,60,8,t); if (SKY===SKIES.night){ ell(103,16,3,3,'#FFF4C4'); P(104,15,'#2D3A5E'); }
+  R(110,8,40,86,SKY.bld);
+  { const lr = rng(77); for (let y=12; y<90; y+=6) for (let x=112; x<148; x+=5){ const lit = lr() < .45; R(x,y,3,3, (SKY.win && lit) ? SKY.win : (SKY===SKIES.night ? '#39425E' : '#B5BDC4')); } }
+  R(150,22,10,72,SKY.far);
+  ell(104,110,15,13,'#6E9C5A'); ell(126,114,15,10,'#7DAA66'); ell(150,106,13,15,'#668F52'); ell(116,102,7,6,'#86B36E');
+  R(92,0,5,H,'#3C3E40'); R(136,0,4,H,'#E6E8E7'); R(137,0,1,H,'#C9CDCC'); R(141,44,3,14,'#BFC4C6');
+  // drying bar + hooks
+  R(0,10,94,2,'#D6D9D8'); for (const hx of [10,20,30,80,88]) R(hx,12,1,4,'#C7CBCA');
+  // hanging rhipsalis
+  for (let y=12; y<58; y++){ const k=(y-12)/46; P(Math.round(30-k*7),y,'#3A3A3A'); P(Math.round(30+k*7),y,'#3A3A3A'); }
+  for (let i=0;i<6;i++){ for (let k=0;k<10;k++) P(24+i*2.4 + (i-2.5)*k*.18, 57-k, k%3?'#4C7D3D':'#6EA15A'); }
+  R(22,57,17,10,'#3B3E40'); R(23,57,15,1,'#55595C');
+  for (let i=0;i<14;i++){
+    const len = 26 + ((i*7)%17)*2;
+    for (let k=0;k<len;k++){
+      const x = 21 + i*1.3 + (i-6.5)*k*.07 + sway(Math.sin(t*1.1 + i*.7 + k*.06))*k*.035;
+      P(x, 66+k, k%3 ? '#4C7D3D' : '#6EA15A');
+    }
+  }
+  // two mobiles: dried persimmons, and ceramic snowflakes
+  const sw = (y, ph) => { const e = ph ? world.mobB : world.mobA; return sway(Math.sin(t*(1.1 + e*2.5) + ph))*((y-10)/100)*(2.4 + e*9); };
+  for (let y=10; y<116; y++){ P(58 + sw(y,0), y, '#C8D67A'); P(72 + sw(y,1.3), y, '#E6E6E0'); }
+  const ps = (y) => 58 + sw(y,0);
+  R(ps(24)-1,24,3,5,'#8A6A3A'); P(ps(24),29,'#8A6A3A');
+  ell(ps(44),44,3,3,'#E57B2B'); R(ps(44)-2,40,5,1,'#5A3B22'); P(ps(44)-1,43,'#F2A15A');
+  R(ps(62)-1,62,3,6,'#7A5A30');
+  ell(ps(84),84,3,3,'#E57B2B'); R(ps(84)-2,80,5,1,'#5A3B22'); P(ps(84)-1,83,'#F2A15A');
+  for (const y of [30,44,58,72,86,100]){
+    const x = 72 + sw(y,1.3);
+    ell(x,y,4,3,'#D6D6CF'); ell(x,y,3,2,'#FAFAF6'); P(x-4,y,'#FAFAF6'); P(x+4,y-1,'#FAFAF6'); P(x,y,'#C8C8C2');
+  }
+  if (world.water > 0){
+    for (let i=0;i<6;i++){
+      const p = (t*1.3 + i/6) % 1;
+      alpha(Math.min(1, world.water), () => R(23 + i*2.6, 34 + p*22, 1, 2, '#7FC4EA'));
+    }
+  }
+  tint(.8);
+}
+
+/* ---------- scene: the tangerine house ---------- */
+function shadedBall(cx,cy,rx,ry){
+  // flat ball with a dark outline, light rim top-right, deep rim bottom-left (the guide's shading)
+  for (let y=-ry-1; y<=ry+1; y++) for (let x=-rx-1; x<=rx+1; x++){
+    const d = (x*x)/((rx+.5)*(rx+.5)) + (y*y)/((ry+.5)*(ry+.5));
+    if (d > 1.0) { const d2 = (x*x)/((rx+1.5)*(rx+1.5)) + (y*y)/((ry+1.5)*(ry+1.5)); if (d2 <= 1) P(cx+x,cy+y,INK); continue; }
+    let col = O;
+    if (d > .78){ const a = Math.atan2(y,x); if (a < -0.2 && a > -1.9) col = OL; else if (a > 1.6 || a < -2.9) col = OD; }
+    P(cx+x,cy+y,col);
+  }
+}
+/* our unit. The block runs past the top of the frame and trees hide the ground floors,
+   so the floor can't be counted. */
+const HOME_WIN = [50,37,9,4];
+function sceneEnd(t){
+  const night = SKY===SKIES.night;
+  R(0,0,W,H, SKY===SKIES.day ? '#DCEFF3' : SKY.sky); stars(60,0,100,50,12,t);
+  if (night){ ell(104,16,4,4,'#FFF4C4'); ell(106,14,3,3,SKY.sky); }
+  for (const [cx0,cy,sp] of [[20,12,3],[110,8,2],[150,24,4]]){
+    const cx = ((cx0 + (RM?0:t*sp)) % 190) - 15;
+    ell(cx,cy,7,2,'#FFFFFF'); ell(cx-4,cy-2,3,2,'#FFFFFF'); ell(cx+3,cy-2,4,2,'#FFFFFF');
+  }
+  // the hill on the right: a far ridge, then the near mountain with its trees
+  for (let x=0; x<W; x++){
+    const far = 96 - (26*Math.exp(-(((x-104)/44)**2)) + 12);
+    R(x, far, 1, 96-far, '#B4D69A');
+  }
+  const mtn = x => 96 - (50*Math.exp(-(((x-128)/24)**2)) + 26*Math.exp(-(((x-94)/14)**2)) + 8);
+  for (let x=64; x<W; x++){
+    const top = Math.round(mtn(x));
+    R(x, top, 1, 96-top, x < 128 ? '#6DB466' : '#5AA65A');
+    P(x, top, '#2F6E37');
+  }
+  const tr = rng(61);
+  for (let i=0;i<70;i++){
+    const x = 68 + tr()*92, top = mtn(x), y = top + 3 + tr()*(94-top-3);
+    if (y > 94) continue;
+    R(x, y, 2, 2, tr() < .5 ? '#2F6E37' : '#88C463');
+  }
+  // neighbouring block, left edge
+  R(0,22,15,74,INK); R(0,23,14,73,'#E9E3D8');
+  { const wr = rng(83); for (let y=27; y<88; y+=7) for (let x=2; x<14; x+=7){ const lit = wr() < .45; R(x,y,5,4, SKY.win && lit ? SKY.win : night ? '#3E4A6A' : '#A9CFE6'); } }
+  // the apartment, cut off by the top of the frame
+  const bx=22, bw=54, bh=96;
+  R(bx-1,0,bw+2,bh,INK); R(bx,0,bw,bh,'#F4EFE6'); R(bx+bw-6,0,6,bh,'#E2DACB');
+  const wr = rng(97);
+  for (let y=2; y < bh-16; y+=7){
+    for (let col=0; col<4; col++){
+      const x = bx+4+col*12, lit = wr() < .4;
+      R(x,y,9,4, SKY.win && lit ? SKY.win : night ? '#3E4A6A' : '#A9CFE6');
+      R(x-1,y+4,11,1,'#D6CCBA');
+    }
+  }
+  // entrance, with a little tangerine over the canopy
+  const ex = bx+bw/2;
+  R(ex-9,bh-15,18,2,'#8E8A84');
+  ell(ex, bh-19, 3, 3, INK); ell(ex, bh-19, 2, 2, O); R(ex, bh-23, 1, 2, STEM); P(ex+1, bh-23, LEAF);
+  R(ex-6,bh-13,12,13,INK); R(ex-5,bh-12,10,12, night ? '#FFE3A0' : '#BFD9E6'); R(ex,bh-12,1,12,INK);
+  // ground, path, trees, flowers
+  R(0,94,W,26,'#A6D681'); R(0,94,W,1,'#88C463');
+  const g = rng(31); for (let i=0;i<30;i++){ const x=g()*W, y=97+g()*22; P(x,y,'#88C463'); P(x+1,y-1,'#88C463'); }
+  for (let y=96; y<H; y++){ const hw = Math.round(6 + (y-96)*.5); R(ex-hw,y,hw*2,1,'#EFD7A2'); P(ex-hw,y,'#DCBC80'); P(ex+hw-1,y,'#DCBC80'); }
+  for (const [tx,ty,r] of [[8,86,8],[28,84,8],[70,84,8],[84,90,5]]){
+    R(tx,ty+r-2,2,8,'#7A4B25'); ell(tx,ty,r+1,r+1,'#2F6E37'); ell(tx,ty,r,r,'#5AA65A'); ell(tx-2,ty-2,2,2,'#88C463');
+  }
+  for (const [fx,fy,col] of [[100,104,'#FF9FB0'],[118,112,'#FFD23F'],[150,116,'#FFFFFF'],[140,101,'#FF9FB0'],[16,110,'#FFFFFF']]){ sparkle(fx,fy,col); P(fx,fy,'#E0A000'); }
+  tint();
+  // our window: a tangerine-coloured curtain, warmer with the light on
+  const [hx,hy,hw2,hh] = HOME_WIN, warm = world.houseLight || night;
+  if (warm) alpha(.32 + sway(.08*Math.sin(t*2)), () => ell(hx+4,hy+2,9,6,'#FFE08A'));
+  R(hx,hy,hw2,hh, warm ? '#FFC870' : '#F98A1C');
+  R(hx+4,hy,1,hh, warm ? '#F98A1C' : '#FFB347');
+  if (mode === 'tour'){
+    const q = rng(53);
+    const cols = [O,'#FFD23F',LEAF,'#FF9FB0','#FFFFFF'];
+    for (let i=0;i<26;i++){
+      const sx=q()*W, sy=q()*H, sp=6+q()*10, col=cols[i%cols.length];
+      const y = RM ? sy : (sy + t*sp) % H, x = sx + sway(Math.sin(t*2+i)*2);
+      if (y < 92) R(x,y, i%2?1:2, i%2?2:1, col);
+    }
+  }
+}
+
+/* ---------- tour data ---------- */
+const STOPS = [
+  {id:'shoes',  name:'신발장', where:'현관', tags:['직접 빚은 도자기 타일','햇살 조각 무늬'],
+   line:'도자기로 직접 빚은 햇살 조각 타일이 반겨주는 신발장을 지나,', g:{x:140,y:117,dir:-1},
+   alt:'해, 별, 소용돌이, 점 무늬가 찍힌 흰 도자기 타일 벽에 햇살이 비스듬히 들어오는 현관'},
+  {id:'door',   name:'중문', where:'현관', tags:['연체리우드','모루유리'],
+   line:'연체리우드색 나무와 모루유리로 제작한 중문을 열면,', g:{x:24,y:113,dir:1},
+   alt:'연체리우드색 나무 틀에 모루유리를 넣은 여닫이 중문'},
+  {id:'fridge', name:'냉장고', where:'부엌', tags:['그림','시','엽서와 자석'],
+   line:'와글와글 이야기가 가득한 냉장고와,', g:{x:16,y:117,dir:1},
+   alt:'그림, 손글씨 시, 엽서, 자석이 빼곡히 붙은 냉장고 문'},
+  {id:'arch',   name:'아치문', where:'부엌에서 거실로', tags:['수제 도자기 조명','아치문'],
+   line:'수제 도자기 조명, 부엌과 거실을 연결하는 아치문을 볼 수 있어.', g:{x:22,y:117,dir:1},
+   alt:'부엌 타일 벽 옆으로 둥근 아치문 너머 거실 창이 보이고, 물결 모양 도자기 조명이 따뜻하게 켜져 있다'},
+  {id:'living', name:'거실', where:'거실', tags:['연한 강마루','패브릭 소품'],
+   line:'연한 강마루와, 패브릭 소품들이 가득한 작은 집이야.', g:{x:138,y:68,dir:-1},
+   alt:'연한 강마루 위 깅엄 천, 딸기 접시, 클로버 모양 찻잔, 패치워크 방석'},
+  {id:'bath',   name:'화장실', where:'화장실', tags:['연노랑 모자이크 타일','망고 모양 거울'],
+   line:'화장실은 연노랑 모자이크 타일과 망고 모양 거울로 디자인했어. 문을 닫으면 아늑하게 안아주는 듯해.', g:{x:136,y:117,dir:-1},
+   alt:'연노랑 모자이크 타일 벽에 스테인리스 판과 망고 모양 거울'},
+  {id:'veranda',name:'베란다', where:'베란다', tags:['행잉 식물','눈송이 도자기 모빌','곶감 모빌'],
+   line:'베란다에는 식물과, 수제 눈송이 도자기 모빌, 직접 만든 곶감 모빌이 있어.', g:{x:114,y:117,dir:-1},
+   alt:'창가에 늘어진 행잉 식물과 흔들리는 곶감 모빌, 하얀 눈송이 도자기 모빌'},
+  {id:'end',    name:'귤 하우스', where:'집들이 끝', tags:['귤껍질 작가의 첫 집','초록 산 옆 아파트'],
+   line:'동글동글 알록달록한 귤껍질 작가의 첫 집, 어때? 아래에서 직접 놀러 올 수도 있어!', g:{x:104,y:114,dir:-1},
+   alt:'오른쪽에 초록 산이 있는 아파트, 주황빛 창 하나가 귤 하우스다. 귤이 폴짝폴짝 뛴다'}
+];
+/* ---------- the house's own state: what the visitor has touched ---------- */
+const world = {
+  lampOn:true, doorOpen:false, doorAmt:0, shake:0, eaten:new Set(), steam:0,
+  mirror:0, hug:0, mobA:0, mobB:0, water:0, houseLight:false, hl:null
+};
+const SCENES = {shoes:sceneShoes, door:t=>sceneDoor(t,{open:world.doorAmt*.9,sil:0,shake:world.shake}), fridge:sceneFridge, arch:sceneArch, living:sceneLiving, bath:sceneBath, veranda:sceneVeranda, end:sceneEnd};
+
+/* ---------- state ---------- */
+const guide = {x:78, y:100, tx:78, ty:100, dir:1, moving:false, wave:false, talk:false, sit:false, sleep:false, lift:0, hop:0, hopDur:.42, hopWait:0, visible:false};
+const door = {phase:'closed', open:0, sil:0, silTarget:0, shake:0, busy:false};
+let mode = 'door', idx = 0, seen = new Set(), arriveCb = null;
+const stayStart = Date.now();
+const rest = {on:false, start:0, lastAct:0, timer:null, line:0};
+
+/* ---------- DOM ---------- */
+const $ = id => document.getElementById(id);
+const fxEl=$('fx'), lineEl=$('line'), liveEl=$('live'), whoEl=$('who'), whereEl=$('where'),
+      faceEl=$('face'), tagsEl=$('tags'), actEl=$('actions'), routeEl=$('route'), routeList=$('routeList'), roomtag=$('roomtag'),
+      hintEl=$('hint'), modeTour=$('modeTour'), modeFree=$('modeFree'), skyBtn=$('skyBtn');
+
+let typing = null, fullText = '';
+function say(text, instant){
+  if (!text) return;
+  clearInterval(typing); fullText = text; liveEl.textContent = text;
+  if (RM || instant){ lineEl.textContent = text; typing = null; return; }
+  let i = 0; lineEl.textContent = '';
+  typing = setInterval(() => { i++; lineEl.textContent = text.slice(0,i); if (i >= text.length){ clearInterval(typing); typing = null; } }, 34);
+}
+function finishTyping(){ if (typing){ clearInterval(typing); typing = null; lineEl.textContent = fullText; return true; } return false; }
+
+function pop(text, x, y, cls){
+  const s = document.createElement('span');
+  s.className = 'pop' + (cls ? ' '+cls : ''); s.textContent = text;
+  s.style.left = (x/W*100)+'%'; s.style.top = (y/H*100)+'%';
+  fxEl.appendChild(s); setTimeout(() => s.remove(), cls==='voice' ? 1700 : 900);
+}
+function button(label, fn, ghost, id){
+  const b = document.createElement('button'); b.type='button'; b.className='btn'+(ghost?' ghost':''); b.textContent=label; if (id) b.id=id;
+  b.addEventListener('click', fn); return b;
+}
+function drawFace(){
+  const fc = faceEl.getContext('2d'); fc.clearRect(0,0,15,13);
+  const prev = c; c = fc;
+  drawGuide({x:7, y:12, scale:1, talk:guide.talk, sleep:guide.sleep}, RM ? 0 : performance.now()/1000);
+  c = prev;
+}
+
+/* ---------- sound ---------- */
+let ac = null, soundOn = true;
+try { soundOn = localStorage.getItem('gyul-sound') !== 'off'; } catch(e){}
+const soundBtn = $('sound');
+function syncSound(){ soundBtn.setAttribute('aria-pressed', String(soundOn)); soundBtn.textContent = soundOn ? '소리 켜짐' : '소리 꺼짐'; }
+soundBtn.addEventListener('click', e => { e.stopPropagation(); soundOn = !soundOn; syncSound(); try { localStorage.setItem('gyul-sound', soundOn ? 'on' : 'off'); } catch(err){} });
+syncSound();
+function audio(){ if (!soundOn) return null; try { ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if (ac.state==='suspended') ac.resume(); return ac; } catch(e){ return null; } }
+function tone(f, type, vol, dur, delay, glideTo){
+  const a = audio(); if (!a) return;
+  const n = a.currentTime + (delay||0);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, n);
+  if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, n + Math.min(.12, dur*.6));
+  g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + .006); g.gain.exponentialRampToValueAtTime(.0001, n + dur);
+  o.connect(g).connect(a.destination); o.start(n); o.stop(n + dur + .02);
+}
+const tok   = () => tone(240,'triangle',.55,.15,0,80);
+const boing = () => tone(420,'sine',.25,.22,0,880);
+const blip  = () => { tone(660,'square',.05,.08); tone(990,'square',.05,.08,.07); };
+const nom   = () => { tone(520,'square',.05,.06); tone(780,'square',.05,.06,.06); };
+const click = () => tone(1800,'square',.04,.03);
+const chime = (hi) => { const base = hi ? [1568,2093,1760] : [784,988,880]; base.forEach((f,i) => tone(f,'sine',hi?.05:.06,hi?.9:1.3,i*.13)); };
+
+/* resting music: slow pentatonic notes over a soft low tone */
+let ambTimer = null, ambN = 0;
+function ambientStart(){
+  ambientStop(); ambN = 0;
+  const notes = [392,440,523,587,659,784];
+  ambTimer = setInterval(() => {
+    const f = notes[Math.floor(Math.random()*notes.length)];
+    tone(f,'sine',.04,2.4);
+    if (ambN % 4 === 0) tone(f/2,'triangle',.025,3.2);
+    ambN++;
+  }, 1500);
+}
+function ambientStop(){ clearInterval(ambTimer); ambTimer = null; }
+
+/* ---------- scene cross-fade ---------- */
+const prevCv = document.createElement('canvas'); prevCv.width = W; prevCv.height = H;
+let fade = 0;
+function snapshot(){ if (RM) return; prevCv.getContext('2d').drawImage(off,0,0); fade = 1; }
+
+/* ---------- door sequence ---------- */
+function doorIntro(fromTour){
+  actEl.classList.remove('explore');
+  if (fromTour) snapshot();
+  stopRest(true);
+  mode='door'; Object.assign(door,{phase:'closed',open:0,sil:0,silTarget:0,shake:0,busy:false});
+  world.doorOpen=false; world.doorAmt=0;
+  guide.visible=false; guide.wave=false;
+  faceEl.hidden=true; whoEl.textContent='중문 앞'; whereEl.textContent='현관';
+  tagsEl.hidden=true; routeEl.hidden=true; roomtag.hidden=true; $('visit').hidden=true;
+  view.setAttribute('aria-label','연체리우드색 나무와 모루유리로 만든 닫힌 중문');
+  say('중문 앞에 도착했어요. 문을 두 번 두드려 보세요. 누군가 열어 줄 거예요.', true);
+  actEl.replaceChildren(button('똑똑', knockKnock, false, 'knockBtn'));
+}
+function knock(n){
+  door.shake = .18; tok();
+  pop('똑!', 56 + n*16, 34 + (n%2)*6);
+  door.silTarget = n===1 ? .55 : 1;
+}
+function knockKnock(){
+  if (mode!=='door' || door.phase!=='closed' || door.busy) return;
+  door.busy = true;
+  const b = $('knockBtn'); if (b) b.disabled = true;
+  knock(1);
+  setTimeout(() => knock(2), 360);
+  setTimeout(() => { pop('누구세요?', 80, 22, 'voice'); say('…누구세요?'); }, 1000);
+  setTimeout(() => { door.phase='opening'; guide.visible=true; Object.assign(guide,{x:78,y:100,tx:78,ty:100,dir:1,lift:0,hop:0,wave:false,sit:false,sleep:false}); }, 1900);
+}
+function greet(){
+  actEl.classList.remove('explore');
+  door.phase='greet'; guide.wave=true; guide.hopWait=.6; boing();
+  faceEl.hidden=false; whoEl.textContent='귤'; whereEl.textContent='이 집 안내 담당';
+  view.setAttribute('aria-label','중문이 열리고 귤이 나와 폴짝폴짝 인사한다');
+  say('아, 집들이 왔구나! 어서 와. 나는 이 집 안내를 맡은 귤이야. 한 바퀴 구경시켜 줄까, 아니면 편하게 둘러볼래?');
+  actEl.replaceChildren(button('구경 시작', () => go(0, 1)), button('혼자 둘러볼게', () => enterRoom(0, 1), true));
+  actEl.firstChild.focus({preventScroll:true});
+}
+
+/* ---------- route + mode switch ---------- */
+function buildRoute(){
+  routeList.replaceChildren(...STOPS.map((s,i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button'); b.type='button';
+    b.innerHTML = '<span class="n">'+String(i+1).padStart(2,'0')+'</span>'+s.name;
+    b.addEventListener('click', () => { const from = i>=idx ? 1 : -1; mode==='explore' ? enterRoom(i, from) : go(i, from); });
+    li.appendChild(b); return li;
+  }));
+}
+function syncVisit(){
+  $('visit').hidden = !((mode==='tour' || mode==='explore') && idx===STOPS.length-1);
+}
+for (const [id,key,label] of [['linkMeetup','meetup','모임 보러 가기']]){
+  const a = document.getElementById(id), url = LINKS[key];
+  if (url){ a.href = url; a.textContent = label + ' ↗'; }
+  else { a.removeAttribute('href'); a.setAttribute('aria-disabled','true'); a.textContent = '링크 준비 중'; }
+}
+/* ---------- visit request form ---------- */
+const vForm = $('visitForm'), vOpen = $('openForm'), vErr = $('vf-error'), vDone = $('visitDone'), vSubmit = $('submitForm');
+let vOpenedAt = 0, vRid = '';
+const newRid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const todayStr = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+$('vf-preview').hidden = !!SUBMIT_URL;
+vOpen.addEventListener('click', () => {
+  vForm.hidden = false; vDone.hidden = true; vOpen.hidden = true; vOpen.setAttribute('aria-expanded','true');
+  vOpenedAt = Date.now(); vRid = newRid();
+  for (const n of [1,2,3]) $('vf-d'+n).min = todayStr();
+  $('vf-name').focus();
+});
+$('cancelForm').addEventListener('click', () => {
+  vForm.hidden = true; vOpen.hidden = false; vOpen.setAttribute('aria-expanded','false'); vOpen.focus();
+});
+$('addSlot').addEventListener('click', () => {
+  const next = [...vForm.querySelectorAll('.slot')].find(el => el.hidden);
+  if (next){ next.hidden = false; next.querySelector('input').focus(); }
+  if (![...vForm.querySelectorAll('.slot')].some(el => el.hidden)) $('addSlot').hidden = true;
+});
+vForm.addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true') e.target.removeAttribute('aria-invalid'); });
+function showFormError(msg, field){
+  vErr.textContent = msg; vErr.hidden = false;
+  if (field){ field.setAttribute('aria-invalid','true'); field.focus(); }
+}
+vForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  vErr.hidden = true;
+  const f = vForm.elements, val = n => (f[n].value || '').trim();
+  if (!val('name')) return showFormError('이름이나 닉네임을 적어 주세요.', f.name);
+  if (!val('contact')) return showFormError('연락받을 곳을 적어 주세요. 인스타 아이디나 전화번호면 돼요.', f.contact);
+  if (!val('d1')) return showFormError('1순위 희망 날짜를 골라 주세요.', f.d1);
+  if (!val('t1')) return showFormError('1순위 시작 시간을 골라 주세요.', f.t1);
+  for (const n of [1,2,3]){
+    const d = val('d'+n);
+    if (d && d < todayStr()) return showFormError(n+'순위 날짜가 지난 날이에요. 오늘 이후로 골라 주세요.', f['d'+n]);
+  }
+  if (!f.consent.checked) return showFormError('개인정보 수집·이용에 동의해야 신청할 수 있어요.', f.consent);
+  if (!SUBMIT_URL) return showFormError('미리보기 페이지라 신청이 접수되지 않아요. 정식 홈페이지에서 신청해 주세요.');
+  const body = new URLSearchParams();
+  body.set('rid', vRid); body.set('elapsed', String(Date.now() - vOpenedAt));
+  for (const n of ['name','contact','d1','t1','d2','t2','d3','t3','book','source','message','website']) body.set(n, val(n));
+  body.set('people', vForm.querySelector('input[name=people]:checked').value);
+  body.set('consent', 'yes');
+  vSubmit.disabled = true; vSubmit.textContent = '보내는 중…';
+  try {
+    const res = await fetch(SUBMIT_URL, {method:'POST', body});
+    const out = await res.json();
+    if (!out.ok){ const er = new Error(out.error || '신청을 보내지 못했어요. 잠시 후 다시 눌러 주세요.'); er.server = true; throw er; }
+    vForm.reset(); vForm.hidden = true; vDone.hidden = false; vOpen.hidden = false; vOpen.setAttribute('aria-expanded','false');
+    vForm.querySelectorAll('.slot').forEach((el,i) => { el.hidden = i > 0; }); $('addSlot').hidden = false;
+    boing(); say('신청 고마워! 확인하고 곧 연락할게.');
+    vDone.scrollIntoView({block:'nearest', behavior: RM ? 'auto' : 'smooth'});
+  } catch(err){
+    showFormError(err && err.server ? err.message : '신청을 보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+  } finally {
+    vSubmit.disabled = false; vSubmit.textContent = '신청 보내기';
+  }
+});
+
+function syncRoute(){
+  syncVisit();
+  routeEl.hidden = false;
+  modeTour.setAttribute('aria-pressed', String(mode==='tour'));
+  modeFree.setAttribute('aria-pressed', String(mode==='explore'));
+  hintEl.textContent = mode==='explore'
+    ? '그림 속 물건을 눌러 보세요. 귤이 걸어가서 살펴봐요. 빈 곳을 누르면 그쪽으로 걸어가요. 키보드는 ← →.'
+    : '그림을 눌러도 다음 공간으로 넘어가요. 키보드는 ← → 키.';
+  [...routeList.querySelectorAll('button')].forEach((b,k) => {
+    if (k===idx) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current');
+    b.classList.toggle('seen', seen.has(k));
+  });
+  skyBtn.textContent = '하늘: ' + (skyMode==='auto' ? '지금 시각 ('+SKIES[autoSky()].name+')' : SKIES[skyMode].name);
+}
+modeTour.addEventListener('click', () => { if (mode!=='tour') go(idx, 1); });
+modeFree.addEventListener('click', () => { if (mode!=='explore') enterRoom(idx, 1); });
+skyBtn.addEventListener('click', () => {
+  skyMode = SKY_ORDER[(SKY_ORDER.indexOf(skyMode)+1) % SKY_ORDER.length];
+  refreshSky(); syncRoute(); click();
+  if (mode==='explore' && !rest.on) say(skyMode==='auto' ? '하늘을 지금 시각에 맞췄어. 지금은 '+SKY.name+'이야.' : '창밖을 '+SKY.name+'으로 바꿨어.');
+});
+
+/* ---------- guided tour ---------- */
+function go(i, from){
+  actEl.classList.remove('explore');
+  if (i<0 || i>=STOPS.length) return;
+  snapshot(); stopRest(true);
+  mode='tour'; idx=i; seen.add(i);
+  const s = STOPS[i];
+  Object.assign(guide, {visible:true, wave:false, talk:false, sit:false, sleep:false, lift:0, hop:0});
+  guide.y = guide.ty = s.g.y;
+  guide.x = from>=0 ? -14 : W+14; guide.tx = s.g.x;
+  if (RM) guide.x = s.g.x;
+  arriveCb = () => { guide.dir = s.g.dir; blip(); if (s.id==='end'){ guide.wave = true; guide.hopWait = .2; } };
+  faceEl.hidden=false; whoEl.textContent='귤'; whereEl.textContent=s.where;
+  roomtag.hidden=false; roomtag.innerHTML = '<small>'+String(i+1).padStart(2,'0')+' / '+String(STOPS.length).padStart(2,'0')+'</small>'+s.name;
+  view.setAttribute('aria-label', s.alt);
+  say(s.line);
+  tagsEl.hidden=false; tagsEl.replaceChildren(...s.tags.map(t => { const li=document.createElement('li'); li.textContent=t; return li; }));
+  const prev = button('이전', () => go(idx-1,-1), true); prev.disabled = i===0;
+  if (i===STOPS.length-1) actEl.replaceChildren(prev, button('자유롭게 둘러보기', () => enterRoom(0, 1)), button('다시 똑똑', () => doorIntro(true), true));
+  else actEl.replaceChildren(prev, button('다음', () => go(idx+1,1)));
+  syncRoute();
+}
+
+/* ---------- free explore: rooms, things to touch, places to rest ---------- */
+const ROOMS = {
+  shoes:  {y:117, min:10, max:152, start:112, hint:'햇살 조각 타일 앞이야. 타일을 하나 콕 눌러 봐. 무늬가 다 달라.'},
+  door:   {y:113, min:12, max:150, start:30,  hint:'중문 앞이야. 문을 눌러서 열고 닫을 수 있어.'},
+  fridge: {y:117, min:14, max:152, start:24,  hint:'이야기가 가득 붙은 냉장고야. 하나씩 눌러서 구경해.'},
+  arch:   {y:117, min:12, max:152, start:26,  hint:'부엌이야. 조명을 눌러 켜고 끌 수 있어. 아치문을 누르면 거실로 가.'},
+  living: {y:68,  min:100,max:152, start:138, hint:'거실이야. 딸기도 먹고, 차도 마시고, 방석에서 쉬어 가.'},
+  bath:   {y:117, min:40, max:152, start:136, hint:'화장실이야. 거울을 들여다보거나 문을 닫아 봐.'},
+  veranda:{y:117, min:12, max:152, start:112, hint:'베란다야. 모빌을 건드리면 딸랑 소리가 나. 창가에서 쉬어도 돼.'},
+  end:    {y:114, min:10, max:152, start:104, hint:'바깥이야. 주황빛 창이 우리 집이고, 바로 옆엔 초록 산이 있어. 잔디에서 쉬어도 되고, 현관을 누르면 다시 들어가. 직접 놀러 오고 싶으면 아래를 봐.'}
+};
+const TILE_NAMES = {blank:'민무늬', d1:'점 하나', d2:'점 둘', d3:'점 셋', d4:'점 넷', sun:'해', star:'별', spiral:'소용돌이', ooo:'동그라미 셋'};
+function tileAt(px,py){
+  // replays tileWall(0,34,W,70,13,21,true) to find the motif under the tap
+  const r = rng(21), s = 13, y0 = 34, h = 70;
+  for (let y=y0; y<y0+h; y+=s) for (let x=0; x<W; x+=s){
+    const kind = pickRelief(r); r();
+    if (px>=x && px<x+s && py>=y && py<y+s) return {kind, rect:[x, y, 14, Math.min(14, y0+h-y+1)]};
+  }
+  return null;
+}
+const hl = (r) => { world.hl = {r, t:1.4}; };
+const HOT = {
+  shoes: [
+    {id:'tile', r:[0,34,160,70], tapStand:true, act:(px,py) => {
+      const ti = tileAt(px,py); if (!ti) return null; hl(ti.rect); chime(true);
+      return ti.kind==='blank' ? '이 칸은 민무늬야. 무늬 사이에서 쉬어 가는 칸.' : '이 타일엔 '+TILE_NAMES[ti.kind]+' 무늬가 있어. 도자기로 직접 빚은 타일이야.';
+    }},
+    {id:'sneakers', r:[46,106,32,12], stand:60, say:'신발은 여기 벗어 두고 들어와.'}
+  ],
+  door: [
+    {id:'door', r:[45,15,71,85], stand:100, act:() => {
+      if (!world.doorOpen){ tok(); setTimeout(tok,300); world.shake=.2; setTimeout(() => { world.doorOpen = true; }, 520); return '똑똑, 열어 볼게. 문틈으로 따뜻한 빛이 들어와.'; }
+      world.doorOpen = false; return '문을 닫았어. 모루유리 너머가 뿌옇게 보여.';
+    }},
+    {id:'cabinet', r:[126,6,34,94], stand:132, say:'신발장 문에도 그림이랑 엽서를 붙여 뒀어.'},
+    {id:'wainscot', r:[0,62,38,38], stand:24, say:'현관 타일이 여기까지 이어져.'}
+  ],
+  fridge: [
+    {id:'polaroid', r:[126,4,14,18], say:'작은 사진 한 장.'},
+    {id:'drawings', r:[29,6,48,62], say:'그림들이 붙어 있어. 토끼, 원숭이, 아이스크림.'},
+    {id:'poem', r:[81,12,40,58], say:'〈산책〉이라는 시가 붙어 있어.'},
+    {id:'cyanotype', r:[125,26,19,25], say:'파란 청사진 엽서. 하얀 꽃이 찍혀 있어.'},
+    {id:'postcard', r:[29,74,26,20], say:'초록 언덕이 그려진 엽서.'},
+    {id:'barcelona', r:[84,72,21,20], say:'바르셀로나 자석. 여행의 조각이야.'},
+    {id:'bear', r:[116,78,16,14], say:'작은 곰 인형이 매달려 있어.'}
+  ],
+  arch: [
+    {id:'lamp', r:[128,0,24,34], stand:138, act:() => { world.lampOn = !world.lampOn; click(); return world.lampOn ? '딸깍, 도자기 조명을 켰어. 물결 갓 사이로 빛이 번져.' : '딸깍, 조명을 껐어.'; }},
+    {id:'arch', r:[48,16,76,104], stand:86, act:() => { setTimeout(() => enterRoom(4, 1), 250); return null; }},
+    {id:'kitchen', r:[0,0,40,78], stand:20, say:'부엌 벽은 하얀 네모 타일이야.'}
+  ],
+  living: [
+    {id:'plate', r:[34,28,62,44], stand:102, keep:true, act:() => {
+      const left = BERRIES.map((_,i) => i).filter(i => !world.eaten.has(i));
+      if (!left.length){ world.eaten.clear(); blip(); return '딸기를 다 먹었어! 접시에 다시 수북이 담았어.'; }
+      const pick = left[Math.floor(Math.random()*left.length)]; world.eaten.add(pick); nom();
+      const [bx,by] = BERRIES[pick]; pop('냠', bx, by-6, 'voice');
+      return left.length===1 ? '마지막 딸기까지 냠.' : '딸기 냠. '+(left.length-1)+'개 남았어.';
+    }},
+    {id:'cup', r:[22,70,28,24], stand:102, keep:true, act:() => { world.steam = 1; tone(330,'sine',.05,.4); return '클로버 찻잔으로 차 한 모금. 후-'; }},
+    {id:'cushion', r:[94,76,66,44], rest:true},
+    {id:'tablet', r:[117,0,43,29], stand:140, say:'태블릿도 여기 있네.'}
+  ],
+  bath: [
+    {id:'mirror', r:[62,14,46,78], stand:96, act:() => { world.mirror = 6; return '망고 모양 거울에 귤이 비쳤어.'; }},
+    {id:'bathdoor', r:[0,0,30,120], stand:44, act:() => { world.hug = 1; pop('포근', 40, 40, 'voice'); return '문을 닫으면 아늑하게 안아주는 것 같아.'; }},
+    {id:'brushes', r:[90,78,20,18], stand:100, say:'칫솔들이 나란히 서 있어.'}
+  ],
+  veranda: [
+    {id:'plant', r:[12,30,40,90], stand:40, act:() => { world.water = 2.4; tone(500,'sine',.03,.3); tone(620,'sine',.03,.3,.12); return '늘어진 식물에 물을 줬어.'; }},
+    {id:'persimmon', r:[52,10,12,104], stand:58, act:() => { world.mobA = 1; chime(false); return '직접 만든 곶감 모빌이야. 흔들흔들.'; }},
+    {id:'snowflake', r:[66,24,12,90], stand:72, act:() => { world.mobB = 1; chime(true); return '눈송이 도자기 모빌이 딸랑딸랑.'; }},
+    {id:'window', r:[94,0,66,120], rest:true}
+  ],
+  end: [
+    {id:'housedoor', r:[40,80,18,16], stand:49, act:() => { setTimeout(() => enterRoom(1, -1), 250); return null; }},
+    {id:'housewindow', r:[44,31,21,16], stand:54, act:() => { world.houseLight = !world.houseLight; click(); return world.houseLight ? '우리 집 창문에 불을 켰어. 저 주황빛 창이 귤 하우스야.' : '창문 불을 껐어. 그래도 주황 커튼이 보이지?'; }},
+    {id:'mountain', r:[84,30,76,64], stand:120, act:() => { chime(false); return '집 바로 옆에 산이 있어. 창밖으로 초록이 가까워.'; }},
+    {id:'grass', r:[0,96,160,24], rest:true}
+  ]
+};
+const HOT_TOTAL = Object.values(HOT).reduce((n,l) => n + l.length, 0);
+const RESTS = {
+  living:  {x:127, y:104, label:'방석에서 쉬기', lines:['폭신한 패치워크 방석에 앉았어.','딸기 하나 더 먹을래? 접시를 눌러 봐.','차 한 모금 할래? 찻잔을 눌러 봐.','여기선 시간이 천천히 가.']},
+  veranda: {x:116, y:117, label:'창가에서 쉬기', lines:[() => '창밖은 지금 '+SKY.name+'.','모빌이 바람에 살랑살랑.','멍하니 창밖 보는 중.','식물도 같이 쉬는 중.']},
+  end:     {x:126, y:113, label:'잔디에서 쉬기', lines:['잔디에 앉았어. 구름이 천천히 지나가.', () => SKY.name+' 하늘을 올려다보는 중.','저기 주황빛 창이 우리 집이야.','산 쪽에서 바람이 솔솔.']}
+};
+let found = new Set();
+try { found = new Set(JSON.parse(localStorage.getItem('gyul-found') || '[]')); } catch(e){}
+function markFound(id){ if (found.has(id)) return; found.add(id); try { localStorage.setItem('gyul-found', JSON.stringify([...found])); } catch(e){} updateStats(); }
+
+const room = () => STOPS[idx].id;
+const clampX = x => { const rm = ROOMS[room()]; return Math.max(rm.min, Math.min(rm.max, x)); };
+function walkTo(x, cb){
+  guide.tx = clampX(x);
+  if (Math.abs(guide.x - guide.tx) < .6){ arriveCb = null; if (cb) cb(); }
+  else arriveCb = cb || null;
+}
+function enterRoom(i, from){
+  if (i<0 || i>=STOPS.length) return;
+  snapshot(); stopRest(true);
+  mode='explore'; idx=i; seen.add(i);
+  const s = STOPS[i], rm = ROOMS[s.id];
+  Object.assign(guide, {visible:true, wave:false, talk:false, sit:false, sleep:false, lift:0, hop:0});
+  guide.y = guide.ty = rm.y;
+  guide.x = RM ? rm.start : (from>=0 ? rm.min-24 : rm.max+24);
+  walkTo(rm.start, null);
+  faceEl.hidden=false; whoEl.textContent='귤'; whereEl.textContent=s.where;
+  roomtag.hidden=false; roomtag.innerHTML = '<small>자유 탐색</small>'+s.name;
+  view.setAttribute('aria-label', s.alt);
+  say(rm.hint);
+  renderExploreUI(); syncRoute();
+}
+function fmt(sec){ return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); }
+function updateStats(){
+  if (mode!=='explore') return;
+  const stay = Math.floor((Date.now()-stayStart)/1000);
+  const items = [['stat','발견 '+[...found].filter(id => Object.values(HOT).some(l => l.some(h => h.id===id))).length+' / '+HOT_TOTAL], ['stat','머문 시간 '+fmt(stay)]];
+  if (rest.on) items.push(['rest','함께 쉰 시간 '+fmt(Math.floor((Date.now()-rest.start)/1000))]);
+  tagsEl.hidden = false;
+  tagsEl.replaceChildren(...items.map(([cls,txt]) => { const li=document.createElement('li'); li.className=cls; li.textContent=txt; return li; }));
+}
+setInterval(updateStats, 1000);
+function renderExploreUI(){
+  const id = room(), restCfg = RESTS[id];
+  const prevB = button(idx>0 ? '← '+STOPS[idx-1].name : '←', () => enterRoom(idx-1,-1), true); prevB.disabled = idx===0;
+  const nextB = button(idx<STOPS.length-1 ? STOPS[idx+1].name+' →' : '→', () => enterRoom(idx+1,1), true); nextB.disabled = idx===STOPS.length-1;
+  const kids = [prevB];
+  if (!restCfg){ const sp=document.createElement('span'); sp.className='spacer'; kids.push(sp); }
+  if (restCfg) kids.push(rest.on ? button('일어나기', () => { stopRest(); say('기지개 쭉. 다시 둘러보자!'); }) : button(restCfg.label, startRest));
+  kids.push(nextB);
+  actEl.replaceChildren(...kids);
+  actEl.classList.add('explore');
+  updateStats();
+}
+function startRest(){
+  const cfg = RESTS[room()]; if (!cfg || rest.on) return;
+  markFound(HOT[room()].find(h => h.rest).id);
+  walkTo(cfg.x, () => {
+    guide.ty = cfg.y; guide.sit = true; guide.sleep = false;
+    rest.on = true; rest.start = Date.now(); rest.lastAct = Date.now(); rest.line = 0;
+    const L = l => typeof l === 'function' ? l() : l;
+    say(L(cfg.lines[0]));
+    clearInterval(rest.timer);
+    rest.timer = setInterval(() => { rest.line = (rest.line+1) % cfg.lines.length; if (!typing) say(L(cfg.lines[rest.line])); }, 11000);
+    ambientStart(); renderExploreUI();
+  });
+}
+function stopRest(silent){
+  if (!rest.on){ guide.sit = false; guide.sleep = false; return; }
+  rest.on = false; clearInterval(rest.timer); ambientStop();
+  guide.sit = false; guide.sleep = false;
+  if (mode==='explore') guide.ty = ROOMS[room()].y;
+  if (!silent) renderExploreUI();
+}
+function tapExplore(px, py){
+  const list = HOT[room()];
+  const h = list.find(h => px>=h.r[0] && px<h.r[0]+h.r[2] && py>=h.r[1] && py<h.r[1]+h.r[3]);
+  if (!h){
+    if (rest.on) { stopRest(); }
+    walkTo(px, null); return;
+  }
+  markFound(h.id);
+  if (h.rest){ if (!rest.on) startRest(); return; }
+  const run = () => { const out = h.act ? h.act(px,py) : (hl(h.r), h.say); if (h.act && h.id!=='tile' && out) hl(h.r); say(out); };
+  if (rest.on && h.keep){ rest.lastAct = Date.now(); guide.sleep = false; run(); return; }
+  if (rest.on) stopRest();
+  const sx = h.tapStand ? px : (h.stand != null ? h.stand : h.r[0] + h.r[2]/2);
+  walkTo(sx, run);
+}
+
+/* ---------- input ---------- */
+function stagePoint(e){
+  const r = view.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+}
+view.addEventListener('click', e => {
+  if (mode==='door'){ if (door.phase==='closed') knockKnock(); else if (door.phase==='greet') go(0,1); return; }
+  if (mode==='explore'){ const [px,py] = stagePoint(e); tapExplore(px,py); return; }
+  if (finishTyping()) return;
+  if (idx < STOPS.length-1) go(idx+1,1);
+});
+view.addEventListener('mousemove', e => {
+  if (mode!=='explore'){ view.style.cursor = 'pointer'; return; }
+  const [px,py] = stagePoint(e);
+  view.style.cursor = HOT[room()].some(h => px>=h.r[0] && px<h.r[0]+h.r[2] && py>=h.r[1] && py<h.r[1]+h.r[3]) ? 'pointer' : 'crosshair';
+});
+view.addEventListener('keydown', e => {
+  if ((e.key==='Enter' || e.key===' ') && mode!=='explore'){ e.preventDefault(); view.click(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  if (e.key!=='ArrowRight' && e.key!=='ArrowLeft') return;
+  const dir = e.key==='ArrowRight' ? 1 : -1;
+  if (mode==='tour'){ go(idx+dir, dir); return; }
+  if (mode!=='explore') return;
+  e.preventDefault();
+  if (rest.on) stopRest();
+  const rm = ROOMS[room()];
+  const atEdge = dir<0 ? guide.x <= rm.min + .6 : guide.x >= rm.max - .6;
+  if (atEdge){ enterRoom(idx+dir, dir); return; }
+  walkTo(guide.tx + dir*26, null);
+});
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function update(dt){
+  const dx = guide.tx - guide.x;
+  if (Math.abs(dx) > .6){
+    const sp = RM ? 1e4 : 95;
+    guide.x += Math.sign(dx)*Math.min(Math.abs(dx), sp*dt); guide.dir = Math.sign(dx); guide.moving = true;
+  } else {
+    guide.x = guide.tx;
+    if (guide.moving){ guide.moving=false; if (arriveCb){ const f=arriveCb; arriveCb=null; f(); } }
+  }
+  const dy = guide.ty - guide.y;
+  if (Math.abs(dy) > .3) guide.y += dy*Math.min(1, dt*6); else guide.y = guide.ty;
+  if (guide.hop > 0){ guide.hop = Math.max(0, guide.hop-dt); guide.lift = Math.sin(Math.PI*(1-guide.hop/guide.hopDur))*7; }
+  else guide.lift = 0;
+  if (guide.wave && !guide.moving && guide.hop===0 && !RM){
+    guide.hopWait -= dt;
+    if (guide.hopWait <= 0){ guide.hop = guide.hopDur; guide.hopWait = 1.4; }
+  }
+  if (rest.on && !guide.sleep && Date.now() - rest.lastAct > 8000) guide.sleep = true;
+  fade = Math.max(0, fade - dt/.4);
+
+  // the house settles back after being touched
+  world.shake = Math.max(0, world.shake - dt);
+  world.doorAmt += ((world.doorOpen?1:0) - world.doorAmt) * Math.min(1, dt*4);
+  world.mobA *= Math.exp(-dt*.5); world.mobB *= Math.exp(-dt*.5);
+  world.water = Math.max(0, world.water - dt);
+  world.steam = Math.max(0, world.steam - dt/4);
+  world.mirror = Math.max(0, world.mirror - dt);
+  world.hug = Math.max(0, world.hug - dt/6);
+  if (world.hl){ world.hl.t -= dt; if (world.hl.t <= 0) world.hl = null; }
+
+  if (mode==='door'){
+    door.shake = Math.max(0, door.shake-dt);
+    door.sil += (door.silTarget-door.sil)*Math.min(1,dt*5);
+    if (door.phase==='opening'){
+      door.open = Math.min(1, door.open + dt/(RM?.01:.9));
+      if (door.open >= 1){
+        door.phase='out'; boing();
+        guide.hop = RM ? 0 : guide.hopDur; guide.tx = 86; guide.ty = 113;
+        arriveCb = null;
+        setTimeout(greet, RM ? 0 : 650);
+      }
+    }
+  }
+}
+function drawHints(t){
+  // a faint twinkle on things not yet discovered
+  for (const h of HOT[room()]){
+    if (found.has(h.id)) continue;
+    const ph = (h.id.length*1.7 + h.r[0]*.05) % 6.28;
+    const a = Math.sin(t*2.2 + ph); if (a < .55) continue;
+    const ax = h.r[0] + h.r[2]/2, ay = h.r[1] + Math.min(8, h.r[3]/2);
+    alpha((a-.55)/.45, () => sparkle(ax, ay, '#FFE59A'));
+  }
+}
+function render(t){
+  c = main;
+  if (mode==='door'){
+    const behind = door.phase==='opening' || (door.phase==='out' && guide.y < 104);
+    sceneDoor(t, door, behind && guide.visible ? () => drawGuide(guide,t) : null);
+    if (!behind && guide.visible) drawGuide(guide,t);
+  } else {
+    SCENES[room()](t);
+    if (world.hl && Math.floor(t*6)%2===0){
+      const [x,y,w,h] = world.hl.r;
+      R(x,y,w,1,'#FFD23F'); R(x,y+h-1,w,1,'#FFD23F'); R(x,y,1,h,'#FFD23F'); R(x+w-1,y,1,h,'#FFD23F');
+    }
+    if (mode==='explore') drawHints(t);
+    drawGuide(guide,t);
+  }
+  if (fade > 0){ c.globalAlpha = fade; c.drawImage(prevCv,0,0); c.globalAlpha = 1; }
+  guide.talk = !!typing;
+  if (!faceEl.hidden) drawFace();
+  vctx.imageSmoothingEnabled = false;
+  vctx.drawImage(off, 0, 0, view.width, view.height);
+}
+function frame(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now;
+  update(dt); render(now/1000);
+  requestAnimationFrame(frame);
+}
+buildRoute(); doorIntro(); render(0); requestAnimationFrame(frame);
+})();
+</script>

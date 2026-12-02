@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+/* Layout: one column of request cards, newest first, with status filters on top. */
+:root{
+  --ground:#E3EFD3; --paper:#FFFFFF; --ink:#3B2416; --ink-soft:#6B5A4D;
+  --peel:#F98A1C; --peel-soft:#FFE3BE; --leaf:#2F6E37;
+  --wait:#FFE3BE; --ok:#CFE8C0; --hold:#E4E0F2; --cancel:#ECE8E2;
+  --display:"Jua","Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ground);color:var(--ink)}
+body{font-family:var(--body);font-size:15px;line-height:1.6;padding:20px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;gap:12px}
+header svg{width:39px;height:33px;flex:none}
+h1{font-family:var(--display);font-weight:400;font-size:28px;line-height:1.1;margin:0}
+.sub{margin:2px 0 0;font-size:13px;color:var(--ink-soft)}
+.head-text{flex:1;min-width:0}
+button{font:inherit;color:var(--ink);cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.refresh{font-family:var(--display);font-size:15px;background:var(--paper);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:7px 12px 5px;flex:none}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{font-size:14px;background:var(--paper);border:2px solid var(--ink);padding:4px 10px;font-variant-numeric:tabular-nums}
+.filters button[aria-pressed="true"]{background:var(--peel)}
+.state{margin:0;font-size:14px;color:var(--ink-soft)}
+.error{margin:0;font-size:14px;color:#A12B14;background:#FFF1EC;border:2px solid #C8361E;padding:8px 10px}
+.empty{background:var(--paper);border:2px dashed var(--ink-soft);padding:20px;text-align:center;color:var(--ink-soft)}
+.list{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.card[data-status="취소"]{opacity:.7}
+.card-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.name{font-family:var(--display);font-size:21px;line-height:1.2;margin:0}
+.people{font-size:14px;color:var(--ink-soft)}
+.pill{margin-left:auto;font-size:13px;border:2px solid var(--ink);padding:0 8px}
+.pill[data-s="대기"]{background:var(--wait)} .pill[data-s="확정"]{background:var(--ok)}
+.pill[data-s="보류"]{background:var(--hold)} .pill[data-s="취소"]{background:var(--cancel)}
+.at{font-size:12px;color:var(--ink-soft);width:100%}
+dl{margin:0;display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 10px}
+dt{font-size:13px;color:var(--ink-soft)}
+dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.wishes{margin:0;padding:0;list-style:none;font-variant-numeric:tabular-nums}
+.contact{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.contact span{user-select:all}
+.mini{font-size:12px;background:var(--paper);border:1.5px solid var(--ink);padding:0 6px}
+.statusbar{display:flex;gap:0;flex-wrap:wrap}
+.statusbar button{font-size:14px;background:var(--paper);border:2px solid var(--ink);padding:5px 12px}
+.statusbar button+button{border-left:0}
+.statusbar button[aria-pressed="true"][data-s="대기"]{background:var(--wait)}
+.statusbar button[aria-pressed="true"][data-s="확정"]{background:var(--ok)}
+.statusbar button[aria-pressed="true"][data-s="보류"]{background:var(--hold)}
+.statusbar button[aria-pressed="true"][data-s="취소"]{background:var(--cancel)}
+.memo{display:flex;flex-direction:column;gap:6px}
+.memo label{font-size:13px;color:var(--ink-soft)}
+.memo textarea{font:inherit;font-size:15px;color:var(--ink);background:#FFFDF8;border:2px solid var(--ink);padding:6px 8px;resize:vertical;min-height:2.6em;width:100%}
+.memo-row{display:flex;gap:8px;align-items:center}
+.memo-row .saved{font-size:12px;color:var(--leaf)}
+.save{font-size:13px;background:var(--peel);border:2px solid var(--ink);padding:3px 10px}
+.del{margin-left:auto;font-size:13px;background:none;border:0;border-bottom:1.5px dashed var(--ink-soft);color:var(--ink-soft);padding:2px 0}
+.del.armed{color:#A12B14;border-color:#A12B14;font-weight:700}
+@media (prefers-reduced-motion:no-preference){.card{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg viewBox="0 0 13 11" shape-rendering="crispEdges" aria-hidden="true"><rect x="6" y="0" width="2" height="1" fill="#3B2416"/><rect x="5" y="1" width="1" height="1" fill="#3B2416"/><rect x="6" y="1" width="1" height="1" fill="#2F6E37"/><rect x="7" y="1" width="1" height="1" fill="#5AA65A"/><rect x="8" y="1" width="1" height="1" fill="#3B2416"/><rect x="3" y="2" width="7" height="1" fill="#3B2416"/><rect x="2" y="3" width="1" height="1" fill="#3B2416"/><rect x="3" y="3" width="2" height="1" fill="#FFB347"/><rect x="5" y="3" width="5" height="1" fill="#F98A1C"/><rect x="10" y="3" width="1" height="1" fill="#3B2416"/><rect x="1" y="4" width="1" height="1" fill="#3B2416"/><rect x="2" y="4" width="2" height="1" fill="#FFB347"/><rect x="4" y="4" width="1" height="1" fill="#3B2416"/><rect x="5" y="4" width="3" height="1" fill="#F98A1C"/><rect x="8" y="4" width="1" height="1" fill="#3B2416"/><rect x="9" y="4" width="2" height="1" fill="#F98A1C"/><rect x="11" y="4" width="1" height="1" fill="#3B2416"/><rect x="1" y="5" width="1" height="1" fill="#3B2416"/><rect x="2" y="5" width="2" height="1" fill="#FFB347"/><rect x="4" y="5" width="7" height="1" fill="#F98A1C"/><rect x="11" y="5" width="1" height="1" fill="#3B2416"/><rect x="1" y="6" width="1" height="1" fill="#3B2416"/><rect x="2" y="6" width="1" height="1" fill="#FFB347"/><rect x="3" y="6" width="2" height="1" fill="#FF7B7B"/><rect x="5" y="6" width="1" height="1" fill="#F98A1C"/><rect x="6" y="6" width="1" height="1" fill="#3B2416"/><rect x="7" y="6" width="1" height="1" fill="#F98A1C"/><rect x="8" y="6" width="2" height="1" fill="#FF7B7B"/><rect x="10" y="6" width="1" height="1" fill="#F98A1C"/><rect x="11" y="6" width="1" height="1" fill="#3B2416"/><rect x="1" y="7" width="1" height="1" fill="#3B2416"/><rect x="2" y="7" width="2" height="1" fill="#FFB347"/><rect x="4" y="7" width="2" height="1" fill="#F98A1C"/><rect x="6" y="7" width="1" height="1" fill="#3B2416"/><rect x="7" y="7" width="4" height="1" fill="#F98A1C"/><rect x="11" y="7" width="1" height="1" fill="#3B2416"/><rect x="2" y="8" width="1" height="1" fill="#3B2416"/><rect x="3" y="8" width="1" height="1" fill="#FFB347"/><rect x="4" y="8" width="6" height="1" fill="#F98A1C"/><rect x="10" y="8" width="1" height="1" fill="#3B2416"/><rect x="3" y="9" width="7" height="1" fill="#3B2416"/><rect x="3" y="10" width="2" height="1" fill="#3B2416"/><rect x="8" y="10" width="2" height="1" fill="#3B2416"/></svg>
+    <div class="head-text">
+      <h1>귤 하우스 관리실</h1>
+      <p class="sub">홈페이지 방문 신청이 여기 쌓여요. 최신 신청이 맨 위예요.</p>
+    </div>
+    <button type="button" class="refresh" id="refresh">새로고침</button>
+  </header>
+  <div class="filters" id="filters" role="group" aria-label="상태별로 보기"></div>
+  <p class="state" id="state" aria-live="polite">불러오는 중…</p>
+  <p class="error" id="error" role="alert" hidden></p>
+  <div class="list" id="list"></div>
+</div>
+
+<script>
+const KEY = <?!= JSON.stringify(key) ?>;
+const STATUSES = ['대기','확정','보류','취소'];
+let items = [], filter = '전체';
+const drafts = {};   // unsaved memo text survives re-renders and refreshes
+const $ = id => document.getElementById(id);
+
+function call(fn, ...args){
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(e => reject(e))[fn](KEY, ...args);
+  });
+}
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs || {})){
+    if (k === 'text') n.textContent = v;
+    else if (k === 'on') for (const [ev,fn] of Object.entries(v)) n.addEventListener(ev, fn);
+    else n.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid != null) n.append(kid);
+  return n;
+}
+function when(iso){
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  return d.toLocaleString('ko-KR', {month:'long', day:'numeric', weekday:'short', hour:'2-digit', minute:'2-digit'});
+}
+function showError(msg){ $('error').textContent = msg; $('error').hidden = !msg; }
+
+async function load(){
+  $('state').textContent = '불러오는 중…';
+  try {
+    items = await call('listRequests');
+    showError('');
+    $('state').textContent = '마지막으로 불러온 시각 ' + new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'});
+    render();
+  } catch(e){
+    $('state').textContent = '';
+    showError('신청을 불러오지 못했어요. ' + (e && e.message ? e.message : '잠시 후 새로고침해 주세요.'));
+  }
+}
+
+function renderFilters(){
+  const counts = {전체: items.length};
+  for (const s of STATUSES) counts[s] = items.filter(i => i.status === s).length;
+  $('filters').replaceChildren(...['전체', ...STATUSES].map(s =>
+    el('button', {type:'button', 'aria-pressed': String(filter === s), on:{click:() => { filter = s; render(); }}}, s + ' ' + counts[s])
+  ));
+}
+
+function render(){
+  renderFilters();
+  const shown = filter === '전체' ? items : items.filter(i => i.status === filter);
+  if (!shown.length){
+    $('list').replaceChildren(el('div', {class:'empty', text: items.length
+      ? '이 상태의 신청이 없어요.'
+      : '아직 신청이 없어요. 홈페이지에서 신청이 들어오면 여기 쌓이고, 메일로도 알려드려요.'}));
+    return;
+  }
+  $('list').replaceChildren(...shown.map(card));
+}
+
+function card(r){
+  const pill = el('span', {class:'pill', 'data-s': r.status, text: r.status});
+  const c = el('article', {class:'card', 'data-status': r.status});
+
+  const copyBtn = el('button', {type:'button', class:'mini', on:{click: async () => {
+    try { await navigator.clipboard.writeText(r.contact); copyBtn.textContent = '복사됨'; }
+    catch(e){ const range = document.createRange(); range.selectNodeContents(contactText); const s = getSelection(); s.removeAllRanges(); s.addRange(range); copyBtn.textContent = '선택됨'; }
+    setTimeout(() => { copyBtn.textContent = '복사'; }, 1500);
+  }}}, '복사');
+  const contactText = el('span', {text: r.contact});
+
+  const details = el('dl', {},
+    el('dt', {text:'연락처'}), el('dd', {}, el('div', {class:'contact'}, contactText, copyBtn)),
+    el('dt', {text:'희망 시간'}), el('dd', {}, el('ol', {class:'wishes'}, ...r.wishes.map((w,i) => el('li', {text: (i+1) + '순위 · ' + w}))))
+  );
+  if (r.book) details.append(el('dt', {text:'가져올 책'}), el('dd', {text: r.book}));
+  if (r.source) details.append(el('dt', {text:'알게 된 곳'}), el('dd', {text: r.source}));
+  if (r.message) details.append(el('dt', {text:'한마디'}), el('dd', {text: r.message}));
+
+  const bar = el('div', {class:'statusbar', role:'group', 'aria-label': r.name + ' 신청 상태'});
+  for (const s of STATUSES){
+    bar.append(el('button', {type:'button', 'data-s': s, 'aria-pressed': String(r.status === s), on:{click: async () => {
+      if (r.status === s) return;
+      const before = r.status; r.status = s; render();
+      try { await call('updateRequest', r.id, {status: s}); showError(''); }
+      catch(e){ r.status = before; render(); showError('상태를 바꾸지 못했어요. ' + (e && e.message || '')); }
+    }}}, s));
+  }
+
+  const memoId = 'memo-' + r.id;
+  const saved = el('span', {class:'saved'});
+  const memo = el('textarea', {id: memoId, rows:'2', maxlength:'1000', placeholder:'예: 12/14 14시로 확정, 주소 보냄'});
+  memo.value = drafts[r.id] != null ? drafts[r.id] : (r.memo || '');
+  memo.addEventListener('input', () => { drafts[r.id] = memo.value; saved.textContent = ''; });
+    const saveBtn = el('button', {type:'button', class:'save', on:{click: async () => {
+    saveBtn.disabled = true; saved.textContent = '저장 중…';
+    try { await call('updateRequest', r.id, {memo: memo.value}); r.memo = memo.value; delete drafts[r.id]; saved.textContent = '저장됨'; showError(''); }
+    catch(e){ saved.textContent = ''; showError('메모를 저장하지 못했어요. ' + (e && e.message || '')); }
+    saveBtn.disabled = false;
+  }}}, '메모 저장');
+
+  let armTimer = null;
+  const del = el('button', {type:'button', class:'del', on:{click: async () => {
+    if (!del.classList.contains('armed')){
+      del.classList.add('armed'); del.textContent = '한 번 더 누르면 삭제';
+      armTimer = setTimeout(() => { del.classList.remove('armed'); del.textContent = '신청 삭제'; }, 3000);
+      return;
+    }
+    clearTimeout(armTimer); del.disabled = true;
+    try { await call('deleteRequest', r.id); items = items.filter(i => i !== r); render(); showError(''); }
+    catch(e){ del.disabled = false; showError('삭제하지 못했어요. ' + (e && e.message || '')); }
+  }}}, '신청 삭제');
+
+  c.append(
+    el('div', {class:'card-top'}, el('h2', {class:'name', text: r.name}), el('span', {class:'people', text: r.people}), pill, el('span', {class:'at', text: '접수 ' + when(r.at)})),
+    details,
+    bar,
+    el('div', {class:'memo'}, el('label', {for: memoId, text:'메모 (나만 봐요)'}), memo, el('div', {class:'memo-row'}, saveBtn, saved, del))
+  );
+  return c;
+}
+
+$('refresh').addEventListener('click', load);
+const typing = () => document.activeElement && document.activeElement.tagName === 'TEXTAREA';
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !typing()) load(); });
+setInterval(() => { if (!document.hidden && !typing()) load(); }, 120000);
+load();
+</script>
+</body>
+</html>
