@@ -201,6 +201,10 @@ h1 .dot{color:var(--peel)}
           <label><input type="radio" name="people" value="3명 이상"> 3명 이상</label>
         </div>
       </fieldset>
+      <fieldset class="field" id="vf-sessions" hidden>
+        <legend>참여할 날짜 <em>필수</em></legend>
+        <div class="choices" id="vf-session-choices"></div>
+      </fieldset>
       <fieldset class="field" id="vf-slots" aria-describedby="vf-slot-help">
         <legend><span id="vf-slot-legend">희망 날짜·시간</span> <em>첫 번째 필수</em></legend>
         <div class="slot"><span class="slot-n">1순위</span><input type="date" id="vf-d1" name="d1" aria-label="1순위 날짜"><input type="time" id="vf-t1" name="t1" step="1800" aria-label="1순위 시작 시간"></div>
@@ -280,7 +284,9 @@ const LINKS = {
 };
 /* 신청받는 모임과 클래스.
    kind: '모임' 또는 '클래스'   name: 시트·메일·관리자 페이지에 남는 이름
-   when 에 날짜를 적으면 신청 양식이 후보 날짜 대신 그 일정을 보여줘요. 예: when: '2027년 1월 10일 (일) 오후 2시'
+   sessions 에 'YYYY-MM-DD HH:MM' 으로 회차를 적으면 신청자가 그중 하나를 골라요.
+   시작 시각이 지난 회차는 저절로 빠지고, 모두 지나면 '모집이 끝났어요'로 바뀌어요.
+   sessions 가 비어 있으면 참여 가능한 날짜를 받아요.
    place / fee / duration / includes 는 비워 두면 카드에 나오지 않아요. */
 const MEETUPS = [
   {
@@ -288,14 +294,14 @@ const MEETUPS = [
     name: '3월의 나에게 편지 쓰기 모임',
     title: '새해 다짐 나누며 3월의 나에게 편지 쓰기',
     desc: '새해 다짐을 함께 나누고, 3월의 나에게 보내는 편지를 써요.',
-    when: '', place: '', placeNote: '', fee: '', duration: '', includes: ''
+    sessions: [], place: '', placeNote: '', fee: '', duration: '', includes: ''
   },
   {
     kind: '클래스', icon: 'snowman',
     name: '새해 편지·눈사람 모빌 클래스',
     title: '새해 편지 쓰고 나만의 겨울 눈사람 모빌 만들기',
     desc: '새해 편지를 쓰고, 나만의 겨울 눈사람 모빌을 만들어요.',
-    when: '',
+    sessions: ['2026-12-05 14:00', '2026-12-12 14:00'],
     place: '킨요민 작업실',
     placeNote: '노랗고 따뜻한 도자기 공방, 불광역에서 5분 거리',
     fee: '3만 원',
@@ -1044,9 +1050,18 @@ const SNOWMAN = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidd
   + '<rect x="6" y="5" width="1" height="1" fill="#3B2416"/><rect x="9" y="5" width="2" height="1" fill="#F98A1C"/>'
   + '<rect x="4" y="8" width="7" height="1" fill="#F98A1C"/><rect x="7" y="10" width="1" height="1" fill="#3B2416"/><rect x="7" y="12" width="1" height="1" fill="#3B2416"/>'
   + '<rect x="1" y="5" width="1" height="1" fill="#9FD3F0"/><rect x="13" y="3" width="1" height="1" fill="#9FD3F0"/><rect x="13" y="11" width="1" height="1" fill="#9FD3F0"/><rect x="1" y="12" width="1" height="1" fill="#9FD3F0"/></svg>';
-function programInfo(m){
+function sessionDate(str){ const [d,t] = str.split(' '); const [y,mo,da] = d.split('-').map(Number); const [h,mi] = (t||'00:00').split(':').map(Number); return new Date(y, mo-1, da, h, mi); }
+function sessionLabel(str){
+  const dt = sessionDate(str), h = dt.getHours(), mi = dt.getMinutes();
+  const part = h < 12 ? '오전' : h < 17 ? '낮' : '저녁';
+  const hh = h > 12 ? h - 12 : h;
+  return (dt.getMonth()+1) + '월 ' + dt.getDate() + '일 (' + '일월화수목금토'[dt.getDay()] + ') ' + part + ' ' + hh + '시' + (mi ? ' ' + mi + '분' : '');
+}
+const openSessions = m => (m.sessions || []).filter(x => sessionDate(x) > new Date()).map(sessionLabel);
+const isClosed = m => (m.sessions || []).length > 0 && openSessions(m).length === 0;
+function programInfo(m, forForm){
   const rows = [];
-  if (m.when) rows.push(['일정', m.when]);
+  if ((m.sessions || []).length && !forForm) rows.push(['일정', isClosed(m) ? '모집이 끝났어요' : openSessions(m).join('\n')]);
   if (m.place) rows.push(['장소', m.place + (m.placeNote ? '\n' + m.placeNote : '')]);
   if (m.fee) rows.push(['비용', m.fee + (m.includes ? ' (' + m.includes + ')' : '')]);
   if (m.duration) rows.push(['시간', m.duration]);
@@ -1067,16 +1082,17 @@ function meetupCard(m){
     for (const [k,v] of rows){ const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
     txt.append(dl);
   }
-  if (!m.when){
+  if (!(m.sessions || []).length){
     const w = document.createElement('p'); w.className = 'when';
     w.textContent = '일정은 곧 알려드려요. 참여 가능한 날짜를 남겨 주시면 맞춰 볼게요.';
     txt.append(w);
   }
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
-  btn.textContent = m.kind + ' 신청하기'; btn.setAttribute('aria-expanded','false'); btn.setAttribute('aria-controls','visitForm');
+  btn.textContent = isClosed(m) ? '모집이 끝났어요' : m.kind + ' 신청하기'; btn.disabled = isClosed(m);
+  btn.setAttribute('aria-expanded','false'); btn.setAttribute('aria-controls','visitForm');
   btn.addEventListener('click', () => openForm({
-    name: m.name, title: m.title + ' 신청', when: m.when, book: false,
-    summary: programInfo(m).map(([k,v]) => k + ' · ' + v).join('\n'),
+    name: m.name, title: m.title + ' 신청', sessions: openSessions(m), book: false,
+    summary: programInfo(m, true).map(([k,v]) => k + ' · ' + v.replace('\n', ' (') + (v.includes('\n') ? ')' : '')).join('\n'),
     legend: '참여 가능한 날짜·시간', help: '가능한 날짜를 남겨 주시면 ' + m.kind + ' 날짜를 정할 때 참고할게요.'
   }, btn, art));
   art.append(h, txt, btn);
@@ -1093,9 +1109,17 @@ function openForm(program, opener, card){
   vProgram = program; vOpener = opener;
   card.after(vForm); vForm.after(vDone);
   $('vf-title').textContent = program.title;
-  const summary = program.summary || (program.when ? '일정 · ' + program.when : '');
+  const summary = program.summary || '';
   $('vf-fixed').hidden = !summary; $('vf-fixed').textContent = summary;
-  $('vf-slots').hidden = !!program.when;
+  const sessions = program.sessions || [];
+  $('vf-sessions').hidden = !sessions.length;
+  $('vf-session-choices').replaceChildren(...sessions.map(label => {
+    const l = document.createElement('label'), r = document.createElement('input');
+    r.type = 'radio'; r.name = 'session'; r.value = label;
+    l.append(r, document.createTextNode(' ' + label)); return l;
+  }));
+  if (sessions.length === 1) $('vf-session-choices').querySelector('input').checked = true;
+  $('vf-slots').hidden = sessions.length > 0;
   $('vf-slot-legend').textContent = program.legend; $('vf-slot-help').textContent = program.help;
   $('vf-book-field').hidden = !program.book;
   vErr.hidden = true; vForm.hidden = false; vDone.hidden = true;
@@ -1120,7 +1144,8 @@ vForm.addEventListener('submit', async e => {
   e.preventDefault();
   vErr.hidden = true;
   const f = vForm.elements, val = n => (f[n].value || '').trim();
-  const needSlots = !vProgram.when;
+  const hasSessions = (vProgram.sessions || []).length > 0, needSlots = !hasSessions;
+  const picked = vForm.querySelector('input[name=session]:checked');
   if (!val('name')) return showFormError('이름이나 닉네임을 적어 주세요.', f.name);
   if (!val('contact')) return showFormError('연락받을 곳을 적어 주세요. 인스타 아이디나 전화번호면 돼요.', f.contact);
   if (needSlots){
@@ -1131,12 +1156,13 @@ vForm.addEventListener('submit', async e => {
       if (d && d < todayStr()) return showFormError(n+'순위 날짜가 지난 날이에요. 오늘 이후로 골라 주세요.', f['d'+n]);
     }
   }
+  if (hasSessions && !picked) return showFormError('참여할 날짜를 골라 주세요.', vForm.querySelector('input[name=session]'));
   if (!f.consent.checked) return showFormError('개인정보 수집·이용에 동의해야 신청할 수 있어요.', f.consent);
   if (!SUBMIT_URL) return showFormError('미리보기 페이지라 신청이 접수되지 않아요. 정식 홈페이지에서 신청해 주세요.');
   const body = new URLSearchParams();
   body.set('rid', vRid); body.set('elapsed', String(Date.now() - vOpenedAt));
   body.set('program', vProgram.name);
-  if (vProgram.when){ body.set('fixed', 'yes'); body.set('when', vProgram.when); }
+  if (hasSessions){ body.set('fixed', 'yes'); body.set('when', picked.value); }
   const fields = ['name','contact','source','message','website'];
   if (needSlots) fields.push('d1','t1','d2','t2','d3','t3');
   if (vProgram.book) fields.push('book');
