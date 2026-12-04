@@ -28,6 +28,8 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--leaf);outlin
 .filters{display:flex;flex-wrap:wrap;gap:6px}
 .filters button{font-size:14px;background:var(--paper);border:2px solid var(--ink);padding:4px 10px;font-variant-numeric:tabular-nums}
 .filters button[aria-pressed="true"]{background:var(--peel)}
+.filters.programs button[aria-pressed="true"]{background:var(--ok)}
+.program{font-size:12px;border:1.5px solid var(--ink);background:var(--peel-soft);padding:0 6px;width:max-content;max-width:100%}
 .state{margin:0;font-size:14px;color:var(--ink-soft)}
 .error{margin:0;font-size:14px;color:#A12B14;background:#FFF1EC;border:2px solid #C8361E;padding:8px 10px}
 .empty{background:var(--paper);border:2px dashed var(--ink-soft);padding:20px;text-align:center;color:var(--ink-soft)}
@@ -72,10 +74,11 @@ dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
     <svg viewBox="0 0 13 11" shape-rendering="crispEdges" aria-hidden="true"><rect x="6" y="0" width="2" height="1" fill="#3B2416"/><rect x="5" y="1" width="1" height="1" fill="#3B2416"/><rect x="6" y="1" width="1" height="1" fill="#2F6E37"/><rect x="7" y="1" width="1" height="1" fill="#5AA65A"/><rect x="8" y="1" width="1" height="1" fill="#3B2416"/><rect x="3" y="2" width="7" height="1" fill="#3B2416"/><rect x="2" y="3" width="1" height="1" fill="#3B2416"/><rect x="3" y="3" width="2" height="1" fill="#FFB347"/><rect x="5" y="3" width="5" height="1" fill="#F98A1C"/><rect x="10" y="3" width="1" height="1" fill="#3B2416"/><rect x="1" y="4" width="1" height="1" fill="#3B2416"/><rect x="2" y="4" width="2" height="1" fill="#FFB347"/><rect x="4" y="4" width="1" height="1" fill="#3B2416"/><rect x="5" y="4" width="3" height="1" fill="#F98A1C"/><rect x="8" y="4" width="1" height="1" fill="#3B2416"/><rect x="9" y="4" width="2" height="1" fill="#F98A1C"/><rect x="11" y="4" width="1" height="1" fill="#3B2416"/><rect x="1" y="5" width="1" height="1" fill="#3B2416"/><rect x="2" y="5" width="2" height="1" fill="#FFB347"/><rect x="4" y="5" width="7" height="1" fill="#F98A1C"/><rect x="11" y="5" width="1" height="1" fill="#3B2416"/><rect x="1" y="6" width="1" height="1" fill="#3B2416"/><rect x="2" y="6" width="1" height="1" fill="#FFB347"/><rect x="3" y="6" width="2" height="1" fill="#FF7B7B"/><rect x="5" y="6" width="1" height="1" fill="#F98A1C"/><rect x="6" y="6" width="1" height="1" fill="#3B2416"/><rect x="7" y="6" width="1" height="1" fill="#F98A1C"/><rect x="8" y="6" width="2" height="1" fill="#FF7B7B"/><rect x="10" y="6" width="1" height="1" fill="#F98A1C"/><rect x="11" y="6" width="1" height="1" fill="#3B2416"/><rect x="1" y="7" width="1" height="1" fill="#3B2416"/><rect x="2" y="7" width="2" height="1" fill="#FFB347"/><rect x="4" y="7" width="2" height="1" fill="#F98A1C"/><rect x="6" y="7" width="1" height="1" fill="#3B2416"/><rect x="7" y="7" width="4" height="1" fill="#F98A1C"/><rect x="11" y="7" width="1" height="1" fill="#3B2416"/><rect x="2" y="8" width="1" height="1" fill="#3B2416"/><rect x="3" y="8" width="1" height="1" fill="#FFB347"/><rect x="4" y="8" width="6" height="1" fill="#F98A1C"/><rect x="10" y="8" width="1" height="1" fill="#3B2416"/><rect x="3" y="9" width="7" height="1" fill="#3B2416"/><rect x="3" y="10" width="2" height="1" fill="#3B2416"/><rect x="8" y="10" width="2" height="1" fill="#3B2416"/></svg>
     <div class="head-text">
       <h1>귤 하우스 관리실</h1>
-      <p class="sub">홈페이지 방문 신청이 여기 쌓여요. 최신 신청이 맨 위예요.</p>
+      <p class="sub">홈페이지 방문·모임 신청이 여기 쌓여요. 최신 신청이 맨 위예요.</p>
     </div>
     <button type="button" class="refresh" id="refresh">새로고침</button>
   </header>
+  <div class="filters programs" id="programs" role="group" aria-label="프로그램별로 보기"></div>
   <div class="filters" id="filters" role="group" aria-label="상태별로 보기"></div>
   <p class="state" id="state" aria-live="polite">불러오는 중…</p>
   <p class="error" id="error" role="alert" hidden></p>
@@ -85,7 +88,7 @@ dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
 <script>
 const KEY = <?!= JSON.stringify(key) ?>;
 const STATUSES = ['대기','확정','보류','취소'];
-let items = [], filter = '전체';
+let items = [], filter = '전체', program = '모든 프로그램';
 const drafts = {};   // unsaved memo text survives re-renders and refreshes
 const $ = id => document.getElementById(id);
 
@@ -124,9 +127,18 @@ async function load(){
   }
 }
 
+function inProgram(i){ return program === '모든 프로그램' || i.program === program; }
 function renderFilters(){
-  const counts = {전체: items.length};
-  for (const s of STATUSES) counts[s] = items.filter(i => i.status === s).length;
+  const names = [...new Set(items.map(i => i.program))];
+  if (program !== '모든 프로그램' && !names.includes(program)) program = '모든 프로그램';
+  $('programs').hidden = names.length < 2;
+  $('programs').replaceChildren(...['모든 프로그램', ...names].map(n =>
+    el('button', {type:'button', 'aria-pressed': String(program === n), on:{click:() => { program = n; render(); }}},
+      n + ' ' + (n === '모든 프로그램' ? items.length : items.filter(i => i.program === n).length))
+  ));
+  const pool = items.filter(inProgram);
+  const counts = {전체: pool.length};
+  for (const s of STATUSES) counts[s] = pool.filter(i => i.status === s).length;
   $('filters').replaceChildren(...['전체', ...STATUSES].map(s =>
     el('button', {type:'button', 'aria-pressed': String(filter === s), on:{click:() => { filter = s; render(); }}}, s + ' ' + counts[s])
   ));
@@ -134,7 +146,8 @@ function renderFilters(){
 
 function render(){
   renderFilters();
-  const shown = filter === '전체' ? items : items.filter(i => i.status === filter);
+  const pool = items.filter(inProgram);
+  const shown = filter === '전체' ? pool : pool.filter(i => i.status === filter);
   if (!shown.length){
     $('list').replaceChildren(el('div', {class:'empty', text: items.length
       ? '이 상태의 신청이 없어요.'
@@ -157,7 +170,8 @@ function card(r){
 
   const details = el('dl', {},
     el('dt', {text:'연락처'}), el('dd', {}, el('div', {class:'contact'}, contactText, copyBtn)),
-    el('dt', {text:'희망 시간'}), el('dd', {}, el('ol', {class:'wishes'}, ...r.wishes.map((w,i) => el('li', {text: (i+1) + '순위 · ' + w}))))
+    el('dt', {text:'날짜·시간'}),
+    el('dd', {}, r.wishes.length ? el('ol', {class:'wishes'}, ...r.wishes.map((w,i) => el('li', {text: r.wishes.length > 1 ? (i+1) + '순위 · ' + w : w}))) : '미정')
   );
   if (r.book) details.append(el('dt', {text:'가져올 책'}), el('dd', {text: r.book}));
   if (r.source) details.append(el('dt', {text:'알게 된 곳'}), el('dd', {text: r.source}));
@@ -198,6 +212,7 @@ function card(r){
   }}}, '신청 삭제');
 
   c.append(
+    el('span', {class:'program', text: r.program}),
     el('div', {class:'card-top'}, el('h2', {class:'name', text: r.name}), el('span', {class:'people', text: r.people}), pill, el('span', {class:'at', text: '접수 ' + when(r.at)})),
     details,
     bar,

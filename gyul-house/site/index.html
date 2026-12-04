@@ -102,6 +102,12 @@ h1 .dot{color:var(--peel)}
 .visit-item .btn[aria-disabled="true"]{opacity:.45;pointer-events:none;background:var(--paper)}
 .visit-form{background:var(--paper);border:2px solid var(--ink);padding:14px;display:flex;flex-direction:column;gap:14px}
 .visit-form .form-title{font-family:var(--display);font-size:18px;margin:0}
+.meetups{display:flex;flex-direction:column;gap:14px}
+.visit-item .tag{display:inline-block;font-family:var(--body);font-size:12px;border:1.5px solid var(--ink);background:var(--peel-soft);padding:0 6px;margin-right:6px;vertical-align:2px}
+.visit-item .item-text{display:flex;flex-direction:column;gap:4px;min-width:0}
+.visit-item .when{color:var(--ink);font-size:14px}
+#vf-slot-legend{font-size:inherit;font-weight:inherit;color:inherit;margin:0}
+.form-fixed{margin:0;font-size:15px;background:var(--peel-soft);border:2px solid var(--ink);padding:8px 10px}
 .field{display:flex;flex-direction:column;gap:6px;border:0;margin:0;padding:0;min-width:0}
 .field label,.field legend{font-size:15px;font-weight:700;padding:0}
 .field em{font-style:normal;font-weight:400;font-size:12px;color:var(--peel-deep,#B5560A);margin-left:4px}
@@ -171,7 +177,7 @@ h1 .dot{color:var(--peel)}
   <section class="visit" id="visit" aria-labelledby="visitTitle" hidden>
     <h2 id="visitTitle">귤 하우스 직접 놀러가기</h2>
     <p class="lede">화면 밖 진짜 귤 하우스에서 만나요.</p>
-    <article class="visit-item">
+    <article class="visit-item" id="readingItem">
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
         <rect x="1" y="3" width="14" height="11" fill="#3B2416"/>
         <rect x="2" y="4" width="5" height="9" fill="#FFFFFF"/><rect x="9" y="4" width="5" height="9" fill="#FFFFFF"/>
@@ -185,7 +191,8 @@ h1 .dot{color:var(--peel)}
     </article>
 
     <form class="visit-form" id="visitForm" hidden novalidate>
-      <p class="form-title">2시간 책읽기 방문 신청</p>
+      <p class="form-title" id="vf-title">2시간 책읽기 방문 신청</p>
+      <p class="form-fixed" id="vf-fixed" hidden></p>
       <div class="field">
         <label for="vf-name">이름 또는 닉네임 <em>필수</em></label>
         <input type="text" id="vf-name" name="name" maxlength="40" autocomplete="nickname">
@@ -203,15 +210,15 @@ h1 .dot{color:var(--peel)}
           <label><input type="radio" name="people" value="3명 이상"> 3명 이상</label>
         </div>
       </fieldset>
-      <fieldset class="field" aria-describedby="vf-slot-help">
-        <legend>희망 날짜·시간 <em>첫 번째 필수</em></legend>
+      <fieldset class="field" id="vf-slots" aria-describedby="vf-slot-help">
+        <legend><span id="vf-slot-legend">희망 날짜·시간</span> <em>첫 번째 필수</em></legend>
         <div class="slot"><span class="slot-n">1순위</span><input type="date" id="vf-d1" name="d1" aria-label="1순위 날짜"><input type="time" id="vf-t1" name="t1" step="1800" aria-label="1순위 시작 시간"></div>
         <div class="slot" hidden><span class="slot-n">2순위</span><input type="date" id="vf-d2" name="d2" aria-label="2순위 날짜"><input type="time" id="vf-t2" name="t2" step="1800" aria-label="2순위 시작 시간"></div>
         <div class="slot" hidden><span class="slot-n">3순위</span><input type="date" id="vf-d3" name="d3" aria-label="3순위 날짜"><input type="time" id="vf-t3" name="t3" step="1800" aria-label="3순위 시작 시간"></div>
         <button type="button" class="linkbtn" id="addSlot">+ 후보 시간 추가</button>
         <small id="vf-slot-help">2시간 동안 머물러요. 시작 시간을 적어 주세요. 후보가 여러 개면 일정 맞추기가 쉬워요.</small>
       </fieldset>
-      <div class="field">
+      <div class="field" id="vf-book-field">
         <label for="vf-book">가져올 책 <span>선택</span></label>
         <input type="text" id="vf-book" name="book" maxlength="200" placeholder="요즘 읽는 책이 있다면">
       </div>
@@ -245,6 +252,7 @@ h1 .dot{color:var(--peel)}
       <h3>신청이 접수됐어요</h3>
       <p>확인 후 적어 주신 연락처로 연락드릴게요. 고마워요!</p>
     </div>
+    <div class="meetups" id="meetups"></div>
     <article class="visit-item">
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
         <rect x="1" y="7" width="6" height="6" fill="#3B2416"/><rect x="2" y="8" width="4" height="4" fill="#F98A1C"/><rect x="2" y="8" width="1" height="2" fill="#FFB347"/>
@@ -279,6 +287,16 @@ const SUBMIT_URL = '';   // 방문 신청을 받을 구글 앱스 스크립트 �
 const LINKS = {
   meetup: ''             // 모임 리틀리 페이지
 };
+/* 신청받는 모임. when 에 날짜를 적으면 신청 양식이 후보 날짜 대신 그 일정을 보여줘요.
+   예: when: '2027년 1월 10일 (일) 오후 2시' */
+const MEETUPS = [
+  {
+    name: '3월의 나에게 편지 쓰기 모임',
+    title: '새해 다짐 나누며 3월의 나에게 편지 쓰기',
+    desc: '새해 다짐을 함께 나누고, 3월의 나에게 보내는 편지를 써요.',
+    when: ''
+  }
+];
 const W = 160, H = 120;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -998,21 +1016,64 @@ for (const [id,key,label] of [['linkMeetup','meetup','모임 보러 가기']]){
   if (url){ a.href = url; a.textContent = label + ' ↗'; }
   else { a.removeAttribute('href'); a.setAttribute('aria-disabled','true'); a.textContent = '링크 준비 중'; }
 }
-/* ---------- visit request form ---------- */
-const vForm = $('visitForm'), vOpen = $('openForm'), vErr = $('vf-error'), vDone = $('visitDone'), vSubmit = $('submitForm');
-let vOpenedAt = 0, vRid = '';
+/* ---------- visit / meetup request form ---------- */
+const vForm = $('visitForm'), vErr = $('vf-error'), vDone = $('visitDone'), vSubmit = $('submitForm');
+const READING = {
+  name: '2시간 책읽기', title: '2시간 책읽기 방문 신청', when: '', book: true,
+  legend: '희망 날짜·시간', help: '2시간 동안 머물러요. 시작 시간을 적어 주세요. 후보가 여러 개면 일정 맞추기가 쉬워요.'
+};
+let vOpenedAt = 0, vRid = '', vProgram = READING, vOpener = null;
 const newRid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const todayStr = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 $('vf-preview').hidden = !!SUBMIT_URL;
-vOpen.addEventListener('click', () => {
-  vForm.hidden = false; vDone.hidden = true; vOpen.hidden = true; vOpen.setAttribute('aria-expanded','true');
+
+const ENVELOPE = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'
+  + '<rect x="1" y="4" width="14" height="10" fill="#3B2416"/><rect x="2" y="5" width="12" height="8" fill="#FFFFFF"/>'
+  + [0,1,2,3,4].map(i => '<rect x="'+(2+i)+'" y="'+(5+i)+'" width="1" height="1" fill="#3B2416"/><rect x="'+(13-i)+'" y="'+(5+i)+'" width="1" height="1" fill="#3B2416"/>').join('')
+  + '<rect x="7" y="9" width="2" height="2" fill="#F98A1C"/><rect x="11" y="11" width="2" height="1" fill="#C9BFAE"/></svg>';
+function meetupCard(m){
+  const art = document.createElement('article'); art.className = 'visit-item';
+  art.insertAdjacentHTML('afterbegin', ENVELOPE);
+  const h = document.createElement('h3');
+  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = '모임';
+  h.append(tag, document.createTextNode(m.title));
+  const txt = document.createElement('div'); txt.className = 'item-text';
+  const d = document.createElement('p'); d.textContent = m.desc;
+  const w = document.createElement('p'); w.className = 'when';
+  w.textContent = m.when ? '일정 · ' + m.when : '일정은 곧 알려드려요. 참여 가능한 날짜를 남겨 주시면 맞춰 볼게요.';
+  txt.append(d, w);
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
+  btn.textContent = '모임 신청하기'; btn.setAttribute('aria-expanded','false'); btn.setAttribute('aria-controls','visitForm');
+  btn.addEventListener('click', () => openForm({
+    name: m.name, title: m.title + ' 신청', when: m.when, book: false,
+    legend: '참여 가능한 날짜·시간', help: '가능한 날짜를 남겨 주시면 모임 날짜를 정할 때 참고할게요.'
+  }, btn, art));
+  art.append(h, txt, btn);
+  return art;
+}
+$('meetups').replaceChildren(...MEETUPS.map(meetupCard));
+
+function closeForm(focusBack){
+  vForm.hidden = true;
+  if (vOpener){ vOpener.hidden = false; vOpener.setAttribute('aria-expanded','false'); if (focusBack) vOpener.focus(); }
+}
+function openForm(program, opener, card){
+  if (vOpener && vOpener !== opener) closeForm(false);
+  vProgram = program; vOpener = opener;
+  card.after(vForm); vForm.after(vDone);
+  $('vf-title').textContent = program.title;
+  $('vf-fixed').hidden = !program.when; $('vf-fixed').textContent = program.when ? '일정 · ' + program.when : '';
+  $('vf-slots').hidden = !!program.when;
+  $('vf-slot-legend').textContent = program.legend; $('vf-slot-help').textContent = program.help;
+  $('vf-book-field').hidden = !program.book;
+  vErr.hidden = true; vForm.hidden = false; vDone.hidden = true;
+  opener.hidden = true; opener.setAttribute('aria-expanded','true');
   vOpenedAt = Date.now(); vRid = newRid();
   for (const n of [1,2,3]) $('vf-d'+n).min = todayStr();
   $('vf-name').focus();
-});
-$('cancelForm').addEventListener('click', () => {
-  vForm.hidden = true; vOpen.hidden = false; vOpen.setAttribute('aria-expanded','false'); vOpen.focus();
-});
+}
+$('openForm').addEventListener('click', () => openForm(READING, $('openForm'), $('readingItem')));
+$('cancelForm').addEventListener('click', () => closeForm(true));
 $('addSlot').addEventListener('click', () => {
   const next = [...vForm.querySelectorAll('.slot')].find(el => el.hidden);
   if (next){ next.hidden = false; next.querySelector('input').focus(); }
@@ -1027,19 +1088,27 @@ vForm.addEventListener('submit', async e => {
   e.preventDefault();
   vErr.hidden = true;
   const f = vForm.elements, val = n => (f[n].value || '').trim();
+  const needSlots = !vProgram.when;
   if (!val('name')) return showFormError('이름이나 닉네임을 적어 주세요.', f.name);
   if (!val('contact')) return showFormError('연락받을 곳을 적어 주세요. 인스타 아이디나 전화번호면 돼요.', f.contact);
-  if (!val('d1')) return showFormError('1순위 희망 날짜를 골라 주세요.', f.d1);
-  if (!val('t1')) return showFormError('1순위 시작 시간을 골라 주세요.', f.t1);
-  for (const n of [1,2,3]){
-    const d = val('d'+n);
-    if (d && d < todayStr()) return showFormError(n+'순위 날짜가 지난 날이에요. 오늘 이후로 골라 주세요.', f['d'+n]);
+  if (needSlots){
+    if (!val('d1')) return showFormError('1순위 날짜를 골라 주세요.', f.d1);
+    if (!val('t1')) return showFormError('1순위 시작 시간을 골라 주세요.', f.t1);
+    for (const n of [1,2,3]){
+      const d = val('d'+n);
+      if (d && d < todayStr()) return showFormError(n+'순위 날짜가 지난 날이에요. 오늘 이후로 골라 주세요.', f['d'+n]);
+    }
   }
   if (!f.consent.checked) return showFormError('개인정보 수집·이용에 동의해야 신청할 수 있어요.', f.consent);
   if (!SUBMIT_URL) return showFormError('미리보기 페이지라 신청이 접수되지 않아요. 정식 홈페이지에서 신청해 주세요.');
   const body = new URLSearchParams();
   body.set('rid', vRid); body.set('elapsed', String(Date.now() - vOpenedAt));
-  for (const n of ['name','contact','d1','t1','d2','t2','d3','t3','book','source','message','website']) body.set(n, val(n));
+  body.set('program', vProgram.name);
+  if (vProgram.when){ body.set('fixed', 'yes'); body.set('when', vProgram.when); }
+  const fields = ['name','contact','source','message','website'];
+  if (needSlots) fields.push('d1','t1','d2','t2','d3','t3');
+  if (vProgram.book) fields.push('book');
+  for (const n of fields) body.set(n, val(n));
   body.set('people', vForm.querySelector('input[name=people]:checked').value);
   body.set('consent', 'yes');
   vSubmit.disabled = true; vSubmit.textContent = '보내는 중…';
@@ -1047,8 +1116,9 @@ vForm.addEventListener('submit', async e => {
     const res = await fetch(SUBMIT_URL, {method:'POST', body});
     const out = await res.json();
     if (!out.ok){ const er = new Error(out.error || '신청을 보내지 못했어요. 잠시 후 다시 눌러 주세요.'); er.server = true; throw er; }
-    vForm.reset(); vForm.hidden = true; vDone.hidden = false; vOpen.hidden = false; vOpen.setAttribute('aria-expanded','false');
+    vForm.reset();
     vForm.querySelectorAll('.slot').forEach((el,i) => { el.hidden = i > 0; }); $('addSlot').hidden = false;
+    closeForm(false); vDone.hidden = false;
     boing(); say('신청 고마워! 확인하고 곧 연락할게.');
     vDone.scrollIntoView({block:'nearest', behavior: RM ? 'auto' : 'smooth'});
   } catch(err){

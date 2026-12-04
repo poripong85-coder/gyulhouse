@@ -2,7 +2,7 @@
  * 귤 하우스 방문 신청 접수 (Google Apps Script)
  *
  * 이 스크립트는 구글 시트에 붙어서 세 가지 일을 해요.
- *   1. 홈페이지 신청 양식에서 보낸 신청을 '신청' 시트에 한 줄씩 쌓아요.
+ *   1. 홈페이지 신청 양식에서 보낸 신청(책읽기 방문, 모임)을 '신청' 시트에 한 줄씩 쌓아요.
  *   2. 새 신청이 오면 NOTIFY_EMAIL 로 알림 메일을 보내요.
  *   3. 웹 앱 주소 뒤에 ?admin=관리자키 를 붙여 열면 관리자 페이지를 보여줘요.
  *
@@ -13,8 +13,9 @@
 const NOTIFY_EMAIL = 'essayhee1@gmail.com';
 const SHEET_NAME = '신청';
 const STATUSES = ['대기', '확정', '보류', '취소'];
-const HEADERS = ['신청ID', '접수시각', '상태', '이름', '연락처', '인원', '희망1', '희망2', '희망3', '가져올 책', '알게 된 경로', '한마디', '메모'];
-const COL = { id: 1, at: 2, status: 3, memo: 13 };
+const HEADERS = ['신청ID', '접수시각', '상태', '프로그램', '이름', '연락처', '인원', '희망1', '희망2', '희망3', '가져올 책', '알게 된 경로', '한마디', '메모'];
+const COL = { id: 1, at: 2, status: 3, memo: 14 };
+const DEFAULT_PROGRAM = '2시간 책읽기';
 
 /* ---------- 처음 설정 ---------- */
 
@@ -47,10 +48,12 @@ function doPost(e) {
 
     const r = {
       rid: line_(p.rid, 40).replace(/[^A-Za-z0-9_-]/g, '') || ('r' + Utilities.getUuid()),
+      program: line_(p.program, 60) || DEFAULT_PROGRAM,
+      fixed: p.fixed === 'yes',
       name: line_(p.name, 40),
       contact: line_(p.contact, 80),
       people: ['1명', '2명', '3명 이상'].indexOf(p.people) >= 0 ? p.people : '1명',
-      w1: slot_(p.d1, p.t1),
+      w1: p.fixed === 'yes' ? line_(p.when, 60) : slot_(p.d1, p.t1),
       w2: slot_(p.d2, p.t2),
       w3: slot_(p.d3, p.t3),
       book: line_(p.book, 200),
@@ -59,7 +62,7 @@ function doPost(e) {
     };
     if (!r.name) return json_({ ok: false, error: '이름이나 닉네임을 적어 주세요.' });
     if (!r.contact) return json_({ ok: false, error: '연락받을 곳을 적어 주세요.' });
-    if (!r.w1) return json_({ ok: false, error: '1순위 희망 날짜와 시간을 골라 주세요.' });
+    if (!r.w1 && !r.fixed) return json_({ ok: false, error: '1순위 날짜와 시간을 골라 주세요.' });
     if (p.consent !== 'yes') return json_({ ok: false, error: '개인정보 수집·이용에 동의해야 신청할 수 있어요.' });
 
     const lock = LockService.getScriptLock();
@@ -68,7 +71,7 @@ function doPost(e) {
     try {
       const sh = sheet_();
       if (findRow_(sh, r.rid) < 0) {                                   // 같은 신청을 두 번 보내도 한 줄만 남겨요
-        sh.appendRow([r.rid, new Date(), '대기', asText_(r.name), asText_(r.contact), r.people,
+        sh.appendRow([r.rid, new Date(), '대기', asText_(r.program), asText_(r.name), asText_(r.contact), r.people,
           asText_(r.w1), asText_(r.w2), asText_(r.w3), asText_(r.book), asText_(r.source), asText_(r.message), '']);
         added = true;
       }
@@ -112,14 +115,15 @@ function listRequests(key) {
       id: String(row[0]),
       at: row[1] instanceof Date ? row[1].toISOString() : String(row[1]),
       status: STATUSES.indexOf(String(row[2])) >= 0 ? String(row[2]) : '대기',
-      name: String(row[3]),
-      contact: String(row[4]),
-      people: String(row[5]),
-      wishes: [row[6], row[7], row[8]].map(String).filter(function (w) { return w; }),
-      book: String(row[9]),
-      source: String(row[10]),
-      message: String(row[11]),
-      memo: String(row[12])
+      program: String(row[3]) || DEFAULT_PROGRAM,
+      name: String(row[4]),
+      contact: String(row[5]),
+      people: String(row[6]),
+      wishes: [row[7], row[8], row[9]].map(String).filter(function (w) { return w; }),
+      book: String(row[10]),
+      source: String(row[11]),
+      message: String(row[12]),
+      memo: String(row[13])
     };
   }).filter(function (r) { return r.id; }).reverse();
 }
@@ -222,12 +226,13 @@ function slot_(d, t) {
 function notify_(r) {
   const link = adminUrl_();
   const lines = [
-    '귤 하우스에 새 방문 신청이 들어왔어요.',
+    '귤 하우스에 새 신청이 들어왔어요.',
     '',
+    '프로그램: ' + r.program,
     '이름: ' + r.name,
     '연락처: ' + r.contact,
     '인원: ' + r.people,
-    '희망 1순위: ' + r.w1
+    (r.fixed ? '일정: ' : '희망 1순위: ') + (r.w1 || '미정')
   ];
   if (r.w2) lines.push('희망 2순위: ' + r.w2);
   if (r.w3) lines.push('희망 3순위: ' + r.w3);
@@ -237,7 +242,7 @@ function notify_(r) {
   if (link) lines.push('', '관리자 페이지: ' + link);
   MailApp.sendEmail({
     to: NOTIFY_EMAIL,
-    subject: '[귤 하우스] 새 방문 신청 · ' + r.name + ' · ' + r.w1,
+    subject: '[귤 하우스] 새 신청 · ' + r.program + ' · ' + r.name,
     body: lines.join('\n'),
     name: '귤 하우스'
   });
