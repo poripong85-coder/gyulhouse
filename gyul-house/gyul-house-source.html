@@ -52,10 +52,10 @@ h1 .dot{color:var(--peel)}
 .tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .tags li{font-size:13px;border:1.5px solid var(--ink);padding:1px 8px;background:var(--peel-soft)}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
-.btn{font-family:var(--display);font-size:20px;line-height:1;color:#2A1A0E;background:var(--peel);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:12px 20px 10px;cursor:pointer;flex:1 1 auto;min-width:0}
+.btn{word-break:keep-all;overflow-wrap:anywhere;font-family:var(--display);font-size:20px;line-height:1.15;color:#2A1A0E;background:var(--peel);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:12px 20px 10px;cursor:pointer;flex:1 1 auto;min-width:0}
 .btn.ghost{background:var(--paper);flex:0 1 auto}
-.actions.explore{display:grid;grid-template-columns:auto 1fr auto}
-.actions.explore .btn{padding:12px 12px 10px;white-space:nowrap}
+.actions.explore{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.actions.explore .btn{padding:12px 6px 10px;font-size:clamp(15px,4.6vw,19px);line-height:1.2;white-space:normal}
 .actions.explore .spacer{display:block}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .btn:focus-visible,.route button:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
@@ -1245,9 +1245,9 @@ const HOT = {
 };
 const HOT_TOTAL = Object.values(HOT).reduce((n,l) => n + l.length, 0);
 const RESTS = {
-  living:  {x:127, y:104, label:'방석에서 쉬기', lines:['폭신한 패치워크 방석에 앉았어.','딸기 하나 더 먹을래? 접시를 눌러 봐.','차 한 모금 할래? 찻잔을 눌러 봐.','여기선 시간이 천천히 가.']},
-  veranda: {x:116, y:117, label:'창가에서 쉬기', lines:[() => '창밖은 지금 '+SKY.name+'.','모빌이 바람에 살랑살랑.','멍하니 창밖 보는 중.','식물도 같이 쉬는 중.']},
-  end:     {x:126, y:113, label:'잔디에서 쉬기', lines:['잔디에 앉았어. 구름이 천천히 지나가.', () => SKY.name+' 하늘을 올려다보는 중.','저기 주황빛 창이 우리 집이야.','산 쪽에서 바람이 솔솔.']}
+  living:  {x:127, y:104, label:'방석', aria:'방석에서 쉬기', lines:['폭신한 패치워크 방석에 앉았어.','딸기 하나 더 먹을래? 접시를 눌러 봐.','차 한 모금 할래? 찻잔을 눌러 봐.','여기선 시간이 천천히 가.']},
+  veranda: {x:116, y:117, label:'창가', aria:'창가에서 쉬기', lines:[() => '창밖은 지금 '+SKY.name+'.','모빌이 바람에 살랑살랑.','멍하니 창밖 보는 중.','식물도 같이 쉬는 중.']},
+  end:     {x:126, y:113, label:'잔디', aria:'잔디에서 쉬기', lines:['잔디에 앉았어. 구름이 천천히 지나가.', () => SKY.name+' 하늘을 올려다보는 중.','저기 주황빛 창이 우리 집이야.','산 쪽에서 바람이 솔솔.']}
 };
 let found = new Set();
 try { found = new Set(JSON.parse(localStorage.getItem('gyul-found') || '[]')); } catch(e){}
@@ -1291,7 +1291,7 @@ function renderExploreUI(){
   const nextB = button(idx<STOPS.length-1 ? STOPS[idx+1].name+' →' : '→', () => enterRoom(idx+1,1), true); nextB.disabled = idx===STOPS.length-1;
   const kids = [prevB];
   if (!restCfg){ const sp=document.createElement('span'); sp.className='spacer'; kids.push(sp); }
-  if (restCfg) kids.push(rest.on ? button('일어나기', () => { stopRest(); say('기지개 쭉. 다시 둘러보자!'); }) : button(restCfg.label, startRest));
+  if (restCfg) kids.push(rest.on ? button('일어나기', () => { stopRest(); say('기지개 쭉. 다시 둘러보자!'); }) : (b => (b.setAttribute('aria-label', restCfg.aria), b))(button(restCfg.label, startRest)));
   kids.push(nextB);
   actEl.replaceChildren(...kids);
   actEl.classList.add('explore');
