@@ -47,7 +47,7 @@ h1 .dot{color:var(--peel)}
 .stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
 .stage canvas:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
 .fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.roomtag{position:absolute;left:10px;top:10px;font-family:var(--display);font-size:17px;line-height:1;background:var(--paper);border:2px solid var(--ink);padding:6px 9px 5px;box-shadow:2px 2px 0 var(--ink)}
+.roomtag{position:absolute;left:10px;top:10px;max-width:calc(100% - 120px);font-family:var(--display);font-size:17px;line-height:1.2;background:var(--paper);border:2px solid var(--ink);padding:6px 9px 5px;box-shadow:2px 2px 0 var(--ink)}
 .roomtag small{font-family:var(--body);font-size:12px;color:var(--ink-soft);margin-right:6px;letter-spacing:.04em}
 .pop{position:absolute;font-family:var(--display);font-size:clamp(20px,6vw,30px);line-height:1;color:var(--ink);background:var(--paper);border:2px solid var(--ink);padding:6px 10px 4px;white-space:nowrap;transform:translate(-50%,-50%);animation:pop .8s ease-out forwards}
 .pop.voice{font-size:clamp(15px,4.2vw,19px);background:var(--peel-soft);animation-duration:1.6s}
@@ -107,7 +107,10 @@ h1 .dot{color:var(--peel)}
 .visit-item .item-text{display:flex;flex-direction:column;gap:4px;min-width:0}
 .visit-item .when{color:var(--ink);font-size:14px}
 #vf-slot-legend{font-size:inherit;font-weight:inherit;color:inherit;margin:0}
-.form-fixed{margin:0;font-size:15px;background:var(--peel-soft);border:2px solid var(--ink);padding:8px 10px}
+.form-fixed{margin:0;font-size:15px;line-height:1.7;white-space:pre-line;background:var(--peel-soft);border:2px solid var(--ink);padding:8px 10px}
+.visit-item .info{margin:2px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}
+.visit-item .info dt{color:var(--ink-soft)}
+.visit-item .info dd{margin:0;white-space:pre-line;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
 .field{display:flex;flex-direction:column;gap:6px;border:0;margin:0;padding:0;min-width:0}
 .field label,.field legend{font-size:15px;font-weight:700;padding:0}
 .field em{font-style:normal;font-weight:400;font-size:12px;color:var(--peel-deep,#B5560A);margin-left:4px}
@@ -175,8 +178,8 @@ h1 .dot{color:var(--peel)}
   </section>
 
   <section class="visit" id="visit" aria-labelledby="visitTitle" hidden>
-    <h2 id="visitTitle">귤 하우스 직접 놀러가기</h2>
-    <p class="lede">화면 밖 진짜 귤 하우스에서 만나요.</p>
+    <h2 id="visitTitle">귤과 함께하는 클래스</h2>
+    <p class="lede">화면 밖에서 귤과 직접 만나요.</p>
     <article class="visit-item" id="readingItem">
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
         <rect x="1" y="3" width="14" height="11" fill="#3B2416"/>
@@ -287,14 +290,29 @@ const SUBMIT_URL = '';   // 방문 신청을 받을 구글 앱스 스크립트 �
 const LINKS = {
   meetup: ''             // 모임 리틀리 페이지
 };
-/* 신청받는 모임. when 에 날짜를 적으면 신청 양식이 후보 날짜 대신 그 일정을 보여줘요.
-   예: when: '2027년 1월 10일 (일) 오후 2시' */
+/* 신청받는 모임과 클래스.
+   kind: '모임' 또는 '클래스'   name: 시트·메일·관리자 페이지에 남는 이름
+   when 에 날짜를 적으면 신청 양식이 후보 날짜 대신 그 일정을 보여줘요. 예: when: '2027년 1월 10일 (일) 오후 2시'
+   place / fee / duration / includes 는 비워 두면 카드에 나오지 않아요. */
 const MEETUPS = [
   {
+    kind: '모임', icon: 'letter',
     name: '3월의 나에게 편지 쓰기 모임',
     title: '새해 다짐 나누며 3월의 나에게 편지 쓰기',
     desc: '새해 다짐을 함께 나누고, 3월의 나에게 보내는 편지를 써요.',
-    when: ''
+    when: '', place: '', placeNote: '', fee: '', duration: '', includes: ''
+  },
+  {
+    kind: '클래스', icon: 'snowman',
+    name: '새해 편지·눈사람 모빌 클래스',
+    title: '새해 편지 쓰고 나만의 겨울 눈사람 모빌 만들기',
+    desc: '새해 편지를 쓰고, 나만의 겨울 눈사람 모빌을 만들어요.',
+    when: '',
+    place: '킨요민 작업실',
+    placeNote: '노랗고 따뜻한 도자기 공방, 불광역에서 5분 거리',
+    fee: '3만 원',
+    duration: '2시간 이내',
+    includes: '모빌, 편지, 티 포함'
   }
 ];
 const W = 160, H = 120;
@@ -866,8 +884,8 @@ const STOPS = [
   {id:'veranda',name:'베란다', where:'베란다', tags:['행잉 식물','눈송이 도자기 모빌','곶감 모빌'],
    line:'베란다에는 식물과, 수제 눈송이 도자기 모빌, 직접 만든 곶감 모빌이 있어.', g:{x:114,y:117,dir:-1},
    alt:'창가에 늘어진 행잉 식물과 흔들리는 곶감 모빌, 하얀 눈송이 도자기 모빌'},
-  {id:'end',    name:'귤 하우스', where:'집들이 끝', tags:['귤껍질 작가의 첫 집','초록 산 옆 아파트'],
-   line:'동글동글 알록달록한 귤껍질 작가의 첫 집, 어때? 아래에서 직접 놀러 올 수도 있어!', g:{x:104,y:114,dir:-1},
+  {id:'end',    name:'귤과 함께하는 클래스', short:'클래스', where:'집들이 끝', tags:['귤껍질 작가의 첫 집','초록 산 옆 아파트'],
+   line:'동글동글 알록달록한 귤껍질 작가의 첫 집, 어때? 아래에서 귤과 함께하는 클래스도 볼 수 있어!', g:{x:104,y:114,dir:-1},
    alt:'오른쪽에 초록 산이 있는 아파트, 주황빛 창 하나가 귤 하우스다. 귤이 폴짝폴짝 뛴다'}
 ];
 /* ---------- the house's own state: what the visitor has touched ---------- */
@@ -1031,22 +1049,47 @@ const ENVELOPE = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hid
   + '<rect x="1" y="4" width="14" height="10" fill="#3B2416"/><rect x="2" y="5" width="12" height="8" fill="#FFFFFF"/>'
   + [0,1,2,3,4].map(i => '<rect x="'+(2+i)+'" y="'+(5+i)+'" width="1" height="1" fill="#3B2416"/><rect x="'+(13-i)+'" y="'+(5+i)+'" width="1" height="1" fill="#3B2416"/>').join('')
   + '<rect x="7" y="9" width="2" height="2" fill="#F98A1C"/><rect x="11" y="11" width="2" height="1" fill="#C9BFAE"/></svg>';
+const SNOWMAN = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'
+  + '<rect x="7" y="0" width="1" height="3" fill="#3B2416"/>'
+  + '<rect x="5" y="3" width="5" height="5" fill="#3B2416"/><rect x="6" y="4" width="3" height="3" fill="#FFFFFF"/>'
+  + '<rect x="4" y="8" width="7" height="7" fill="#3B2416"/><rect x="5" y="9" width="5" height="5" fill="#FFFFFF"/>'
+  + '<rect x="6" y="5" width="1" height="1" fill="#3B2416"/><rect x="9" y="5" width="2" height="1" fill="#F98A1C"/>'
+  + '<rect x="4" y="8" width="7" height="1" fill="#F98A1C"/><rect x="7" y="10" width="1" height="1" fill="#3B2416"/><rect x="7" y="12" width="1" height="1" fill="#3B2416"/>'
+  + '<rect x="1" y="5" width="1" height="1" fill="#9FD3F0"/><rect x="13" y="3" width="1" height="1" fill="#9FD3F0"/><rect x="13" y="11" width="1" height="1" fill="#9FD3F0"/><rect x="1" y="12" width="1" height="1" fill="#9FD3F0"/></svg>';
+function programInfo(m){
+  const rows = [];
+  if (m.when) rows.push(['일정', m.when]);
+  if (m.place) rows.push(['장소', m.place + (m.placeNote ? '\n' + m.placeNote : '')]);
+  if (m.fee) rows.push(['비용', m.fee + (m.includes ? ' (' + m.includes + ')' : '')]);
+  if (m.duration) rows.push(['시간', m.duration]);
+  return rows;
+}
 function meetupCard(m){
   const art = document.createElement('article'); art.className = 'visit-item';
-  art.insertAdjacentHTML('afterbegin', ENVELOPE);
+  art.insertAdjacentHTML('afterbegin', m.icon === 'snowman' ? SNOWMAN : ENVELOPE);
   const h = document.createElement('h3');
-  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = '모임';
+  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = m.kind;
   h.append(tag, document.createTextNode(m.title));
   const txt = document.createElement('div'); txt.className = 'item-text';
   const d = document.createElement('p'); d.textContent = m.desc;
-  const w = document.createElement('p'); w.className = 'when';
-  w.textContent = m.when ? '일정 · ' + m.when : '일정은 곧 알려드려요. 참여 가능한 날짜를 남겨 주시면 맞춰 볼게요.';
-  txt.append(d, w);
+  txt.append(d);
+  const rows = programInfo(m);
+  if (rows.length){
+    const dl = document.createElement('dl'); dl.className = 'info';
+    for (const [k,v] of rows){ const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
+    txt.append(dl);
+  }
+  if (!m.when){
+    const w = document.createElement('p'); w.className = 'when';
+    w.textContent = '일정은 곧 알려드려요. 참여 가능한 날짜를 남겨 주시면 맞춰 볼게요.';
+    txt.append(w);
+  }
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
-  btn.textContent = '모임 신청하기'; btn.setAttribute('aria-expanded','false'); btn.setAttribute('aria-controls','visitForm');
+  btn.textContent = m.kind + ' 신청하기'; btn.setAttribute('aria-expanded','false'); btn.setAttribute('aria-controls','visitForm');
   btn.addEventListener('click', () => openForm({
     name: m.name, title: m.title + ' 신청', when: m.when, book: false,
-    legend: '참여 가능한 날짜·시간', help: '가능한 날짜를 남겨 주시면 모임 날짜를 정할 때 참고할게요.'
+    summary: programInfo(m).map(([k,v]) => k + ' · ' + v).join('\n'),
+    legend: '참여 가능한 날짜·시간', help: '가능한 날짜를 남겨 주시면 ' + m.kind + ' 날짜를 정할 때 참고할게요.'
   }, btn, art));
   art.append(h, txt, btn);
   return art;
@@ -1062,7 +1105,8 @@ function openForm(program, opener, card){
   vProgram = program; vOpener = opener;
   card.after(vForm); vForm.after(vDone);
   $('vf-title').textContent = program.title;
-  $('vf-fixed').hidden = !program.when; $('vf-fixed').textContent = program.when ? '일정 · ' + program.when : '';
+  const summary = program.summary || (program.when ? '일정 · ' + program.when : '');
+  $('vf-fixed').hidden = !summary; $('vf-fixed').textContent = summary;
   $('vf-slots').hidden = !!program.when;
   $('vf-slot-legend').textContent = program.legend; $('vf-slot-help').textContent = program.help;
   $('vf-book-field').hidden = !program.book;
@@ -1182,7 +1226,7 @@ const ROOMS = {
   living: {y:68,  min:100,max:152, start:138, hint:'거실이야. 딸기도 먹고, 차도 마시고, 방석에서 쉬어 가.'},
   bath:   {y:117, min:40, max:152, start:136, hint:'화장실이야. 거울을 들여다보거나 문을 닫아 봐.'},
   veranda:{y:117, min:12, max:152, start:112, hint:'베란다야. 모빌을 건드리면 딸랑 소리가 나. 창가에서 쉬어도 돼.'},
-  end:    {y:114, min:10, max:152, start:104, hint:'바깥이야. 주황빛 창이 우리 집이고, 바로 옆엔 초록 산이 있어. 잔디에서 쉬어도 되고, 현관을 누르면 다시 들어가. 직접 놀러 오고 싶으면 아래를 봐.'}
+  end:    {y:114, min:10, max:152, start:104, hint:'바깥이야. 주황빛 창이 우리 집이고, 바로 옆엔 초록 산이 있어. 잔디에서 쉬어도 되고, 현관을 누르면 다시 들어가. 귤과 함께하는 클래스는 아래에 있어.'}
 };
 const TILE_NAMES = {blank:'민무늬', d1:'점 하나', d2:'점 둘', d3:'점 셋', d4:'점 넷', sun:'해', star:'별', spiral:'소용돌이', ooo:'동그라미 셋'};
 function tileAt(px,py){
@@ -1299,8 +1343,8 @@ function updateStats(){
 setInterval(updateStats, 1000);
 function renderExploreUI(){
   const id = room(), restCfg = RESTS[id];
-  const prevB = button(idx>0 ? '← '+STOPS[idx-1].name : '←', () => enterRoom(idx-1,-1), true); prevB.disabled = idx===0;
-  const nextB = button(idx<STOPS.length-1 ? STOPS[idx+1].name+' →' : '→', () => enterRoom(idx+1,1), true); nextB.disabled = idx===STOPS.length-1;
+  const prevB = button(idx>0 ? '← '+(STOPS[idx-1].short||STOPS[idx-1].name) : '←', () => enterRoom(idx-1,-1), true); prevB.disabled = idx===0;
+  const nextB = button(idx<STOPS.length-1 ? (STOPS[idx+1].short||STOPS[idx+1].name)+' →' : '→', () => enterRoom(idx+1,1), true); nextB.disabled = idx===STOPS.length-1;
   const kids = [prevB];
   if (!restCfg){ const sp=document.createElement('span'); sp.className='spacer'; kids.push(sp); }
   if (restCfg) kids.push(rest.on ? button('일어나기', () => { stopRest(); say('기지개 쭉. 다시 둘러보자!'); }) : (b => (b.setAttribute('aria-label', restCfg.aria), b))(button(restCfg.label, startRest)));
