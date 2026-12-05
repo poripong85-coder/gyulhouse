@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+html,body{margin:0;padding:0}
+.card{position:relative;width:1080px;height:1350px;box-sizing:border-box;padding:56px 60px;background:#E3EFD3;color:#3B2416;font-family:"Gowun Dodum",sans-serif;display:flex;flex-direction:column;gap:20px;overflow:hidden}
+.card.story{height:1920px;padding:230px 60px 470px;gap:22px}
+.story h1.big{font-size:112px}
+.story .item{padding:12px 20px}
+.story .cta{font-size:46px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.chip{font-family:Jua,sans-serif;font-size:34px;line-height:1;background:#F98A1C;color:#2A1A0E;border:4px solid #3B2416;box-shadow:5px 5px 0 #3B2416;padding:12px 18px 9px}
+.page{font-family:Jua,sans-serif;font-size:30px;color:#6B5A4D}
+h1{font-family:Jua,sans-serif;font-weight:400;font-size:68px;line-height:1.08;margin:0;letter-spacing:-.01em}
+h1.big{font-size:128px;line-height:1}
+.sub{margin:-6px 0 0;font-size:40px;line-height:1.35;font-weight:700}
+.frame{align-self:center;border:6px solid #3B2416;box-shadow:10px 10px 0 #3B2416;line-height:0;background:#fff}
+.frame img{display:block;image-rendering:pixelated}
+.frame.flush{border:0;box-shadow:10px 10px 0 #3B2416;position:relative}
+.frame.flush::after{content:"";position:absolute;inset:0;border:6px solid #3B2416;pointer-events:none}
+.info{display:grid;grid-template-columns:110px 1fr;gap:8px 18px;margin:0;font-size:34px;line-height:1.35}
+.info dt{font-family:Jua,sans-serif;color:#6B5A4D;font-size:34px}
+.info dd{margin:0;font-weight:700}
+.note{background:#FFE3BE;border:4px solid #3B2416;padding:12px 18px;font-size:31px;font-weight:700;line-height:1.4;word-break:keep-all}
+.foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;font-size:34px;font-weight:700;border-top:4px dashed #6B5A4D;padding-top:20px}
+.foot b{font-family:Jua,sans-serif;font-weight:400;font-size:38px}
+.list{display:flex;flex-direction:column;gap:14px}
+.item{background:#fff;border:4px solid #3B2416;box-shadow:6px 6px 0 #3B2416;padding:16px 20px;display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.item b{font-family:Jua,sans-serif;font-weight:400;font-size:38px;line-height:1.2}
+.item span{font-size:30px;color:#6B5A4D;white-space:nowrap;font-weight:700}
+.cta{margin-top:auto;text-align:center;font-family:Jua,sans-serif;font-size:50px;line-height:1.3}
+.cta small{display:block;font-family:"Gowun Dodum",sans-serif;font-weight:700;font-size:34px;color:#6B5A4D}
+</style></head>
+<body>
+<div id="out"></div>
+<script>
+const S = new URLSearchParams(location.search).get('s') || 'cover';
+const CLASSES = {
+  mobile: {chip:'귤과 함께하는 클래스', n:'2 / 4', title:'눈사람 모빌 +<br>새해 편지 클래스', art:'ig/art-mobile.png',
+    info:[['일정','12/15(화) · 12/18(금) · 12/22(화) 저녁 7시'],['장소','킨요민 작업실 (불광역 5분)'],['비용','3만 5천 원 · 2시간 이내<br><small style="font-weight:400;font-size:28px">모빌, 편지와 3월 발송, 티 포함</small>']],
+    note:'편지는 3월, 봄의 시작과 함께 받아보실 수 있게 부쳐드려요'},
+  homepage: {chip:'귤과 함께하는 클래스', n:'3 / 4', title:'온라인 집들이<br>홈페이지 만들기', art:'ig/art-homepage.png',
+    info:[['일정','12/29(화) · 1/5(화) · 1/8(금) 저녁 7시'],['장소','킨요민 작업실 (불광역 5분)'],['비용','5만 원 · 2시간']],
+    note:'귤 하우스처럼 우리 집을 홈페이지로! 바이브 코딩으로 배우고 만들어요'},
+  reading: {chip:'귤 하우스에서', n:'4 / 4', title:'귤 하우스<br>2시간 책읽기', art:'ig/art-reading.png',
+    info:[['일정','원하는 날짜를 남겨 주세요'],['장소','귤 하우스 (주소는 확정 후 안내)'],['비용','2만 원 · 2시간']],
+    note:'귤껍질 작가의 첫 집에서 조용히 책을 읽어요'}
+};
+const out = document.getElementById('out');
+const foot = '<div class="foot"><span>신청은 프로필 링크에서</span><b>귤 하우스</b></div>';
+if (S === 'cover'){
+  out.innerHTML = '<div class="card" id="card">'
+   + '<div class="row"><span class="chip">온라인 집들이 오픈</span><span class="page">1 / 4</span></div>'
+   + '<h1 class="big">귤 하우스</h1><p class="sub">중문을 똑똑 두드리면, 귤이 문을 열고<br>집 안을 안내해 줘요</p>'
+   + '<div class="frame flush"><img src="ig/scene-greet.png" width="960" height="720"></div>'
+   + '<p class="sub" style="margin:4px 0 0;font-size:34px">그리고 화면 밖에서도 만나요. 귤과 함께하는 클래스 3가지 →</p>'
+   + foot + '</div>';
+} else if (S === 'story'){
+  out.innerHTML = '<div class="card story" id="card">'
+   + '<div class="row"><span class="chip">온라인 집들이 오픈</span></div>'
+   + '<h1 class="big">귤 하우스</h1><p class="sub">중문을 똑똑, 귤이 집을 안내해요</p>'
+   + '<div class="frame"><img src="ig/scene-greet-800.png" width="800" height="600"></div>'
+   + '<div class="list">'
+   + '<div class="item"><b>눈사람 모빌 + 새해 편지</b><span>12/15 · 18 · 22</span></div>'
+   + '<div class="item"><b>온라인 집들이 홈페이지 만들기</b><span>12/29 · 1/5 · 1/8</span></div>'
+   + '<div class="item"><b>귤 하우스 2시간 책읽기</b><span>원하는 날짜</span></div>'
+   + '</div>'
+   + '<div class="cta">집들이 구경하고 클래스 신청하기<small>아래 링크를 눌러 주세요</small></div>'
+   + '</div>';
+} else {
+  const c = CLASSES[S];
+  out.innerHTML = '<div class="card" id="card">'
+   + '<div class="row"><span class="chip">' + c.chip + '</span><span class="page">' + c.n + '</span></div>'
+   + '<h1>' + c.title + '</h1>'
+   + '<div class="frame"><img src="' + c.art + '" width="700" height="500"></div>'
+   + '<dl class="info">' + c.info.map(([k,v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl>'
+   + '<div class="note">' + c.note + '</div>'
+   + foot + '</div>';
+}
+Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(()=>{}))]).then(() => { document.body.dataset.ready = '1'; });
+</script>
+</body></html>
