@@ -120,7 +120,7 @@ h1 .dot{color:var(--peel)}
 .field em{font-style:normal;font-weight:400;font-size:12px;color:var(--peel-deep,#B5560A);margin-left:4px}
 .field label span,.field legend span{font-weight:400;font-size:12px;color:var(--ink-soft);margin-left:4px}
 .field small{font-size:13px;color:var(--ink-soft)}
-.visit-form input[type=text],.visit-form input[type=date],.visit-form input[type=time],.visit-form select,.visit-form textarea{
+.visit-form input[type=text],.visit-form input[type=tel],.visit-form input[type=date],.visit-form input[type=time],.visit-form select,.visit-form textarea{
   font:inherit;font-size:16px;color:var(--ink);background:#FFFDF8;border:2px solid var(--ink);padding:8px 10px;width:100%;min-width:0;box-sizing:border-box;border-radius:0}
 .visit-form textarea{resize:vertical}
 .visit-form [aria-invalid="true"]{border-color:#C8361E;background:#FFF1EC}
@@ -226,9 +226,9 @@ h1 .dot{color:var(--peel)}
         <input type="text" id="vf-name" name="name" maxlength="40" autocomplete="nickname">
       </div>
       <div class="field">
-        <label for="vf-contact">연락받을 곳 <em>필수</em></label>
-        <input type="text" id="vf-contact" name="contact" maxlength="80" placeholder="인스타 아이디 또는 전화번호" aria-describedby="vf-contact-help">
-        <small id="vf-contact-help">확정 연락은 여기로 드려요.</small>
+        <label for="vf-contact">전화번호 <em>필수</em></label>
+        <input type="tel" id="vf-contact" name="contact" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" aria-describedby="vf-contact-help">
+        <small id="vf-contact-help">확정 연락은 이 번호로 드려요.</small>
       </div>
       <fieldset class="field">
         <legend>인원 <em>필수</em></legend>
@@ -268,7 +268,7 @@ h1 .dot{color:var(--peel)}
         <label class="check" for="vf-consent"><input type="checkbox" id="vf-consent" name="consent" value="yes"> 개인정보 수집·이용에 동의해요 <em>필수</em></label>
         <details>
           <summary>자세히 보기</summary>
-          <p>수집 항목: 이름 또는 닉네임, 연락처, 희망 일정, 적어 주신 내용<br>목적: 방문 일정 확인과 확정 연락<br>보관 기간: 방문 일정이 끝나면 삭제해요<br>동의하지 않으면 신청할 수 없어요.</p>
+          <p>수집 항목: 이름 또는 닉네임, 전화번호, 희망 일정, 적어 주신 내용<br>목적: 방문 일정 확인과 확정 연락<br>보관 기간: 방문 일정이 끝나면 삭제해요<br>동의하지 않으면 신청할 수 없어요.</p>
         </details>
       </div>
       <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -283,7 +283,7 @@ h1 .dot{color:var(--peel)}
 
     <div class="visit-done" id="visitDone" role="status" hidden>
       <h3>신청이 접수됐어요</h3>
-      <p id="doneText">확인 후 적어 주신 연락처로 연락드릴게요. 고마워요!</p>
+      <p id="doneText">확인 후 적어 주신 전화번호로 연락드릴게요. 고마워요!</p>
     </div>
     <article class="visit-item" id="litlyItem">
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
@@ -1201,7 +1201,9 @@ function collectForm(){
   const picked = vForm.querySelector('input[name=session]:checked');
   const fail = (msg, field) => { showFormError(msg, field); return null; };
   if (!val('name')) return fail('이름이나 닉네임을 적어 주세요.', f.name);
-  if (!val('contact')) return fail('연락받을 곳을 적어 주세요. 인스타 아이디나 전화번호면 돼요.', f.contact);
+  if (!val('contact')) return fail('전화번호를 적어 주세요.', f.contact);
+  const digits = val('contact').replace(/[^0-9]/g, '');
+  if (!/^[0-9+\-\s().]+$/.test(val('contact')) || digits.length < 9 || digits.length > 12) return fail('전화번호를 다시 확인해 주세요. 예: 010-1234-5678', f.contact);
   if (needSlots){
     if (!val('d1')) return fail('1순위 날짜를 골라 주세요.', f.d1);
     if (!val('t1')) return fail('1순위 시작 시간을 골라 주세요.', f.t1);
@@ -1243,7 +1245,7 @@ $('submitLink').addEventListener('click', e => {
   if (!params){ e.preventDefault(); return; }
   params.set('apply', '1');
   e.currentTarget.href = SUBMIT_URL + (SUBMIT_URL.includes('?') ? '&' : '?') + params.toString();
-  setTimeout(() => finishSent("새 창에 '신청이 접수됐어요'가 보이면 끝이에요. 확인 후 적어 주신 연락처로 연락드릴게요. 창이 열리지 않았다면 다시 신청해 주세요."), 300);
+  setTimeout(() => finishSent("새 창에 '신청이 접수됐어요'가 보이면 끝이에요. 확인 후 적어 주신 전화번호로 연락드릴게요. 창이 열리지 않았다면 다시 신청해 주세요."), 300);
 });
 
 /* own hosting: send in the background and stay on the page */
@@ -1257,7 +1259,7 @@ vForm.addEventListener('submit', async e => {
     const res = await fetch(SUBMIT_URL, {method:'POST', body});
     const out = await res.json();
     if (!out.ok){ const er = new Error(out.error || '신청을 보내지 못했어요. 잠시 후 다시 눌러 주세요.'); er.server = true; throw er; }
-    finishSent('확인 후 적어 주신 연락처로 연락드릴게요. 고마워요!');
+    finishSent('확인 후 적어 주신 전화번호로 연락드릴게요. 고마워요!');
   } catch(err){
     showFormError(err && err.server ? err.message : '신청을 보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
   } finally {

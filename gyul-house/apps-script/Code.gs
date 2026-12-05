@@ -13,7 +13,7 @@
 const NOTIFY_EMAIL = 'essayhee1@gmail.com';
 const SHEET_NAME = '신청';
 const STATUSES = ['대기', '확정', '보류', '취소'];
-const HEADERS = ['신청ID', '접수시각', '상태', '프로그램', '이름', '연락처', '인원', '희망1', '희망2', '희망3', '가져올 책', '알게 된 경로', '한마디', '메모'];
+const HEADERS = ['신청ID', '접수시각', '상태', '프로그램', '이름', '전화번호', '인원', '희망1', '희망2', '희망3', '가져올 책', '알게 된 경로', '한마디', '메모'];
 const COL = { id: 1, at: 2, status: 3, memo: 14 };
 const DEFAULT_PROGRAM = '2시간 책읽기';
 
@@ -82,7 +82,9 @@ function apply_(p) {
       message: text_(p.message, 500)
     };
     if (!r.name) return { ok: false, error: '이름이나 닉네임을 적어 주세요.' };
-    if (!r.contact) return { ok: false, error: '연락받을 곳을 적어 주세요.' };
+    if (!r.contact) return { ok: false, error: '전화번호를 적어 주세요.' };
+    const digits = r.contact.replace(/[^0-9]/g, '');
+    if (!/^[0-9+\-\s().]+$/.test(r.contact) || digits.length < 9 || digits.length > 12) return { ok: false, error: '전화번호를 다시 확인해 주세요. 예: 010-1234-5678' };
     if (!r.w1 && !r.fixed) return { ok: false, error: '1순위 날짜와 시간을 골라 주세요.' };
     if (p.consent !== 'yes') return { ok: false, error: '개인정보 수집·이용에 동의해야 신청할 수 있어요.' };
 
@@ -114,7 +116,7 @@ function resultPage_(res) {
   const esc = function (v) { return String(v || '').replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   const body = res.ok
     ? '<h1>신청이 접수됐어요</h1><p>' + (res.program ? esc(res.program) + (res.when ? ' · ' + esc(res.when) : '') + '<br>' : '') +
-      '확인 후 적어 주신 연락처로 연락드릴게요. 고마워요!</p><p class="s">이 창은 닫아도 돼요.</p>'
+      '확인 후 적어 주신 전화번호로 연락드릴게요. 고마워요!</p><p class="s">이 창은 닫아도 돼요.</p>'
     : '<h1>신청을 접수하지 못했어요</h1><p>' + esc(res.error) + '</p><p class="s">이 창을 닫고 귤 하우스 페이지에서 다시 신청해 주세요.</p>';
   const html = '<!doctype html><html lang="ko"><head><meta charset="utf-8">' +
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">' +
@@ -253,7 +255,7 @@ function notify_(r) {
     '',
     '프로그램: ' + r.program,
     '이름: ' + r.name,
-    '연락처: ' + r.contact,
+    '전화번호: ' + r.contact,
     '인원: ' + r.people,
     (r.fixed ? '일정: ' : '희망 1순위: ') + (r.w1 || '미정')
   ];
