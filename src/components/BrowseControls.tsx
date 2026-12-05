@@ -1,19 +1,14 @@
 import Link from "next/link";
 import { CATEGORIES, SORTS } from "@/lib/categories";
 import type { SortId } from "@/lib/types";
+import { ToneDot } from "./ToneDot";
+import { chipClass } from "./ui";
 
 interface Props {
   activeCategory?: string;
   query?: string;
   sort: SortId;
 }
-
-const chip = (isActive: boolean) =>
-  `rounded-full border px-3.5 py-1.5 text-sm transition ${
-    isActive
-      ? "border-brand bg-brand text-white"
-      : "border-paper-line bg-paper-card text-ink-soft hover:border-ink-faint"
-  }`;
 
 export function BrowseControls({ activeCategory, query, sort }: Props) {
   const href = (next: { category?: string; q?: string; sort?: SortId }) => {
@@ -26,7 +21,7 @@ export function BrowseControls({ activeCategory, query, sort }: Props) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <form action="/" className="flex gap-2">
         {activeCategory && <input type="hidden" name="category" value={activeCategory} />}
         {sort !== "hot" && <input type="hidden" name="sort" value={sort} />}
@@ -35,39 +30,40 @@ export function BrowseControls({ activeCategory, query, sort }: Props) {
           name="q"
           defaultValue={query ?? ""}
           placeholder="어떤 질문을 찾고 있나요?"
-          className="w-full rounded-xl border border-paper-line bg-paper-card px-4 py-2.5 text-sm outline-none placeholder:text-ink-faint focus:border-ink-faint"
+          className="w-full rounded-full border-[1.5px] border-paper-line bg-paper-card px-5 py-3 text-[15px] outline-none transition placeholder:text-ink-faint focus:border-taupe"
         />
         <button
           type="submit"
-          className="shrink-0 rounded-xl bg-ink px-4 py-2.5 text-sm font-medium text-white hover:bg-ink/90"
+          className="shrink-0 rounded-full bg-face px-5 py-3 text-sm font-medium text-paper-card hover:bg-ink"
         >
           찾기
         </button>
       </form>
 
       <div className="flex flex-wrap gap-2">
-        <Link href={href({ q: query, sort })} className={chip(!activeCategory)}>
+        <Link href={href({ q: query, sort })} className={chipClass(!activeCategory)}>
           전체
         </Link>
         {CATEGORIES.map((category) => (
           <Link
             key={category.id}
             href={href({ category: category.id, q: query, sort })}
-            className={chip(activeCategory === category.id)}
+            className={chipClass(activeCategory === category.id)}
           >
-            {category.emoji} {category.label}
+            <ToneDot tone={category.tone} />
+            {category.label}
           </Link>
         ))}
       </div>
 
-      <div className="flex gap-4 border-b border-paper-line text-sm">
+      <div className="flex gap-5 border-b-[1.5px] border-paper-line text-[15px]">
         {SORTS.map((option) => (
           <Link
             key={option.id}
             href={href({ category: activeCategory, q: query, sort: option.id })}
-            className={`-mb-px border-b-2 pb-2 ${
+            className={`-mb-[1.5px] border-b-[2.5px] pb-2.5 ${
               sort === option.id
-                ? "border-ink font-semibold text-ink"
+                ? "border-face font-medium text-ink"
                 : "border-transparent text-ink-soft hover:text-ink"
             }`}
           >

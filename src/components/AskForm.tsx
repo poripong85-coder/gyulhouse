@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CATEGORIES } from "@/lib/categories";
 import type { CategoryId } from "@/lib/types";
-import { inputClass, labelClass, postJson, primaryButtonClass } from "./ui";
+import { ToneDot } from "./ToneDot";
+import { alertClass, chipClass, inputClass, labelClass, postJson, primaryButtonClass } from "./ui";
 
 export function AskForm() {
   const router = useRouter();
@@ -35,7 +36,10 @@ export function AskForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5 rounded-2xl border border-paper-line bg-paper-card p-6">
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-6 rounded-3xl border-[1.5px] border-paper-line bg-paper-card p-6"
+    >
       <label className={labelClass}>
         질문
         <input
@@ -53,13 +57,13 @@ export function AskForm() {
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={5}
-          placeholder="왜 궁금해졌는지, 지금은 어떻게 해결하고 있는지 적어 주면 좋은 답이 더 잘 달립니다."
+          placeholder="왜 궁금해졌는지, 지금은 어떻게 해결하고 있는지 적어 주면 좋은 답이 더 잘 달려요."
           className={inputClass}
         />
       </label>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">카테고리</legend>
+        <legend className="mb-2 text-sm font-medium">카테고리</legend>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map((option) => (
             <button
@@ -67,13 +71,10 @@ export function AskForm() {
               type="button"
               onClick={() => setCategory(option.id)}
               aria-pressed={category === option.id}
-              className={`rounded-full border px-3.5 py-1.5 text-sm ${
-                category === option.id
-                  ? "border-brand bg-brand text-white"
-                  : "border-paper-line text-ink-soft hover:border-ink-faint"
-              }`}
+              className={chipClass(category === option.id)}
             >
-              {option.emoji} {option.label}
+              <ToneDot tone={option.tone} />
+              {option.label}
             </button>
           ))}
         </div>
@@ -84,13 +85,13 @@ export function AskForm() {
         <input
           value={authorName}
           onChange={(e) => setAuthorName(e.target.value)}
-          placeholder="비우면 익명으로 올라갑니다"
+          placeholder="비우면 익명으로 올라가요"
           className={inputClass}
         />
       </label>
 
       {error && (
-        <p role="alert" className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand">
+        <p role="alert" className={alertClass}>
           {error}
         </p>
       )}

@@ -1,13 +1,24 @@
-import type { Category, CategoryId, ProposalKind, SortId } from "./types";
+import type { Category, CategoryId, ProposalKind, SortId, Tone } from "./types";
 
 export const CATEGORIES: Category[] = [
-  { id: "life", label: "일상", emoji: "🌱" },
-  { id: "work", label: "일·커리어", emoji: "💼" },
-  { id: "money", label: "돈·소비", emoji: "💸" },
-  { id: "tech", label: "기술", emoji: "🛠️" },
-  { id: "culture", label: "문화·취향", emoji: "🎧" },
-  { id: "society", label: "사회", emoji: "🏙️" },
+  { id: "life", label: "일상", tone: "sage" },
+  { id: "work", label: "일·커리어", tone: "cream" },
+  { id: "money", label: "돈·소비", tone: "sky" },
+  { id: "tech", label: "기술", tone: "cream" },
+  { id: "culture", label: "문화·취향", tone: "sky" },
+  { id: "society", label: "사회", tone: "sage" },
 ];
+
+/** Tailwind가 클래스를 찾을 수 있도록 문자열을 통째로 둔다 */
+export const TONE_BG: Record<Tone, string> = {
+  cream: "bg-pastel-cream",
+  sage: "bg-pastel-sage",
+  sky: "bg-pastel-sky",
+};
+
+export function toneOf(id: CategoryId): Tone {
+  return getCategory(id)?.tone ?? "cream";
+}
 
 export function getCategory(id: string | undefined): Category | undefined {
   return CATEGORIES.find((category) => category.id === id);

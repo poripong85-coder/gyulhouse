@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MiniFace } from "./characters";
 import { postJson } from "./ui";
 
 interface Props {
@@ -38,21 +39,23 @@ export function LikeButton({ questionId, initialCount, initialLiked, size = "sm"
     setPending(false);
   }
 
-  const sizing = size === "lg" ? "px-4 py-2.5 text-sm" : "px-3 py-1.5 text-xs";
+  const sizing = size === "lg" ? "gap-2 py-2 pl-2 pr-4 text-[15px]" : "gap-1.5 py-1 pl-1 pr-3 text-[13px]";
+  const faceSize = size === "lg" ? "w-7" : "w-6";
 
   return (
     <button
       type="button"
       onClick={toggle}
       aria-pressed={liked}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border font-medium transition ${sizing} ${
+      className={`inline-flex shrink-0 items-center rounded-full border-[1.5px] transition ${sizing} ${
         liked
-          ? "border-brand bg-brand text-white"
-          : "border-paper-line bg-paper-card text-ink-soft hover:border-brand hover:text-brand"
+          ? "border-taupe bg-peach-soft text-face"
+          : "border-paper-line bg-paper-card text-ink-soft hover:border-taupe hover:text-ink"
       }`}
     >
-      <span aria-hidden>?</span>
-      나도 궁금해요 <span className="tabular-nums">{count}</span>
+      <MiniFace className={faceSize} happy={liked} />
+      나도 궁금해요
+      <span className="font-medium tabular-nums text-face">{count}</span>
     </button>
   );
 }

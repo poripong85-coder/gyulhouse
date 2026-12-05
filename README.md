@@ -22,11 +22,22 @@
   - `POST /api/questions/[id]/answers`
   - `POST /api/questions/[id]/proposals` — 제안자 이메일은 저장만 하고 공개 응답에는 넣지 않습니다
 
+## 디자인
+
+파스텔 배경(크림 `#F7EBDB` · 세이지 `#E1EBD4` · 스카이 `#DCEAF3`) 위에 오프화이트 면과 굵은 토프 외곽선(`#9E8A70`),
+진갈색 점 눈·짧은 입(`#3F362D`)을 가진 사물 캐릭터를 둡니다. 큰 캡션은 가운데 정렬, Pretendard 가는 굵기입니다.
+
+- 색 토큰: `tailwind.config.ts`
+- 캐릭터(SVG): `src/components/characters.tsx` — 말풍선(질문), 눈사람 친구(궁금한 사람들), 종이와 연필(답변),
+  편지봉투(사용 제안), 우체통(빈 상태·보낸 제안), 전구(빌더), 새싹(장식), 작은 얼굴('나도 궁금해요' 버튼 — 누르면 웃음)
+- 카테고리마다 세 가지 배경색 중 하나가 정해져 있어 카드와 질문 상세 배경에 쓰입니다.
+
 ## 기술 스택
 
 - Next.js 15 (App Router) / React 19
 - TypeScript (strict)
 - Tailwind CSS 3
+- Pretendard (npm 패키지로 자체 호스팅)
 
 ## 시작하기
 

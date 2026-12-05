@@ -9,5 +9,10 @@
 
   body {
     @apply bg-paper text-ink antialiased;
+    word-break: keep-all;
+  }
+
+  ::selection {
+    @apply bg-peach-soft text-face;
   }
 }

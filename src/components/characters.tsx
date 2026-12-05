@@ -1,0 +1,233 @@
+/**
+ * 질문상점 캐릭터 일러스트.
+ * 오프화이트 면 + 굵은 토프 외곽선 + 진갈색 점 눈·짧은 입, 머리 위 연한 토프 점.
+ * 모두 장식용이라 aria-hidden 처리한다. 크기는 className(w-*)으로 정한다.
+ */
+
+const LINE = "#9E8A70";
+const FILL = "#FFFCF5";
+const FACE = "#3F362D";
+const DOT = "#C8B8A5";
+const PEACH = "#E4B89E";
+const LEAF = "#B9CBA1";
+const LEAF_LINE = "#8E9E74";
+const PENCIL = "#D8C4A5";
+
+export type Mood = "plain" | "smile" | "curious";
+
+interface ArtProps {
+  className?: string;
+}
+
+interface FaceProps {
+  cx: number;
+  cy: number;
+  /** 두 눈 사이 거리 */
+  gap: number;
+  /** 눈 반지름. 입 크기도 여기에 비례한다 */
+  eye: number;
+  mood?: Mood;
+}
+
+function Face({ cx, cy, gap, eye, mood = "plain" }: FaceProps) {
+  const mouthY = cy + eye * 3.2;
+
+  return (
+    <g fill={FACE}>
+      <circle cx={cx - gap / 2} cy={cy} r={eye} />
+      <circle cx={cx + gap / 2} cy={cy} r={eye} />
+      {mood === "plain" && (
+        <rect x={cx - eye * 1.6} y={mouthY - eye * 0.45} width={eye * 3.2} height={eye * 0.9} />
+      )}
+      {mood === "smile" && (
+        <path
+          d={`M ${cx - eye * 1.9} ${mouthY - eye * 0.7} Q ${cx} ${mouthY + eye * 1.5} ${cx + eye * 1.9} ${mouthY - eye * 0.7}`}
+          fill="none"
+          stroke={FACE}
+          strokeWidth={eye * 0.9}
+          strokeLinecap="round"
+        />
+      )}
+      {mood === "curious" && <ellipse cx={cx} cy={mouthY} rx={eye * 0.7} ry={eye * 0.9} />}
+    </g>
+  );
+}
+
+/** 말풍선. 질문 그 자체. face=false면 얼굴 대신 물음표를 넣는다 */
+export function QuestionBubble({
+  className,
+  mood = "plain",
+  face = true,
+}: ArtProps & { mood?: Mood; face?: boolean }) {
+  return (
+    <svg viewBox="0 0 120 108" className={className} aria-hidden>
+      <path
+        d="M36 8 H84 A26 26 0 0 1 110 34 V56 A26 26 0 0 1 84 82 H52 L28 102 L36 82 A28 28 0 0 1 10 56 V34 A26 26 0 0 1 36 8 Z"
+        fill={FILL}
+        stroke={LINE}
+        strokeWidth={4.5}
+        strokeLinejoin="round"
+      />
+      {face ? (
+        <>
+          <circle cx={60} cy={24} r={6} fill={DOT} />
+          <Face cx={60} cy={45} gap={26} eye={4} mood={mood} />
+        </>
+      ) : (
+        <text
+          x={60}
+          y={60}
+          textAnchor="middle"
+          fontSize={44}
+          fontWeight={500}
+          fill={FACE}
+          fontFamily="Pretendard Variable, Pretendard, sans-serif"
+        >
+          ?
+        </text>
+      )}
+    </svg>
+  );
+}
+
+/** 눈사람 모양 친구. '나도 궁금해요'를 누르는 사람들 */
+export function Buddy({ className, mood = "plain" }: ArtProps & { mood?: Mood }) {
+  return (
+    <svg viewBox="0 0 100 142" className={className} aria-hidden>
+      <ellipse cx={50} cy={96} rx={40} ry={42} fill={FILL} stroke={LINE} strokeWidth={4} />
+      <ellipse cx={50} cy={45} rx={31} ry={33} fill={FILL} stroke={LINE} strokeWidth={4} />
+      <circle cx={50} cy={24} r={5.5} fill={DOT} />
+      <Face cx={50} cy={46} gap={20} eye={3.4} mood={mood} />
+    </svg>
+  );
+}
+
+/** 편지봉투. 빌더가 보내는 사용 제안 */
+export function Letter({ className }: ArtProps) {
+  return (
+    <svg viewBox="0 0 140 92" className={className} aria-hidden>
+      <rect x={5} y={5} width={130} height={82} fill={FILL} stroke={LINE} strokeWidth={5} />
+      <g stroke={LINE} strokeWidth={4}>
+        <line x1={8} y1={8} x2={61} y2={48} />
+        <line x1={132} y1={8} x2={79} y2={48} />
+        <line x1={9} y1={84} x2={50} y2={47} />
+        <line x1={131} y1={84} x2={90} y2={47} />
+      </g>
+      <circle cx={70} cy={53} r={11} fill={DOT} />
+      <circle cx={66} cy={52.5} r={1.8} fill={FACE} />
+      <circle cx={74} cy={52.5} r={1.8} fill={FACE} />
+    </svg>
+  );
+}
+
+/** 종이와 연필. 답변, 질문 쓰기 */
+export function Note({ className, mood = "plain" }: ArtProps & { mood?: Mood }) {
+  return (
+    <svg viewBox="0 0 130 132" className={className} aria-hidden>
+      <path d="M8 8 H72 L96 32 V122 H8 Z" fill={FILL} stroke={LINE} strokeWidth={4.5} />
+      <path d="M72 8 V32 H96" fill={FILL} stroke={LINE} strokeWidth={4.5} />
+      <g stroke={DOT} strokeWidth={4}>
+        <line x1={24} y1={48} x2={80} y2={48} />
+        <line x1={24} y1={62} x2={74} y2={62} />
+        <line x1={24} y1={76} x2={64} y2={76} />
+      </g>
+      <Face cx={52} cy={98} gap={22} eye={3.4} mood={mood} />
+      <g transform="rotate(24 104 82)" stroke={LINE} strokeWidth={3.5} strokeLinejoin="round">
+        <rect x={98} y={44} width={12} height={46} fill={PENCIL} />
+        <path d="M98 90 L110 90 L104 106 Z" fill={PENCIL} />
+      </g>
+    </svg>
+  );
+}
+
+/** 우체통. 비어 있음, 보낸 제안 */
+export function Mailbox({ className, flag = true }: ArtProps & { flag?: boolean }) {
+  return (
+    <svg viewBox="0 0 172 142" className={className} aria-hidden>
+      <rect x={74} y={112} width={10} height={28} fill={LINE} />
+      <path
+        d="M10 110 V52 A38 38 0 0 1 48 14 H110 A38 38 0 0 1 148 52 V110 Z"
+        fill={FILL}
+        stroke={LINE}
+        strokeWidth={4.5}
+      />
+      <path d="M48 14 A38 38 0 0 1 86 52 V110" fill="none" stroke={LINE} strokeWidth={4.5} />
+      <rect x={24} y={48} width={44} height={6} fill={LINE} />
+      <Face cx={117} cy={64} gap={22} eye={3.2} />
+      {flag && (
+        <>
+          <line x1={140} y1={8} x2={140} y2={58} stroke={LINE} strokeWidth={4} />
+          <rect x={140} y={6} width={26} height={20} fill={PEACH} stroke={LINE} strokeWidth={4} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** 전구. 빌더, 아이디어 */
+export function Bulb({ className }: ArtProps) {
+  return (
+    <svg viewBox="-12 -14 134 160" className={className} aria-hidden>
+      <g stroke={DOT} strokeWidth={4} strokeLinecap="round">
+        <line x1={55} y1={-9} x2={55} y2={1} />
+        <line x1={9} y1={8} x2={16} y2={15} />
+        <line x1={101} y1={8} x2={94} y2={15} />
+        <line x1={-6} y1={50} x2={4} y2={50} />
+        <line x1={116} y1={50} x2={106} y2={50} />
+      </g>
+      <path
+        d="M36 90 C21 80 15 68 15 52 A40 40 0 0 1 95 52 C95 68 89 80 74 90 V102 H36 Z"
+        fill={FILL}
+        stroke={LINE}
+        strokeWidth={4.5}
+        strokeLinejoin="round"
+      />
+      <rect x={38} y={102} width={34} height={10} fill={DOT} stroke={LINE} strokeWidth={4} />
+      <rect x={43} y={112} width={24} height={10} fill={DOT} stroke={LINE} strokeWidth={4} />
+      <Face cx={55} cy={52} gap={22} eye={3.6} mood="smile" />
+    </svg>
+  );
+}
+
+/** 새싹. 장식 */
+export function Sprout({ className }: ArtProps) {
+  return (
+    <svg viewBox="0 0 64 72" className={className} aria-hidden>
+      <line x1={30} y1={70} x2={30} y2={18} stroke={LEAF_LINE} strokeWidth={3.5} />
+      <path
+        d="M30 38 C15 37 5 30 7 13 C22 11 30 21 30 38 Z"
+        fill={LEAF}
+        stroke={LEAF_LINE}
+        strokeWidth={3.5}
+      />
+      <path
+        d="M30 50 C40 35 52 31 59 37 C57 51 45 53 30 50 Z"
+        fill={LEAF}
+        stroke={LEAF_LINE}
+        strokeWidth={3.5}
+      />
+    </svg>
+  );
+}
+
+/** 버튼 안에 들어가는 작은 얼굴. 누르면 웃는다 */
+export function MiniFace({ className, happy = false }: ArtProps & { happy?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <circle cx={12} cy={12} r={9.5} fill={happy ? PEACH : FILL} stroke={LINE} strokeWidth={2} />
+      <circle cx={8.8} cy={10.8} r={1.35} fill={FACE} />
+      <circle cx={15.2} cy={10.8} r={1.35} fill={FACE} />
+      {happy ? (
+        <path
+          d="M9.3 14 Q12 16.6 14.7 14"
+          fill="none"
+          stroke={FACE}
+          strokeWidth={1.3}
+          strokeLinecap="round"
+        />
+      ) : (
+        <rect x={10.4} y={14.3} width={3.2} height={1.2} fill={FACE} />
+      )}
+    </svg>
+  );
+}

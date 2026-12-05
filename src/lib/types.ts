@@ -1,9 +1,12 @@
 export type CategoryId = "life" | "work" | "money" | "tech" | "culture" | "society";
 
+/** 레퍼런스의 세 가지 배경색 */
+export type Tone = "cream" | "sage" | "sky";
+
 export interface Category {
   id: CategoryId;
   label: string;
-  emoji: string;
+  tone: Tone;
 }
 
 export type SortId = "hot" | "new" | "open";

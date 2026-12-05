@@ -4,7 +4,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PROPOSAL_KINDS } from "@/lib/categories";
 import type { ProposalKind } from "@/lib/types";
-import { inputClass, labelClass, postJson, primaryButtonClass } from "./ui";
+import { Letter, Mailbox } from "./characters";
+import {
+  alertClass,
+  chipClass,
+  inputClass,
+  labelClass,
+  postJson,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "./ui";
 
 export function ProposalForm({ questionId }: { questionId: string }) {
   const router = useRouter();
@@ -43,15 +52,18 @@ export function ProposalForm({ questionId }: { questionId: string }) {
 
   if (!open) {
     return (
-      <div className="flex flex-col gap-3 rounded-2xl border border-brand/30 bg-brand-soft p-5">
-        <p className="text-sm font-semibold">이 질문으로 뭔가 만들고 싶다면</p>
-        <p className="text-sm text-ink-soft">
-          콘텐츠, 제품, 리서치의 출발점으로 쓰고 싶다고 질문 작성자에게 제안하세요. 금액을 걸
-          수도, 출처 표기만 약속할 수도 있어요.
+      <div className="flex flex-col items-center gap-4 rounded-3xl bg-pastel-sage px-6 py-8 text-center">
+        {sent ? <Mailbox className="w-28" /> : <Letter className="w-28" />}
+        <p className="text-lg tracking-tight">
+          {sent ? "제안을 보냈어요." : "이 질문으로 뭔가 만들고 싶다면."}
         </p>
-        {sent && <p className="text-sm font-medium text-brand">제안을 보냈어요.</p>}
-        <button type="button" onClick={() => setOpen(true)} className={primaryButtonClass}>
-          사용 제안 보내기
+        <p className="text-sm leading-relaxed text-ink-soft">
+          {sent
+            ? "질문 작성자가 확인하면 남겨 주신 이메일로 연락이 갈 거예요."
+            : "콘텐츠, 제품, 리서치의 출발점으로 쓰고 싶다고 작성자에게 제안하세요. 금액을 걸 수도, 출처 표기만 약속할 수도 있어요."}
+        </p>
+        <button type="button" onClick={() => setOpen(true)} className={`${primaryButtonClass} w-full`}>
+          {sent ? "제안 하나 더 보내기" : "사용 제안 보내기"}
         </button>
       </div>
     );
@@ -60,17 +72,20 @@ export function ProposalForm({ questionId }: { questionId: string }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-4 rounded-2xl border border-brand/30 bg-paper-card p-5"
+      className="flex flex-col gap-5 rounded-3xl border-[1.5px] border-paper-line bg-paper-card p-5"
     >
-      <p className="text-sm font-semibold">사용 제안</p>
+      <div className="flex items-center gap-3">
+        <Letter className="w-12" />
+        <p className="text-lg tracking-tight">사용 제안</p>
+      </div>
 
       <label className={labelClass}>
         이름 또는 팀
         <input value={builderName} onChange={(e) => setBuilderName(e.target.value)} className={inputClass} />
       </label>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-semibold">무엇을 만들 건가요</legend>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">무엇을 만들 건가요</legend>
         <div className="flex flex-wrap gap-2">
           {PROPOSAL_KINDS.map((option) => (
             <button
@@ -78,11 +93,7 @@ export function ProposalForm({ questionId }: { questionId: string }) {
               type="button"
               onClick={() => setKind(option.id)}
               aria-pressed={kind === option.id}
-              className={`rounded-full border px-3 py-1.5 text-sm ${
-                kind === option.id
-                  ? "border-brand bg-brand text-white"
-                  : "border-paper-line text-ink-soft hover:border-ink-faint"
-              }`}
+              className={chipClass(kind === option.id)}
             >
               {option.label}
             </button>
@@ -109,7 +120,9 @@ export function ProposalForm({ questionId }: { questionId: string }) {
           inputMode="numeric"
           className={inputClass}
         />
-        <span className="text-xs font-normal text-ink-faint">0원이면 출처 표기 조건의 무상 사용 요청입니다.</span>
+        <span className="text-xs font-normal text-ink-faint">
+          0원이면 출처 표기 조건의 무상 사용 요청이에요.
+        </span>
       </label>
 
       <label className={labelClass}>
@@ -118,13 +131,13 @@ export function ProposalForm({ questionId }: { questionId: string }) {
           value={contact}
           onChange={(e) => setContact(e.target.value)}
           type="email"
-          placeholder="질문 작성자에게만 보입니다"
+          placeholder="질문 작성자에게만 보여요"
           className={inputClass}
         />
       </label>
 
       {error && (
-        <p role="alert" className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand">
+        <p role="alert" className={alertClass}>
           {error}
         </p>
       )}
@@ -133,15 +146,11 @@ export function ProposalForm({ questionId }: { questionId: string }) {
         <button type="submit" disabled={submitting} className={`${primaryButtonClass} flex-1`}>
           {submitting ? "보내는 중…" : "제안 보내기"}
         </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="rounded-xl border border-paper-line px-4 py-2.5 text-sm text-ink-soft hover:border-ink-faint"
-        >
+        <button type="button" onClick={() => setOpen(false)} className={secondaryButtonClass}>
           취소
         </button>
       </div>
-      <p className="text-xs text-ink-faint">MVP 단계라 결제는 연결되어 있지 않습니다. 제안만 기록됩니다.</p>
+      <p className="text-xs text-ink-faint">MVP 단계라 결제는 연결되어 있지 않아요. 제안만 기록됩니다.</p>
     </form>
   );
 }
