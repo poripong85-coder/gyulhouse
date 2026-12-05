@@ -85,13 +85,17 @@ h1 .dot{color:var(--peel)}
 .visit .lede{margin:-8px 0 0;font-size:14px;color:var(--ink-soft)}
 .visit-item{background:var(--paper);border:2px solid var(--ink);padding:12px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:center}
 .visit-item svg{width:44px;height:44px;grid-row:span 2}
-.visit-item h3{font-family:var(--display);font-weight:400;font-size:18px;line-height:1.3;margin:0}
+.visit-item h4{font-family:var(--display);font-weight:400;font-size:18px;line-height:1.3;margin:0}
 .visit-item p{margin:0;font-size:14px;color:var(--ink-soft);word-break:keep-all}
 .visit-item .btn{grid-column:1/-1;margin-top:8px;text-decoration:none;text-align:center;display:block}
 .visit-item .btn[aria-disabled="true"]{opacity:.45;pointer-events:none;background:var(--paper)}
 .visit-form{background:var(--paper);border:2px solid var(--ink);padding:14px;display:flex;flex-direction:column;gap:14px}
 .visit-form .form-title{font-family:var(--display);font-size:18px;margin:0}
-.meetups{display:flex;flex-direction:column;gap:14px}
+.venues{display:flex;flex-direction:column;gap:20px}
+.venue{display:flex;flex-direction:column;gap:10px}
+.venue-head{display:flex;flex-direction:column;gap:2px;padding-top:4px;border-top:2px dashed var(--ink-soft)}
+.venue-head h3{font-family:var(--display);font-weight:400;font-size:19px;line-height:1.3;margin:6px 0 0}
+.venue-head p{margin:0;font-size:13px;color:var(--ink-soft);word-break:keep-all}
 .visit-item .tag{display:inline-block;font-family:var(--body);font-size:12px;border:1.5px solid var(--ink);background:var(--peel-soft);padding:0 6px;margin-right:6px;vertical-align:2px}
 .visit-item .item-text{display:flex;flex-direction:column;gap:4px;min-width:0}
 .visit-item .when{color:var(--ink);font-size:14px}
@@ -165,9 +169,25 @@ h1 .dot{color:var(--peel)}
     <div class="actions" id="actions"></div>
   </section>
 
-  <section class="visit" id="visit" aria-labelledby="visitTitle" hidden>
+
+  <nav class="route" id="route" aria-label="집 안 동선" hidden>
+    <div class="route-head">
+      <div class="modes" role="group" aria-label="둘러보는 방법">
+        <button type="button" id="modeTour" aria-pressed="true">안내 투어</button>
+        <button type="button" id="modeFree" aria-pressed="false">자유 탐색</button>
+      </div>
+      <button type="button" class="skybtn" id="skyBtn">하늘: 지금 시각</button>
+    </div>
+    <ol id="routeList"></ol>
+    <p class="hint" id="hint">그림을 눌러도 다음 공간으로 넘어가요. 키보드는 ← → 키.</p>
+  </nav>
+
+  <section class="visit" id="visit" aria-labelledby="visitTitle">
     <h2 id="visitTitle">귤과 함께하는 클래스</h2>
     <p class="lede">화면 밖에서 귤과 직접 만나요.</p>
+    <div class="venues" id="meetups"></div>
+    <div class="venue" id="homeVenue">
+      <div class="venue-head"><h3>귤 하우스에서</h3><p>귤껍질 작가의 첫 집</p></div>
     <article class="visit-item" id="readingItem">
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
         <rect x="1" y="3" width="14" height="11" fill="#3B2416"/>
@@ -176,10 +196,11 @@ h1 .dot{color:var(--peel)}
         <rect x="3" y="6" width="3" height="1" fill="#C9BFAE"/><rect x="3" y="8" width="3" height="1" fill="#C9BFAE"/><rect x="3" y="10" width="2" height="1" fill="#C9BFAE"/>
         <rect x="10" y="6" width="3" height="1" fill="#C9BFAE"/><rect x="10" y="8" width="3" height="1" fill="#C9BFAE"/><rect x="10" y="10" width="2" height="1" fill="#C9BFAE"/>
       </svg>
-      <h3>귤 하우스에서 2시간 책읽기</h3>
+      <h4>귤 하우스에서 2시간 책읽기</h4>
       <p>희망 날짜와 시간을 적어 방문을 신청해 주세요. 주소는 확정된 분께만 따로 알려드려요.</p>
       <button type="button" class="btn" id="openForm" aria-expanded="false" aria-controls="visitForm">방문 신청하기</button>
     </article>
+    </div>
 
     <form class="visit-form" id="visitForm" hidden novalidate>
       <p class="form-title" id="vf-title">2시간 책읽기 방문 신청</p>
@@ -247,8 +268,7 @@ h1 .dot{color:var(--peel)}
       <h3>신청이 접수됐어요</h3>
       <p>확인 후 적어 주신 연락처로 연락드릴게요. 고마워요!</p>
     </div>
-    <div class="meetups" id="meetups"></div>
-    <article class="visit-item">
+    <article class="visit-item" id="litlyItem">
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
         <rect x="1" y="7" width="6" height="6" fill="#3B2416"/><rect x="2" y="8" width="4" height="4" fill="#F98A1C"/><rect x="2" y="8" width="1" height="2" fill="#FFB347"/>
         <rect x="9" y="7" width="6" height="6" fill="#3B2416"/><rect x="10" y="8" width="4" height="4" fill="#F98A1C"/><rect x="10" y="8" width="1" height="2" fill="#FFB347"/>
@@ -256,23 +276,11 @@ h1 .dot{color:var(--peel)}
         <rect x="8" y="2" width="2" height="1" fill="#5AA65A"/><rect x="4" y="6" width="2" height="1" fill="#5AA65A"/><rect x="12" y="6" width="2" height="1" fill="#5AA65A"/>
         <rect x="0" y="14" width="16" height="1" fill="#3B2416"/>
       </svg>
-      <h3>귤 하우스 모임 구경하러 가기</h3>
+      <h4>귤 하우스 모임 구경하러 가기</h4>
       <p>지금 열려 있는 모임을 볼 수 있어요.</p>
       <a class="btn" id="linkMeetup" target="_blank" rel="noopener">모임 보러 가기</a>
     </article>
   </section>
-
-  <nav class="route" id="route" aria-label="집 안 동선" hidden>
-    <div class="route-head">
-      <div class="modes" role="group" aria-label="둘러보는 방법">
-        <button type="button" id="modeTour" aria-pressed="true">안내 투어</button>
-        <button type="button" id="modeFree" aria-pressed="false">자유 탐색</button>
-      </div>
-      <button type="button" class="skybtn" id="skyBtn">하늘: 지금 시각</button>
-    </div>
-    <ol id="routeList"></ol>
-    <p class="hint" id="hint">그림을 눌러도 다음 공간으로 넘어가요. 키보드는 ← → 키.</p>
-  </nav>
 </div>
 
 <script>
@@ -282,31 +290,36 @@ const SUBMIT_URL = '';   // 방문 신청을 받을 구글 앱스 스크립트 �
 const LINKS = {
   meetup: ''             // 모임 리틀리 페이지
 };
-/* 신청받는 모임과 클래스.
-   kind: '모임' 또는 '클래스'   name: 시트·메일·관리자 페이지에 남는 이름
+/* 모임·클래스가 열리는 곳 */
+const VENUES = {
+  kinyomin: { name: '킨요민 작업실', note: '노랗고 따뜻한 도자기 공방, 불광역에서 5분 거리' }
+};
+/* 신청받는 모임과 클래스 (같은 곳끼리 묶여서 보여요. 귤 하우스 책읽기는 맨 아래에 따로 있어요)
+   kind: '모임' 또는 '클래스'   name: 시트·메일·관리자 페이지에 남는 이름   venue: 위 VENUES 의 이름표
    sessions 에 'YYYY-MM-DD HH:MM' 으로 회차를 적으면 신청자가 그중 하나를 골라요.
    시작 시각이 지난 회차는 저절로 빠지고, 모두 지나면 '모집이 끝났어요'로 바뀌어요.
    sessions 가 비어 있으면 참여 가능한 날짜를 받아요.
-   place / fee / duration / includes 는 비워 두면 카드에 나오지 않아요. */
+   fee / duration / includes 는 비워 두면 카드에 나오지 않아요. */
 const MEETUPS = [
   {
-    kind: '모임', icon: 'letter',
-    name: '3월의 나에게 편지 쓰기 모임',
-    title: '새해 다짐 나누며 3월의 나에게 편지 쓰기',
-    desc: '새해 다짐을 함께 나누고, 3월의 나에게 보내는 편지를 써요.',
-    sessions: [], place: '', placeNote: '', fee: '', duration: '', includes: ''
-  },
-  {
-    kind: '클래스', icon: 'snowman',
-    name: '새해 편지·눈사람 모빌 클래스',
-    title: '새해 편지 쓰고 나만의 겨울 눈사람 모빌 만들기',
-    desc: '새해 편지를 쓰고, 나만의 겨울 눈사람 모빌을 만들어요.',
+    kind: '클래스', icon: 'snowman', venue: 'kinyomin',
+    name: '눈사람 모빌·새해 편지 클래스',
+    title: '나만의 겨울 눈사람 모빌 만들기 + 새해 편지 쓰기',
+    desc: '나만의 겨울 눈사람 모빌을 만들고, 이어서 새해 편지를 써요.',
     sessions: ['2026-12-05 14:00', '2026-12-12 14:00'],
-    place: '킨요민 작업실',
-    placeNote: '노랗고 따뜻한 도자기 공방, 불광역에서 5분 거리',
     fee: '3만 원',
     duration: '2시간 이내',
     includes: '모빌, 편지, 티 포함'
+  },
+  {
+    kind: '모임', icon: 'house', venue: 'kinyomin',
+    name: '우리 집 온라인 집들이 만들기 모임',
+    title: '우리 집을 귤 하우스처럼 홈페이지로 옮기기',
+    desc: '귤 하우스처럼, 내 집을 온라인 집들이 홈페이지로 옮겨 봐요.',
+    sessions: [],
+    fee: '',
+    duration: '',
+    includes: ''
   }
 ];
 const W = 160, H = 120;
@@ -981,7 +994,7 @@ function doorIntro(fromTour){
   world.doorOpen=false; world.doorAmt=0;
   guide.visible=false; guide.wave=false;
   faceEl.hidden=true; whoEl.textContent='중문 앞'; whereEl.textContent='현관';
-  tagsEl.hidden=true; routeEl.hidden=true; roomtag.hidden=true; $('visit').hidden=true;
+  tagsEl.hidden=true; routeEl.hidden=true; roomtag.hidden=true;
   view.setAttribute('aria-label','연체리우드색 나무와 모루유리로 만든 닫힌 중문');
   say('중문 앞에 도착했어요. 문을 두 번 두드려 보세요. 누군가 열어 줄 거예요.', true);
   actEl.replaceChildren(button('똑똑', knockKnock, false, 'knockBtn'));
@@ -1020,13 +1033,11 @@ function buildRoute(){
     li.appendChild(b); return li;
   }));
 }
-function syncVisit(){
-  $('visit').hidden = !((mode==='tour' || mode==='explore') && idx===STOPS.length-1);
-}
+function syncVisit(){ $('visit').hidden = false; }
 for (const [id,key,label] of [['linkMeetup','meetup','모임 보러 가기']]){
   const a = document.getElementById(id), url = LINKS[key];
   if (url){ a.href = url; a.textContent = label + ' ↗'; }
-  else { a.removeAttribute('href'); a.setAttribute('aria-disabled','true'); a.textContent = '링크 준비 중'; }
+  else { a.removeAttribute('href'); a.closest('article').hidden = true; }
 }
 /* ---------- visit / meetup request form ---------- */
 const vForm = $('visitForm'), vErr = $('vf-error'), vDone = $('visitDone'), vSubmit = $('submitForm');
@@ -1059,18 +1070,25 @@ function sessionLabel(str){
 }
 const openSessions = m => (m.sessions || []).filter(x => sessionDate(x) > new Date()).map(sessionLabel);
 const isClosed = m => (m.sessions || []).length > 0 && openSessions(m).length === 0;
+const HOUSE = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">'
+  + '<rect x="7" y="1" width="2" height="1" fill="#3B2416"/><rect x="6" y="2" width="4" height="1" fill="#3B2416"/><rect x="5" y="3" width="6" height="1" fill="#3B2416"/>'
+  + '<rect x="4" y="4" width="8" height="1" fill="#3B2416"/><rect x="3" y="5" width="10" height="1" fill="#3B2416"/><rect x="2" y="6" width="12" height="1" fill="#3B2416"/>'
+  + '<rect x="7" y="2" width="2" height="1" fill="#F98A1C"/><rect x="6" y="3" width="4" height="1" fill="#F98A1C"/><rect x="5" y="4" width="6" height="1" fill="#F98A1C"/><rect x="4" y="5" width="8" height="1" fill="#F98A1C"/>'
+  + '<rect x="3" y="7" width="10" height="8" fill="#3B2416"/><rect x="4" y="7" width="8" height="7" fill="#FFF6E0"/>'
+  + '<rect x="7" y="10" width="2" height="4" fill="#8E4B30"/><rect x="5" y="8" width="2" height="2" fill="#9FD3F0"/><rect x="10" y="8" width="1" height="1" fill="#F98A1C"/></svg>';
 function programInfo(m, forForm){
   const rows = [];
+  const v = VENUES[m.venue];
+  if (forForm && v) rows.push(['장소', v.name + (v.note ? '\n' + v.note : '')]);
   if ((m.sessions || []).length && !forForm) rows.push(['일정', isClosed(m) ? '모집이 끝났어요' : openSessions(m).join('\n')]);
-  if (m.place) rows.push(['장소', m.place + (m.placeNote ? '\n' + m.placeNote : '')]);
   if (m.fee) rows.push(['비용', m.fee + (m.includes ? ' (' + m.includes + ')' : '')]);
   if (m.duration) rows.push(['시간', m.duration]);
   return rows;
 }
 function meetupCard(m){
   const art = document.createElement('article'); art.className = 'visit-item';
-  art.insertAdjacentHTML('afterbegin', m.icon === 'snowman' ? SNOWMAN : ENVELOPE);
-  const h = document.createElement('h3');
+  art.insertAdjacentHTML('afterbegin', m.icon === 'snowman' ? SNOWMAN : m.icon === 'house' ? HOUSE : ENVELOPE);
+  const h = document.createElement('h4');
   const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = m.kind;
   h.append(tag, document.createTextNode(m.title));
   const txt = document.createElement('div'); txt.className = 'item-text';
@@ -1098,7 +1116,21 @@ function meetupCard(m){
   art.append(h, txt, btn);
   return art;
 }
-$('meetups').replaceChildren(...MEETUPS.map(meetupCard));
+function renderPrograms(){
+  const groups = new Map();
+  for (const m of MEETUPS){ if (!groups.has(m.venue)) groups.set(m.venue, []); groups.get(m.venue).push(m); }
+  $('meetups').replaceChildren(...[...groups].map(([key, list]) => {
+    const v = VENUES[key] || { name: key, note: '' };
+    const g = document.createElement('div'); g.className = 'venue';
+    const head = document.createElement('div'); head.className = 'venue-head';
+    const h = document.createElement('h3'); h.textContent = v.name + '에서';
+    head.append(h);
+    if (v.note){ const p = document.createElement('p'); p.textContent = v.note; head.append(p); }
+    g.append(head, ...list.map(meetupCard));
+    return g;
+  }));
+}
+renderPrograms();
 
 function closeForm(focusBack){
   vForm.hidden = true;
