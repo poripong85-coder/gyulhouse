@@ -13,8 +13,8 @@
 const NOTIFY_EMAIL = 'essayhee1@gmail.com';
 const SHEET_NAME = '신청';
 const STATUSES = ['대기', '확정', '보류', '취소'];
-const HEADERS = ['신청ID', '접수시각', '상태', '프로그램', '이름', '전화번호', '인원', '희망1', '희망2', '희망3', '가져올 책', '알게 된 경로', '한마디', '메모'];
-const COL = { id: 1, at: 2, status: 3, memo: 14 };
+const HEADERS = ['신청ID', '접수시각', '상태', '프로그램', '이름', '전화번호', '인스타', '인원', '희망1', '희망2', '희망3', '가져올 책', '알게 된 경로', '한마디', '메모'];
+const COL = { id: 1, at: 2, status: 3, memo: 15 };
 const DEFAULT_PROGRAM = '2시간 책읽기';
 
 /* ---------- 처음 설정 ---------- */
@@ -73,6 +73,7 @@ function apply_(p) {
       fixed: p.fixed === 'yes',
       name: line_(p.name, 40),
       contact: line_(p.contact, 80),
+      insta: line_(p.insta, 40).replace(/[^A-Za-z0-9._@]/g, ''),
       people: ['1명', '2명', '3명 이상'].indexOf(p.people) >= 0 ? p.people : '1명',
       w1: p.fixed === 'yes' ? line_(p.when, 60) : slot_(p.d1, p.t1),
       w2: slot_(p.d2, p.t2),
@@ -94,7 +95,7 @@ function apply_(p) {
     try {
       const sh = sheet_();
       if (findRow_(sh, r.rid) < 0) {                                   // 같은 신청을 두 번 보내도 한 줄만 남겨요
-        sh.appendRow([r.rid, new Date(), '대기', asText_(r.program), asText_(r.name), asText_(r.contact), r.people,
+        sh.appendRow([r.rid, new Date(), '대기', asText_(r.program), asText_(r.name), asText_(r.contact), asText_(r.insta), r.people,
           asText_(r.w1), asText_(r.w2), asText_(r.w3), asText_(r.book), asText_(r.source), asText_(r.message), '']);
         added = true;
       }
@@ -116,7 +117,7 @@ function resultPage_(res) {
   const esc = function (v) { return String(v || '').replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   const body = res.ok
     ? '<h1>신청이 접수됐어요</h1><p>' + (res.program ? esc(res.program) + (res.when ? ' · ' + esc(res.when) : '') + '<br>' : '') +
-      '확인 후 적어 주신 전화번호로 연락드릴게요. 고마워요!</p><p class="s">이 창은 닫아도 돼요.</p>'
+      '적어 주신 전화번호로 입금 계좌와 프로그램 안내를 보내드릴게요. 고마워요!</p><p class="s">이 창은 닫아도 돼요.</p>'
     : '<h1>신청을 접수하지 못했어요</h1><p>' + esc(res.error) + '</p><p class="s">이 창을 닫고 귤 하우스 페이지에서 다시 신청해 주세요.</p>';
   const html = '<!doctype html><html lang="ko"><head><meta charset="utf-8">' +
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">' +
@@ -143,12 +144,13 @@ function listRequests(key) {
       program: String(row[3]) || DEFAULT_PROGRAM,
       name: String(row[4]),
       contact: String(row[5]),
-      people: String(row[6]),
-      wishes: [row[7], row[8], row[9]].map(String).filter(function (w) { return w; }),
-      book: String(row[10]),
-      source: String(row[11]),
-      message: String(row[12]),
-      memo: String(row[13])
+      insta: String(row[6]),
+      people: String(row[7]),
+      wishes: [row[8], row[9], row[10]].map(String).filter(function (w) { return w; }),
+      book: String(row[11]),
+      source: String(row[12]),
+      message: String(row[13]),
+      memo: String(row[14])
     };
   }).filter(function (r) { return r.id; }).reverse();
 }
@@ -256,6 +258,7 @@ function notify_(r) {
     '프로그램: ' + r.program,
     '이름: ' + r.name,
     '전화번호: ' + r.contact,
+    '인스타: ' + (r.insta || '없음'),
     '인원: ' + r.people,
     (r.fixed ? '일정: ' : '희망 1순위: ') + (r.w1 || '미정')
   ];

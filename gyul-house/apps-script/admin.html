@@ -170,6 +170,7 @@ function card(r){
 
   const details = el('dl', {},
     el('dt', {text:'전화번호'}), el('dd', {}, el('div', {class:'contact'}, contactText, copyBtn)),
+    ...(r.insta ? [el('dt', {text:'인스타'}), el('dd', {text: r.insta})] : []),
     el('dt', {text:'날짜·시간'}),
     el('dd', {}, r.wishes.length ? el('ol', {class:'wishes'}, ...r.wishes.map((w,i) => el('li', {text: r.wishes.length > 1 ? (i+1) + '순위 · ' + w : w}))) : '미정')
   );
