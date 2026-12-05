@@ -94,3 +94,21 @@
 ---
 
 `apps-script/` 폴더는 예전에 만든 방식(페이지 안 양식 + 꾸민 관리실)이에요. 지금 방식에서는 쓰지 않아요.
+
+---
+
+## 홈페이지 주소: gyulhouse.com (GitHub Pages)
+
+- 저장소: https://github.com/poripong85-coder/gyulhouse (예전 이름 sonpum)
+- **Settings → Pages:** Deploy from a branch → `claude/practical-wright-wu1oa5` / `/docs`, Custom domain `gyulhouse.com`, Enforce HTTPS 켜기
+- **고대디 DNS:**
+
+  | 유형 | 이름 | 값 |
+  |---|---|---|
+  | A | @ | 185.199.108.153 |
+  | A | @ | 185.199.109.153 |
+  | A | @ | 185.199.110.153 |
+  | A | @ | 185.199.111.153 |
+  | CNAME | www | poripong85-coder.github.io |
+
+- **페이지 고치는 흐름:** `gyul-house-source.html`을 고치고 `python3 gyul-house/build_site.py gyul-house/gyul-house-source.html`을 실행하면 `gyul-house/site/`와 저장소 맨 위 `docs/`가 함께 바뀌어요. 그 브랜치에 올리면 몇 분 안에 gyulhouse.com에 반영돼요.
