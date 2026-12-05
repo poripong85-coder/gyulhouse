@@ -209,7 +209,10 @@ h1 .dot{color:var(--peel)}
         <rect x="10" y="6" width="3" height="1" fill="#C9BFAE"/><rect x="10" y="8" width="3" height="1" fill="#C9BFAE"/><rect x="10" y="10" width="2" height="1" fill="#C9BFAE"/>
       </svg>
       <h4>귤 하우스에서 2시간 책읽기</h4>
-      <p>희망 날짜와 시간을 적어 방문을 신청해 주세요. 주소는 확정된 분께만 따로 알려드려요.</p>
+      <div class="item-text">
+        <p>희망 날짜와 시간을 적어 방문을 신청해 주세요. 주소는 확정된 분께만 따로 알려드려요.</p>
+        <dl class="info"><dt>비용</dt><dd>2만 원</dd><dt>시간</dt><dd>2시간</dd></dl>
+      </div>
       <button type="button" class="btn" id="openForm" aria-expanded="false" aria-controls="visitForm">방문 신청하기</button>
     </article>
     </div>
@@ -329,7 +332,7 @@ const MEETUPS = [
     title: '우리 집을 귤 하우스처럼 홈페이지로 옮기기',
     desc: '귤 하우스처럼, 내 집을 온라인 집들이 홈페이지로 옮겨 봐요.',
     sessions: [],
-    fee: '',
+    fee: '3만 원',
     duration: '',
     includes: ''
   }
@@ -1055,6 +1058,7 @@ for (const [id,key,label] of [['linkMeetup','meetup','모임 보러 가기']]){
 const vForm = $('visitForm'), vErr = $('vf-error'), vDone = $('visitDone'), vSubmit = $('submitForm');
 const READING = {
   name: '2시간 책읽기', title: '2시간 책읽기 방문 신청', when: '', book: true,
+  summary: '장소 · 귤 하우스 (주소는 확정된 분께만 따로 알려드려요)\n비용 · 2만 원\n시간 · 2시간',
   legend: '희망 날짜·시간', help: '2시간 동안 머물러요. 시작 시간을 적어 주세요. 후보가 여러 개면 일정 맞추기가 쉬워요.'
 };
 let vOpenedAt = 0, vRid = '', vProgram = READING, vOpener = null;
