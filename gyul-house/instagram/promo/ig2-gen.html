@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+html,body{margin:0;padding:0}
+:root{--ink:#3B2416;--soft:#6B5A4D;--peel:#F98A1C;--deep:#D9620B}
+.card{position:relative;width:1080px;height:1350px;box-sizing:border-box;padding:54px 60px;color:var(--ink);font-family:"Gowun Dodum",sans-serif;display:flex;flex-direction:column;gap:18px;overflow:hidden}
+.card.story{height:1920px;padding:250px 60px 330px;gap:22px}
+.bg-ground{background:#E3EFD3}.bg-peach{background:#FFE9CC}.bg-sky{background:#DCEBF5}
+.top{display:flex;justify-content:space-between;align-items:center}
+.chip{font-family:Jua,sans-serif;font-size:32px;line-height:1;background:var(--peel);color:#2A1A0E;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:11px 16px 8px}
+.page{font-family:Jua,sans-serif;font-size:28px;color:var(--soft)}
+h1{font-family:Jua,sans-serif;font-weight:400;margin:0;line-height:1.05;letter-spacing:-.01em;font-size:92px}
+h1.huge{font-size:190px;line-height:.95}
+h1 em{font-style:normal;color:var(--deep)}
+.sub{margin:0;font-size:38px;line-height:1.35;font-weight:700;word-break:keep-all}
+.frame{position:relative;align-self:center;line-height:0;box-shadow:10px 10px 0 var(--ink)}
+.frame::after{content:"";position:absolute;inset:0;border:6px solid var(--ink);pointer-events:none}
+.frame img{display:block;image-rendering:pixelated}
+.grid{display:grid;grid-template-columns:480px 480px;grid-template-rows:360px 360px}
+.tile{position:relative}
+.tile img{width:480px;height:360px}
+.tile+.tile{box-shadow:inset 0 0 0 0 transparent}
+.grid .tile:nth-child(odd){border-right:5px solid var(--ink)}
+.grid .tile:nth-child(-n+2){border-bottom:5px solid var(--ink)}
+.grid .tile img{width:100%;height:100%;object-fit:cover;object-position:top left}
+.lab{position:absolute;left:16px;bottom:16px;font-family:Jua,sans-serif;font-size:32px;line-height:1;background:#fff;border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:9px 12px 6px}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;border:5px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:14px 22px 10px;font-family:Jua,sans-serif;font-size:42px;line-height:1.15;white-space:nowrap;z-index:2}
+.bubble::before,.bubble::after{content:"";position:absolute;top:100%;width:0;height:0;border-style:solid}
+.bubble::before{left:var(--tx,30%);border-width:28px 20px 0 0;border-color:var(--ink) transparent transparent transparent;margin-top:0}
+.bubble::after{left:calc(var(--tx,30%) + 6px);border-width:18px 12px 0 0;border-color:#fff transparent transparent transparent;margin-top:-1px}
+.bubble.r::before{left:auto;right:var(--tx,30%);border-width:28px 0 0 20px;border-color:var(--ink) transparent transparent transparent}
+.bubble.r::after{left:auto;right:calc(var(--tx,30%) + 6px);border-width:18px 0 0 12px;border-color:#fff transparent transparent transparent}
+.pop{position:absolute;transform:translate(-50%,-50%) rotate(var(--rot,-6deg));font-family:Jua,sans-serif;font-size:70px;line-height:1;background:#fff;border:6px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:14px 22px 8px;z-index:2}
+.info{display:grid;grid-template-columns:96px 1fr;gap:6px 16px;margin:0;font-size:33px;line-height:1.35}
+.info dt{font-family:Jua,sans-serif;color:var(--soft);font-size:31px}
+.info dd{margin:0;font-weight:700;word-break:keep-all}
+.info small{font-weight:400;font-size:27px;color:var(--soft)}
+.note{background:#fff;border:4px solid var(--ink);padding:12px 18px;font-size:31px;font-weight:700;line-height:1.4;word-break:keep-all}
+.foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:34px;font-weight:700;border-top:4px dashed var(--soft);padding-top:18px;word-break:keep-all}
+.foot b{font-family:Jua,sans-serif;font-weight:400;font-size:40px;white-space:nowrap}
+.url{align-self:center;font-family:Jua,sans-serif;font-size:76px;line-height:1;background:var(--peel);border:6px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:20px 34px 14px}
+.cards{display:flex;flex-direction:column;gap:22px}
+.cl{display:grid;grid-template-columns:350px 1fr;gap:22px;align-items:center;background:#fff;border:5px solid var(--ink);box-shadow:7px 7px 0 var(--ink);padding:14px}
+.cl img{width:350px;height:250px;image-rendering:pixelated;display:block;border:3px solid var(--ink)}
+.cl b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:40px;line-height:1.15;margin-bottom:8px;word-break:keep-all}
+.cl span{display:block;font-size:28px;font-weight:700;line-height:1.4;color:var(--soft);word-break:keep-all}
+</style></head>
+<body><div id="out"></div>
+<script>
+const V = new URLSearchParams(location.search).get('s');
+const img = (src, w, h) => '<img src="' + src + '" width="' + w + '" height="' + h + '">';
+const bub = (txt, l, t, cls, tx) => '<div class="bubble ' + (cls||'') + '" style="left:' + l + '%;top:' + t + '%;' + (tx ? '--tx:' + tx : '') + '">' + txt + '</div>';
+const pop = (txt, l, t, rot) => '<div class="pop" style="left:' + l + '%;top:' + t + '%;--rot:' + rot + 'deg">' + txt + '</div>';
+const topRow = (chip, page) => '<div class="top"><span class="chip">' + chip + '</span><span class="page">' + (page||'') + '</span></div>';
+const foot = (l, r) => '<div class="foot"><span>' + l + '</span><b>' + (r||'') + '</b></div>';
+const S = {
+  f1: ['bg-peach', topRow('귤 하우스 집들이', '1 / 8') + '<h1 class="huge">똑똑!</h1><p class="sub" style="font-size:52px;font-family:Jua,sans-serif;font-weight:400">누구 계세요?</p>'
+      + '<div class="frame">' + img('ig2/door.png', 960, 720) + pop('똑!', 38, 32, -8) + pop('똑!', 58, 48, 6) + '</div>' + foot('귤 하우스에 누가 살까요?', '넘겨 보세요 →')],
+  f2: ['bg-ground', topRow('귤 하우스 집들이', '2 / 8') + '<h1>안녕! 나는 <em>귤</em>이야</h1><p class="sub">이 집 안내 담당이에요. 같이 구경할래요?</p>'
+      + '<div class="frame">' + img('ig2/greet.png', 960, 720) + bub('아, 집들이 왔구나!', 63, 70, '', '22%') + '</div>' + foot('중문을 똑똑 두드리면 제가 나와요', '→')],
+  f3: ['bg-sky', topRow('귤 하우스 집들이', '3 / 8') + '<h1>구석구석 구경시켜 줄게</h1><p class="sub">햇살 조각 타일부터 곶감 모빌까지</p>'
+      + '<div class="frame"><div class="grid">'
+      + '<div class="tile">' + img('ig2/fridge.png', 480, 360) + '<span class="lab">와글와글 냉장고</span></div>'
+      + '<div class="tile">' + img('ig2/living.png', 480, 360) + '<span class="lab">딸기 냠냠 거실</span></div>'
+      + '<div class="tile">' + img('ig2/mirror.png', 480, 360) + '<span class="lab">망고 거울 화장실</span></div>'
+      + '<div class="tile">' + img('ig2/veranda.png', 480, 360) + '<span class="lab">흔들흔들 베란다</span></div>'
+      + '</div></div>' + foot('딸기는 눌러서 하나씩 먹을 수 있어요 (진짜 줄어요)', '→')],
+  f4: ['bg-peach', topRow('귤 하우스 집들이', '4 / 8') + '<h1>구경하다 지치면 <em>귤멍</em></h1><p class="sub">방석에 앉아 쉬면 귤이 꾸벅꾸벅 졸아요</p>'
+      + '<div class="frame">' + img('ig2/rest.png', 960, 720) + bub('zzz… 방석 폭신해', 66, 62, 'r', '18%') + '</div>' + foot('창가에서 멍, 잔디에서 뒹굴. 머문 시간도 세어 줘요', '→')],
+  f5: ['bg-sky', topRow('귤과 함께하는 클래스 ①', '5 / 8') + '<h1>눈사람 모빌 + 새해 편지</h1>'
+      + '<div class="frame">' + img('ig/art-mobile.png', 700, 500) + bub('3월에 편지가 도착해요!', 58, 70, 'r', '12%') + '</div>'
+      + '<dl class="info"><dt>일정</dt><dd>12/15(화) · 12/18(금) · 12/22(화) 저녁 7시</dd><dt>장소</dt><dd>킨요민 작업실 (불광역 5분)</dd><dt>비용</dt><dd>3만 5천 원 · 2시간 이내<br><small>모빌, 편지와 3월 발송, 티 포함</small></dd></dl>'
+      + foot('신청은 프로필 링크에서', 'gyulhouse.com')],
+  f6: ['bg-ground', topRow('귤과 함께하는 클래스 ②', '6 / 8') + '<h1>온라인 집들이<br>홈페이지 만들기</h1>'
+      + '<div class="frame">' + img('ig/art-homepage.png', 700, 500) + bub('우리 집도 귤 하우스처럼!', 52, 50, 'r', '10%') + '</div>'
+      + '<dl class="info"><dt>일정</dt><dd>12/29(화) · 1/5(화) · 1/8(금) 저녁 7시</dd><dt>장소</dt><dd>킨요민 작업실 (불광역 5분)</dd><dt>비용</dt><dd>5만 원 · 2시간<br><small>바이브 코딩(AI에게 말로 설명하며 만드는 방법)으로 배우고 만들어요</small></dd></dl>'
+      + foot('신청은 프로필 링크에서', 'gyulhouse.com')],
+  f7: ['bg-peach', topRow('귤 하우스에서', '7 / 8') + '<h1>귤 하우스<br>2시간 책읽기</h1>'
+      + '<div class="frame">' + img('ig/art-reading.png', 700, 500) + bub('조용히, 같이 읽어요', 60, 58, 'r', '14%') + '</div>'
+      + '<dl class="info"><dt>일정</dt><dd>원하는 날짜를 남겨 주세요</dd><dt>장소</dt><dd>귤 하우스 (주소는 확정된 분께만 안내)</dd><dt>비용</dt><dd>2만 원 · 2시간</dd></dl>'
+      + foot('신청은 프로필 링크에서', 'gyulhouse.com')],
+  f8: ['bg-ground', topRow('귤 하우스 집들이', '8 / 8') + '<h1>놀러 오세요,<br>아니 <em>귤러</em> 오세요!</h1>'
+      + '<div class="frame">' + img('ig2/apartment.png', 960, 720) + bub('우리 집 여기!', 36, 25, '', '14%') + '</div>'
+      + '<div class="url">gyulhouse.com</div>' + foot('프로필 링크에서 똑똑 두드려 주세요', '')],
+  s1: ['bg-peach story', topRow('귤 하우스 집들이 오픈') + '<h1 class="huge">똑똑!</h1><p class="sub" style="font-size:54px;font-family:Jua,sans-serif;font-weight:400">귤 하우스에 누가 살까요?</p>'
+      + '<div class="frame">' + img('ig2/door.png', 960, 720) + pop('똑!', 38, 32, -8) + pop('똑!', 58, 48, 6) + '</div>'],
+  s2: ['bg-sky story', topRow('귤과 함께하는 클래스') + '<h1>화면 밖에서도 만나요</h1>'
+      + '<div class="cards">'
+      + '<div class="cl">' + img('ig/art-mobile.png', 350, 250) + '<div><b>눈사람 모빌 + 새해 편지</b><span>12/15 · 18 · 22 저녁 7시<br>킨요민 작업실 · 3만 5천 원</span></div></div>'
+      + '<div class="cl">' + img('ig/art-homepage.png', 350, 250) + '<div><b>온라인 집들이 홈페이지 만들기</b><span>12/29 · 1/5 · 1/8 저녁 7시<br>킨요민 작업실 · 5만 원</span></div></div>'
+      + '<div class="cl">' + img('ig/art-reading.png', 350, 250) + '<div><b>귤 하우스 2시간 책읽기</b><span>원하는 날짜<br>귤 하우스 · 2만 원</span></div></div>'
+      + '</div>'],
+  s3: ['bg-ground story', topRow('귤 하우스 집들이') + '<h1>링크 누르고<br><em>똑똑</em> 두드려 주세요</h1>'
+      + '<div class="frame">' + img('ig2/greet.png', 960, 720) + bub('어서 와!', 63, 70, '', '22%') + '</div>'
+      + '<div class="url">gyulhouse.com</div>']
+};
+const [cls, html] = S[V];
+document.getElementById('out').innerHTML = '<div class="card ' + cls + '" id="card">' + html + '</div>';
+Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(()=>{}))]).then(() => { document.body.dataset.ready = '1'; });
+</script></body></html>
