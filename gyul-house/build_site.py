@@ -17,6 +17,7 @@ cut = src.index('<div class="wrap">')
 head_part, body_part = src[:cut], src[cut:]
 body_part = body_part.replace("const SUBMIT_URL = '';", "const SUBMIT_URL = '%s';" % submit_url, 1)
 body_part = body_part.replace("  meetup: ''", "  meetup: '%s'" % meetup_url, 1)
+body_part = body_part.replace("const SUBMIT_MODE = 'link';", "const SUBMIT_MODE = 'fetch';", 1)
 
 reset = (":root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}"
          "body{margin:0;font:14px/1.5 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}")
