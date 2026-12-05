@@ -16,7 +16,11 @@ og = ('<meta name="description" content="중문을 똑똑 두드리면 귤이 �
       '<meta property="og:type" content="website">\n'
       '<meta property="og:title" content="귤 하우스 · 온라인 집들이">\n'
       '<meta property="og:description" content="중문을 똑똑 두드리면 귤이 나와 집 안을 안내해 줘요.">\n'
-      '<meta property="og:image" content="og.png">\n'
+      '<meta property="og:url" content="https://gyulhouse.com/">\n'
+      '<meta property="og:image" content="https://gyulhouse.com/og.png">\n'
+      '<meta property="og:image:width" content="1200">\n'
+      '<meta property="og:image:height" content="630">\n'
+      '<meta name="twitter:card" content="summary_large_image">\n'
       '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n'
       '<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">\n'
       '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n')
@@ -31,3 +35,13 @@ for f in ("favicon.svg", "favicon-32.png", "apple-touch-icon.png"):
 dest = here / "site" / "index.html"
 dest.write_text(out, encoding="utf-8")
 print("만들었어요:", dest)
+
+# GitHub Pages: 저장소 맨 위 docs/ 폴더에도 같은 파일을 둔다 (Settings → Pages → 브랜치 /docs)
+docs = here.parent / "docs"
+docs.mkdir(exist_ok=True)
+for f in (here / "site").iterdir():
+    if f.is_file():
+        shutil.copy(f, docs / f.name)
+(docs / "CNAME").write_text("gyulhouse.com\n", encoding="utf-8")
+(docs / ".nojekyll").write_text("", encoding="utf-8")
+print("GitHub Pages 용 docs/ 도 만들었어요:", docs)

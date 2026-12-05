@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+html,body{margin:0}
+#card{width:1200px;height:630px;background:#E3EFD3;color:#3B2416;display:flex;align-items:center;gap:44px;padding:0 48px 0 30px;box-sizing:border-box;font-family:"Gowun Dodum",sans-serif}
+.frame{flex:none;border:6px solid #3B2416;box-shadow:10px 10px 0 #3B2416;line-height:0}
+.frame img{width:640px;height:480px;image-rendering:pixelated;display:block}
+.t{display:flex;flex-direction:column;gap:18px;min-width:0}
+.chip{align-self:flex-start;font-family:Jua,sans-serif;font-size:30px;line-height:1;background:#F98A1C;border:4px solid #3B2416;box-shadow:4px 4px 0 #3B2416;padding:10px 14px 7px}
+h1{font-family:Jua,sans-serif;font-weight:400;font-size:92px;line-height:1;margin:0}
+p{margin:0;font-size:32px;line-height:1.4;font-weight:700;word-break:keep-all}
+.url{font-family:Jua,sans-serif;font-size:30px;color:#D9620B}
+</style></head><body>
+<div id="card">
+  <div class="frame"><img src="ig/scene-greet-800.png"></div>
+  <div class="t">
+    <span class="chip">온라인 집들이</span>
+    <h1>귤 하우스</h1>
+    <p>중문을 똑똑 두드리면<br>귤이 집 안을 안내해 줘요</p>
+    <span class="url">gyulhouse.com</span>
+  </div>
+</div>
+<script>Promise.all([document.fonts.ready,...[...document.images].map(i=>i.decode())]).then(()=>document.body.dataset.ready='1')</script>
+</body></html>
