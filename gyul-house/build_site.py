@@ -16,11 +16,18 @@ og = ('<meta name="description" content="중문을 똑똑 두드리면 귤이 �
       '<meta property="og:type" content="website">\n'
       '<meta property="og:title" content="귤 하우스 · 온라인 집들이">\n'
       '<meta property="og:description" content="중문을 똑똑 두드리면 귤이 나와 집 안을 안내해 줘요.">\n'
-      '<meta property="og:image" content="og.png">\n')
+      '<meta property="og:image" content="og.png">\n'
+      '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n'
+      '<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">\n'
+      '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n')
 out = ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
        '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
        + og + '<style>' + reset + '</style>\n' + head_part.strip() + '\n</head>\n<body>\n'
        + body_part.strip() + '\n</body>\n</html>\n')
-dest = pathlib.Path(__file__).parent / "site" / "index.html"
+here = pathlib.Path(__file__).parent
+import shutil
+for f in ("favicon.svg", "favicon-32.png", "apple-touch-icon.png"):
+    shutil.copy(here / "logo" / f, here / "site" / f)
+dest = here / "site" / "index.html"
 dest.write_text(out, encoding="utf-8")
 print("만들었어요:", dest)
