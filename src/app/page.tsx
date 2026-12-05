@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrowseControls } from "@/components/BrowseControls";
 import { Buddy, Mailbox, QuestionBubble, Sprout } from "@/components/characters";
+import { InviteSection } from "@/components/InviteSection";
 import { EmptyState, Poster } from "@/components/Poster";
 import { QuestionCard } from "@/components/QuestionCard";
 import { primaryButtonClass, secondaryButtonClass } from "@/components/ui";
@@ -79,6 +80,8 @@ export default async function HomePage({ searchParams }: Props) {
           </div>
         )}
       </section>
+
+      <InviteSection />
     </div>
   );
 }

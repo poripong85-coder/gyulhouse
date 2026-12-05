@@ -231,3 +231,32 @@ export function MiniFace({ className, happy = false }: ArtProps & { happy?: bool
     </svg>
   );
 }
+
+/** 복사 아이콘 (버튼용, currentColor) */
+export function CopyIcon({ className }: ArtProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden>
+      <rect x={8.5} y={8.5} width={11} height={11} rx={2.5} />
+      <path d="M15.5 8.5 V6.5 A2 2 0 0 0 13.5 4.5 H6.5 A2 2 0 0 0 4.5 6.5 V13.5 A2 2 0 0 0 6.5 15.5 H8.5" />
+    </svg>
+  );
+}
+
+/** 공유 아이콘 (버튼용, currentColor) */
+export function ShareIcon({ className }: ArtProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 14.5 V3.5 M8 7.5 L12 3.5 L16 7.5" />
+      <path d="M7.5 10.5 H6.5 A2 2 0 0 0 4.5 12.5 V18.5 A2 2 0 0 0 6.5 20.5 H17.5 A2 2 0 0 0 19.5 18.5 V12.5 A2 2 0 0 0 17.5 10.5 H16.5" />
+    </svg>
+  );
+}

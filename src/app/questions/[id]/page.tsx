@@ -5,10 +5,12 @@ import { Note, QuestionBubble } from "@/components/characters";
 import { LikeButton } from "@/components/LikeButton";
 import { EmptyState, Poster } from "@/components/Poster";
 import { ProposalForm } from "@/components/ProposalForm";
+import { ShareActions } from "@/components/ShareActions";
 import { getCategory, proposalKindLabel, toneOf } from "@/lib/categories";
 import { formatPrice, formatRelative } from "@/lib/format";
+import { getSiteUrl, withRef } from "@/lib/site";
 import { getQuestion } from "@/lib/store";
-import { getVisitorId } from "@/lib/visitor";
+import { getMyInvite, getVisitorId } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,9 @@ export default async function QuestionPage({ params }: Props) {
 
   const category = getCategory(question.category);
   const answered = question.answerCount > 0;
+  const invite = await getMyInvite();
+  const shareUrl = withRef(`${await getSiteUrl()}/questions/${question.id}`, invite?.code);
+  const shareMessage = `이거 너도 궁금하지 않아?\n“${question.title}”\n궁금하면 '나도 궁금해요' 눌러 줘.`;
 
   return (
     <div className="flex flex-col gap-10">
@@ -53,10 +58,17 @@ export default async function QuestionPage({ params }: Props) {
             initialLiked={question.likedByMe}
             size="lg"
           />
-          <span className="text-sm text-ink-soft">
-            {question.authorName} · {formatRelative(question.createdAt)}
-          </span>
+          <ShareActions
+            layout="inline"
+            url={shareUrl}
+            message={shareMessage}
+            shareTitle={question.title}
+            copyLabel="친구에게 물어보기"
+          />
         </div>
+        <p className="text-sm text-ink-soft">
+          {question.authorName} · {formatRelative(question.createdAt)}
+        </p>
       </Poster>
 
       <div className="grid gap-10 lg:grid-cols-[1fr_340px]">

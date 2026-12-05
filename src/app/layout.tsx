@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { QuestionBubble, Sprout } from "@/components/characters";
+import { claimReferral } from "@/lib/visitor";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 
@@ -9,7 +10,10 @@ export const metadata: Metadata = {
   description: "궁금한 걸 올리면, 누군가는 그걸로 콘텐츠를 만들고 회사를 차린다",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // 초대 링크로 들어온 방문자면 초대한 사람에게 1명을 더한다
+  await claimReferral();
+
   return (
     <html lang="ko">
       <body className="min-h-screen font-sans">
