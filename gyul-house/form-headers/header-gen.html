@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+html,body{margin:0;padding:0;background:#fff}
+#card{position:relative;width:1600px;height:400px;overflow:hidden;font-family:"Gowun Dodum",sans-serif;color:#3B2416}
+canvas{position:absolute;left:0;top:0;width:1600px;height:400px;image-rendering:pixelated}
+.text{position:absolute;left:600px;right:44px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.chip{align-self:flex-start;font-family:Jua,sans-serif;font-size:32px;line-height:1;background:#F98A1C;color:#2A1A0E;border:4px solid #3B2416;box-shadow:5px 5px 0 #3B2416;padding:10px 16px 7px}
+h1{font-family:Jua,sans-serif;font-weight:400;font-size:80px;line-height:1.05;margin:6px 0 0;letter-spacing:-.01em}
+p{margin:0;font-size:44px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+p b{background:linear-gradient(transparent 58%, #FFD9A8 58%)}
+</style></head>
+<body>
+<div id="card"><canvas id="cv" width="400" height="100"></canvas><div class="text" id="text"></div></div>
+<script>
+const V = new URLSearchParams(location.search).get('v') || 'mobile';
+const c = document.getElementById('cv').getContext('2d');
+const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+const P=(x,y,col)=>R(x,y,1,1,col);
+function ell(cx,cy,rx,ry,col){c.fillStyle=col;for(let y=-ry;y<=ry;y++){const f=1-(y*y)/((ry+.5)*(ry+.5));const hw=Math.floor(rx*Math.sqrt(Math.max(0,f))+.5);c.fillRect(Math.round(cx)-hw,Math.round(cy)+y,hw*2+1,1)}}
+function rng(s){return()=>{s=s*16807%2147483647;return s/2147483647}}
+const INK='#3B2416',O='#F98A1C',OL='#FFB347',LEAF='#5AA65A',LD='#2F6E37';
+const GUIDE=["......kk.....",".....kgGk....","...kkkkkkk...","..klloooook..",".kllkoookook.",".klloooooook.",".klppokoppok.",".kllookooook.","..klooooook..","...kkkkkkk...","...kk...kk..."];
+const GC={k:INK,o:O,l:OL,p:'#FF7B7B',g:LD,G:LEAF};
+function guide(x,feet,k){const oy=feet-GUIDE.length*k;GUIDE.forEach((row,r)=>{[...row].forEach((ch,col)=>{if(ch!=='.')R(x+col*k,oy+r*k,k,k,GC[ch])})});c.globalAlpha=.15;ell(x+6.5*k,feet+1,5*k,1,'#000');c.globalAlpha=1}
+function snow(xmax,seed,col){const r=rng(seed);for(let i=0;i<60;i++){P(r()*xmax,r()*100,col)}}
+function snowman(x,y){ // head center x,y
+  ell(x,y,4,4,INK);ell(x,y,3,3,'#FFFFFF');ell(x,y+8,5,5,INK);ell(x,y+8,4,4,'#FFFFFF');
+  P(x-1,y-1,INK);P(x+1,y-1,INK);R(x+1,y,2,1,O);R(x-3,y+4,7,1,O);P(x,y+7,INK);P(x,y+9,INK);
+}
+function disc(x,y){ell(x,y,4,3,'#C9D2DA');ell(x,y,3,2,'#FFFFFF');P(x,y,'#C9D2DA')}
+function envelope(x,y,w,h){
+  R(x-1,y-1,w+2,h+2,INK);R(x,y,w,h,'#FFFFFF');
+  for(let i=0;i<w/2;i++){const yy=Math.round(i*(h*0.55)/(w/2));P(x+i,y+yy,INK);P(x+w-1-i,y+yy,INK)}
+  ell(x+w/2,y+h*0.55,3,3,INK);ell(x+w/2,y+h*0.55,2,2,O);
+  R(x+w-11,y+2,8,9,INK);R(x+w-10,y+3,6,7,'#FFE3BE');R(x+w-9,y+5,4,3,'#F7A6B5');
+}
+function sprout(x,y){R(x,y-8,1,8,LD);R(x-4,y-9,4,2,LEAF);R(x-3,y-10,2,1,LEAF);R(x+1,y-12,4,2,LEAF);R(x+2,y-13,2,1,LEAF)}
+function book(x,y){R(x-1,y-1,42,24,INK);R(x,y,19,22,'#FFFFFF');R(x+21,y,19,22,'#FFFFFF');R(x+19,y,2,23,O);
+  for(let i=0;i<5;i++){R(x+3,y+4+i*3,13,1,'#D9CFC2');R(x+24,y+4+i*3,13,1,'#D9CFC2')}}
+function cup(x,y){R(x-1,y-1,14,12,INK);R(x,y,12,10,'#FFFFFF');R(x+1,y+1,10,3,'#8A4B2A');R(x+12,y+2,3,5,INK);R(x+12,y+3,2,3,'#FFFFFF');
+  c.globalAlpha=.7;R(x+3,y-6,1,3,'#FFFFFF');R(x+7,y-8,1,4,'#FFFFFF');c.globalAlpha=1}
+function door(x,y){R(x-2,y-2,40,62,'#6A3420');R(x,y,24,60,'#8E4B30');R(x+25,y,11,60,'#8E4B30');
+  R(x+3,y+5,18,30,'#6A3420');R(x+4,y+6,16,28,'#DDE5E6');for(let i=0;i<16;i+=2)R(x+4+i,y+6,1,28,'#C8D3D6');
+  R(x+27,y+5,7,40,'#6A3420');R(x+28,y+6,5,38,'#DDE5E6');R(x+20,y+32,2,6,'#CFCAC0')}
+function laptop(x,y){R(x-1,y-1,46,30,INK);R(x+2,y+2,40,24,'#DCEFF3');R(x-6,y+29,58,4,INK);R(x-5,y+29,56,2,'#C9BFAE');
+  // tiny house on screen
+  ell(x+22,y+16,8,7,INK);ell(x+22,y+16,7,6,O);R(x+20,y+17,4,5,'#8E4B30');R(x+21,y+8,1,2,LD);R(x+22,y+7,3,1,LEAF)}
+
+const T = document.getElementById('text');
+if (V==='mobile'){
+  R(0,0,400,100,'#DCEBF5'); R(140,0,260,100,'#FFFFFF');
+  snow(140,7,'#FFFFFF');
+  R(14,10,108,2,'#8E4B30'); R(67,0,1,10,'#8E4B30');
+  const hangs=[[22,22,'s'],[42,34,'d'],[62,20,'s'],[82,38,'d'],[102,26,'s'],[118,30,'d']];
+  for(const [hx,len,kind] of hangs){R(hx,12,1,len,'#8A7A6A'); kind==='s'?snowman(hx,12+len+3):disc(hx,12+len+3)}
+  envelope(12,64,40,26); sprout(60,92);
+  guide(96,95,2);
+  T.innerHTML='<span class="chip">귤과 함께하는 클래스</span><h1>눈사람 모빌 + 새해 편지</h1><p>3월, <b>봄의 시작과 함께</b> 받아보실 수 있게<br>부쳐드려요</p>';
+} else if (V==='homepage'){
+  R(0,0,400,100,'#E3EFD3'); R(140,0,260,100,'#FFFFFF');
+  R(0,92,140,8,'#C8D9B4');
+  door(14,30); laptop(66,58); guide(110,95,2);
+  T.innerHTML='<span class="chip">귤과 함께하는 클래스</span><h1>온라인 집들이<br>홈페이지 만들기</h1><p>바이브 코딩으로 우리 집을 홈페이지로</p>';
+} else {
+  R(0,0,400,100,'#FFE9CC'); R(140,0,260,100,'#FFFFFF');
+  R(0,84,140,16,'#E6CDA3'); for(let x=0;x<140;x+=20)R(x,84,1,16,'#D6B585');
+  book(14,60); cup(66,70); guide(98,95,2);
+  T.innerHTML='<span class="chip">귤 하우스에서</span><h1>2시간 책읽기</h1><p>귤껍질 작가의 첫 집에서<br>조용히 책을 읽어요</p>';
+}
+document.fonts.ready.then(()=>{document.body.dataset.ready='1'});
+</script>
+</body></html>
