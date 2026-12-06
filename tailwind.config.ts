@@ -30,6 +30,10 @@ const config: Config = {
           sage: "#E1EBD4",
           sky: "#DCEAF3",
         },
+        tangerine: {
+          DEFAULT: "#EDA35C",
+          soft: "#FCEBD7",
+        },
         peach: {
           DEFAULT: "#E4B89E",
           soft: "#F6E4D8",

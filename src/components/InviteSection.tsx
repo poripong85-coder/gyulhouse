@@ -1,20 +1,10 @@
 import { getSiteUrl, withRef } from "@/lib/site";
 import { getMyInvite } from "@/lib/visitor";
-import { Buddy, Letter, MiniFace } from "./characters";
+import { MiniTangerine, Shop } from "./characters";
 import { ShareActions } from "./ShareActions";
 
 const MESSAGE = "질문상점에 다녀왔어요. 나만 궁금한 게 아니더라고요. 너는 요즘 뭐가 궁금해?";
 const FACES = 5;
-
-function InviteArt() {
-  return (
-    <div className="flex items-end gap-3 sm:gap-5">
-      <Buddy className="w-16 sm:w-20" mood="smile" />
-      <Letter className="mb-10 w-20 -rotate-6 sm:mb-14 sm:w-24" />
-      <Buddy className="w-12 sm:w-16" mood="curious" />
-    </div>
-  );
-}
 
 /** 홈 하단: 방문자가 자기 초대 링크로 친구를 데려오는 카드 */
 export async function InviteSection() {
@@ -28,7 +18,7 @@ export async function InviteSection() {
       aria-labelledby="invite-title"
       className="flex flex-col items-center gap-7 rounded-[28px] bg-pastel-sage px-5 py-12 text-center sm:py-14"
     >
-      <InviteArt />
+      <Shop className="w-[260px] sm:w-[340px]" />
 
       <div className="flex flex-col items-center gap-2">
         <h2 id="invite-title" className="text-[26px] tracking-tight sm:text-[32px]">
@@ -50,12 +40,12 @@ export async function InviteSection() {
       <div className="flex flex-col items-center gap-2">
         <div className="flex gap-1.5" aria-hidden>
           {Array.from({ length: FACES }, (_, index) => (
-            <MiniFace key={index} className="w-7" happy={index < friends} />
+            <MiniTangerine key={index} className="w-8" ripe={index < friends} />
           ))}
         </div>
         <p className="text-sm text-ink-soft">
           {friends === 0 ? (
-            "아직 내 초대장으로 온 친구가 없어요."
+            "친구가 한 명 올 때마다 귤이 하나씩 익어요."
           ) : (
             <>
               내 초대장으로 온 친구 <strong className="font-medium text-face">{friends}명</strong>

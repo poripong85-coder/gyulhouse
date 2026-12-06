@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { QuestionBubble, Sprout } from "@/components/characters";
+import { Sprout, Tangerine } from "@/components/characters";
 import { claimReferral } from "@/lib/visitor";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
@@ -20,7 +20,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <header className="bg-paper">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-5">
             <Link href="/" className="flex items-center gap-2 text-lg font-medium tracking-tight">
-              <QuestionBubble className="w-8" />
+              <Tangerine className="w-8" />
               질문상점
             </Link>
             <nav className="flex items-center gap-1 text-sm text-ink-soft sm:gap-2">

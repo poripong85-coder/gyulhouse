@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnswerForm } from "@/components/AnswerForm";
-import { Note, QuestionBubble } from "@/components/characters";
+import { Note, QuestionBubble, Tangerine } from "@/components/characters";
 import { LikeButton } from "@/components/LikeButton";
 import { EmptyState, Poster } from "@/components/Poster";
 import { ProposalForm } from "@/components/ProposalForm";
@@ -39,7 +39,12 @@ export default async function QuestionPage({ params }: Props) {
     <div className="flex flex-col gap-10">
       <Poster
         tone={toneOf(question.category)}
-        art={<QuestionBubble className="w-28 sm:w-36" mood={answered ? "smile" : "curious"} />}
+        art={
+          <div className="flex items-start">
+            <Tangerine className="mt-10 w-28 sm:mt-12 sm:w-32" mood={answered ? "smile" : "curious"} />
+            <QuestionBubble face={false} className="-ml-3 w-14 sm:w-16" />
+          </div>
+        }
       >
         <Link
           href={`/?category=${question.category}`}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MiniFace } from "./characters";
+import { MiniTangerine } from "./characters";
 import { postJson } from "./ui";
 
 interface Props {
@@ -49,11 +49,11 @@ export function LikeButton({ questionId, initialCount, initialLiked, size = "sm"
       aria-pressed={liked}
       className={`inline-flex shrink-0 items-center rounded-full border-[1.5px] transition ${sizing} ${
         liked
-          ? "border-taupe bg-peach-soft text-face"
+          ? "border-taupe bg-tangerine-soft text-face"
           : "border-paper-line bg-paper-card text-ink-soft hover:border-taupe hover:text-ink"
       }`}
     >
-      <MiniFace className={faceSize} happy={liked} />
+      <MiniTangerine className={faceSize} ripe={liked} />
       나도 궁금해요
       <span className="font-medium tabular-nums text-face">{count}</span>
     </button>

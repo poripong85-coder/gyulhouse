@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getCategory, TONE_BG, toneOf } from "@/lib/categories";
 import { formatRelative } from "@/lib/format";
 import type { QuestionView } from "@/lib/types";
-import { QuestionBubble } from "./characters";
+import { Tangerine } from "./characters";
 import { LikeButton } from "./LikeButton";
 
 export function QuestionCard({ question }: { question: QuestionView }) {
@@ -19,7 +19,7 @@ export function QuestionCard({ question }: { question: QuestionView }) {
         <span className="pt-1 text-[13px] text-ink-soft">
           {category?.label} · {formatRelative(question.createdAt)}
         </span>
-        <QuestionBubble className="w-11 shrink-0 transition group-hover:-rotate-6" mood={mood} />
+        <Tangerine className="w-11 shrink-0 transition group-hover:-rotate-12" mood={mood} />
       </div>
 
       <h3 className="text-lg leading-snug tracking-tight text-ink">{question.title}</h3>

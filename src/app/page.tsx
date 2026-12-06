@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BrowseControls } from "@/components/BrowseControls";
-import { Buddy, Mailbox, QuestionBubble, Sprout } from "@/components/characters";
+import { Mailbox, Shop, Sprout } from "@/components/characters";
 import { InviteSection } from "@/components/InviteSection";
 import { EmptyState, Poster } from "@/components/Poster";
 import { QuestionCard } from "@/components/QuestionCard";
@@ -17,14 +17,9 @@ interface Props {
 
 function HeroArt() {
   return (
-    <div className="relative flex items-end gap-2 sm:gap-4">
-      <Sprout className="absolute -left-12 bottom-0 w-9 sm:-left-16 sm:w-12" />
-      <Buddy className="w-16 sm:w-24" />
-      <div className="flex flex-col items-center">
-        <QuestionBubble face={false} className="mb-2 w-14 translate-x-6 sm:w-20" />
-        <Buddy className="w-24 sm:w-36" mood="curious" />
-      </div>
-      <Buddy className="w-14 sm:w-20" mood="smile" />
+    <div className="relative">
+      <Shop className="w-[280px] sm:w-[400px]" visitors={2} bubble mood="curious" />
+      <Sprout className="absolute -right-4 bottom-0 w-8 sm:-right-8 sm:w-11" />
     </div>
   );
 }
