@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { alertClass, inputClass, postJson, primaryButtonClass } from "./ui";
+import { alertClass, cardClass, inputClass, postJson, primaryButtonClass } from "./ui";
 
 export function AnswerForm({ questionId }: { questionId: string }) {
   const router = useRouter();
@@ -27,11 +27,8 @@ export function AnswerForm({ questionId }: { questionId: string }) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-3 rounded-3xl border-[1.5px] border-paper-line bg-paper-card p-5"
-    >
-      <h3 className="text-[15px] font-medium">내 생각 남기기</h3>
+    <form onSubmit={handleSubmit} className={`flex flex-col gap-3 p-5 ${cardClass}`}>
+      <h3 className="font-hand text-xl font-bold">내 생각 남기기</h3>
       <textarea
         value={body}
         onChange={(event) => setBody(event.target.value)}

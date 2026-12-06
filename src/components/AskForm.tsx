@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CATEGORIES } from "@/lib/categories";
 import type { CategoryId } from "@/lib/types";
 import { ToneDot } from "./ToneDot";
-import { alertClass, chipClass, inputClass, labelClass, postJson, primaryButtonClass } from "./ui";
+import { alertClass, cardClass, chipClass, inputClass, labelClass, postJson, primaryButtonClass } from "./ui";
 
 export function AskForm() {
   const router = useRouter();
@@ -36,10 +36,7 @@ export function AskForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-6 rounded-3xl border-[1.5px] border-paper-line bg-paper-card p-6"
-    >
+    <form onSubmit={handleSubmit} className={`flex flex-col gap-6 p-6 ${cardClass}`}>
       <label className={labelClass}>
         질문
         <input
@@ -48,7 +45,7 @@ export function AskForm() {
           placeholder="예) 동네 세탁소는 왜 아직도 전화로만 예약받을까?"
           className={inputClass}
         />
-        <span className="text-xs font-normal text-ink-faint">{title.trim().length}/120자</span>
+        <span className="font-sans text-xs font-normal text-ink-faint">{title.trim().length}/120자</span>
       </label>
 
       <label className={labelClass}>
@@ -63,7 +60,7 @@ export function AskForm() {
       </label>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">카테고리</legend>
+        <legend className="mb-2 font-hand text-lg font-bold">카테고리</legend>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map((option) => (
             <button
@@ -96,7 +93,7 @@ export function AskForm() {
         </p>
       )}
 
-      <button type="submit" disabled={submitting} className={primaryButtonClass}>
+      <button type="submit" disabled={submitting} className={`${primaryButtonClass} py-2.5`}>
         {submitting ? "올리는 중…" : "질문 올리기"}
       </button>
     </form>

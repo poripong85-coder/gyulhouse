@@ -39,23 +39,23 @@ export function LikeButton({ questionId, initialCount, initialLiked, size = "sm"
     setPending(false);
   }
 
-  const sizing = size === "lg" ? "gap-2 py-2 pl-2 pr-4 text-[15px]" : "gap-1.5 py-1 pl-1 pr-3 text-[13px]";
-  const faceSize = size === "lg" ? "w-7" : "w-6";
+  const sizing = size === "lg" ? "gap-1.5 py-1.5 pl-2 pr-4 text-xl" : "gap-1 py-0.5 pl-1.5 pr-3 text-[17px]";
+  const faceSize = size === "lg" ? "w-8" : "w-6";
 
   return (
     <button
       type="button"
       onClick={toggle}
       aria-pressed={liked}
-      className={`inline-flex shrink-0 items-center rounded-full border-[1.5px] transition ${sizing} ${
+      className={`inline-flex shrink-0 items-center rounded-full border-[1.5px] font-hand font-bold transition ${sizing} ${
         liked
-          ? "border-taupe bg-tangerine-soft text-face"
-          : "border-paper-line bg-paper-card text-ink-soft hover:border-taupe hover:text-ink"
+          ? "border-line bg-tangerine-soft text-ink"
+          : "border-line/35 bg-paper-card text-ink-soft hover:border-line hover:text-ink"
       }`}
     >
       <MiniTangerine className={faceSize} ripe={liked} />
       나도 궁금해요
-      <span className="font-medium tabular-nums text-face">{count}</span>
+      <span className="ml-0.5 tabular-nums text-ink">{count}</span>
     </button>
   );
 }

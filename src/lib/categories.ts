@@ -9,11 +9,11 @@ export const CATEGORIES: Category[] = [
   { id: "society", label: "사회", tone: "sage" },
 ];
 
-/** Tailwind가 클래스를 찾을 수 있도록 문자열을 통째로 둔다 */
+/** 카테고리 점 색. Tailwind가 클래스를 찾을 수 있도록 문자열을 통째로 둔다 */
 export const TONE_BG: Record<Tone, string> = {
-  cream: "bg-pastel-cream",
-  sage: "bg-pastel-sage",
-  sky: "bg-pastel-sky",
+  cream: "bg-tangerine",
+  sage: "bg-leaf",
+  sky: "bg-sky",
 };
 
 export function toneOf(id: CategoryId): Tone {

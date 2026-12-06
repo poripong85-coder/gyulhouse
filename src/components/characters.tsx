@@ -1,214 +1,295 @@
 /**
- * 질문상점 캐릭터 일러스트.
- * 오프화이트 면 + 굵은 토프 외곽선 + 진갈색 점 눈·짧은 입, 머리 위 연한 토프 점.
+ * 질문상점 손그림 일러스트.
+ * 귤은 외곽선 없이 면으로, 팔다리와 소품은 가는 갈색 선으로 그린다.
  * 모두 장식용이라 aria-hidden 처리한다. 크기는 className(w-*)으로 정한다.
  */
 
-const LINE = "#9E8A70";
-const FILL = "#FFFCF5";
-const FACE = "#3F362D";
-const DOT = "#C8B8A5";
-const PEACH = "#E4B89E";
-const LEAF = "#B9CBA1";
-const LEAF_LINE = "#8E9E74";
-const PENCIL = "#D8C4A5";
-const ORANGE = "#EDA35C";
-const ORANGE_LIGHT = "#F7CB98";
-const ORANGE_DOT = "#D98B47";
-const UNRIPE = "#F4E4C6";
-const UNRIPE_LIGHT = "#FFF7E8";
-const UNRIPE_DOT = "#E2CDA6";
-const STEM = "#7E6B54";
-const ROOF = "#D9957A";
-const WINDOW = "#C9DDEB";
-const DOOR = "#AFC495";
-const SIGN = "#F7EBDB";
+const LINE = "#7A5A43";
+const PAPER = "#FFFCF8";
+const FACE = "#5B4332";
+const ORANGE = "#EBA25A";
+const ORANGE_HI = "#F4BE80";
+const ORANGE_DOT = "#D88C45";
+const UNRIPE = "#C3CF93";
+const UNRIPE_HI = "#D9E2B3";
+const UNRIPE_DOT = "#A9B77A";
+const LEAF = "#9DB38A";
+const ROOF = "#D58B66";
+const WINDOW = "#CFE1EE";
+const DOOR = "#A9BE93";
+const HAND_FONT = "Gaegu, 'Gowun Dodum', sans-serif";
+
+/** 선 공통 속성 */
+const stroke = (width = 1.8) => ({
+  stroke: LINE,
+  strokeWidth: width,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+});
 
 export type Mood = "plain" | "smile" | "curious";
+export type Arms = "wave" | "down" | "point" | "side" | "hold" | "none";
 
 interface ArtProps {
   className?: string;
 }
 
-interface FaceProps {
-  cx: number;
-  cy: number;
-  /** 두 눈 사이 거리 */
-  gap: number;
-  /** 눈 반지름. 입 크기도 여기에 비례한다 */
-  eye: number;
+// ── 귤 몸 ─────────────────────────────────────────────────
+
+interface FigureProps {
   mood?: Mood;
+  arms?: Arms;
+  legs?: boolean;
+  glasses?: boolean;
+  ripe?: boolean;
 }
 
-function Face({ cx, cy, gap, eye, mood = "plain" }: FaceProps) {
-  const mouthY = cy + eye * 3.2;
+const ARM_PATHS: Record<Exclude<Arms, "none">, string[]> = {
+  wave: ["M23 52 L13 43", "M77 52 L87 43"],
+  down: ["M24 58 L17 67", "M76 58 L83 67"],
+  point: ["M23 57 L14 63", "M75 40 L83 25"],
+  side: ["M22 53 L11 51", "M78 53 L89 55"],
+  hold: ["M24 58 L16 65", "M76 57 L83 63"],
+};
 
+/** 0~100 좌표계의 귤 한 알(팔다리 포함). 다른 그림 안에 transform으로 넣는다 */
+function Figure({ mood = "smile", arms = "none", legs = true, glasses = false, ripe = true }: FigureProps) {
   return (
-    <g fill={FACE}>
-      <circle cx={cx - gap / 2} cy={cy} r={eye} />
-      <circle cx={cx + gap / 2} cy={cy} r={eye} />
-      {mood === "plain" && (
-        <rect x={cx - eye * 1.6} y={mouthY - eye * 0.45} width={eye * 3.2} height={eye * 0.9} />
+    <g>
+      {arms !== "none" && ARM_PATHS[arms].map((d) => <path key={d} d={d} fill="none" {...stroke(2.2)} />)}
+      {legs && (
+        <g fill="none" {...stroke(2.2)}>
+          <path d="M43 77 L41 89 L37.5 89" />
+          <path d="M57 77 L59 89 L62.5 89" />
+        </g>
       )}
-      {mood === "smile" && (
-        <path
-          d={`M ${cx - eye * 1.9} ${mouthY - eye * 0.7} Q ${cx} ${mouthY + eye * 1.5} ${cx + eye * 1.9} ${mouthY - eye * 0.7}`}
-          fill="none"
-          stroke={FACE}
-          strokeWidth={eye * 0.9}
-          strokeLinecap="round"
-        />
+
+      <circle cx={50} cy={50} r={28} fill={ripe ? ORANGE : UNRIPE} />
+      <ellipse cx={39} cy={38} rx={10} ry={6} transform="rotate(-30 39 38)" fill={ripe ? ORANGE_HI : UNRIPE_HI} opacity={0.7} />
+      <g fill={ripe ? ORANGE_DOT : UNRIPE_DOT} opacity={0.6}>
+        <circle cx={66} cy={40} r={1.1} />
+        <circle cx={70} cy={58} r={1} />
+        <circle cx={34} cy={66} r={1} />
+      </g>
+      <path d="M50 23 C49 14 56 8 66 9 C65 17 59 23 50 23 Z" fill={LEAF} />
+
+      <circle cx={42} cy={48} r={2.4} fill={FACE} />
+      <circle cx={58} cy={48} r={2.4} fill={FACE} />
+      {mood === "smile" && <path d="M44 56 Q50 61.5 56 56" fill="none" stroke={FACE} strokeWidth={2} strokeLinecap="round" />}
+      {mood === "plain" && <path d="M47.5 57.5 H52.5" stroke={FACE} strokeWidth={2} strokeLinecap="round" />}
+      {mood === "curious" && <ellipse cx={50} cy={57.5} rx={1.9} ry={2.3} fill={FACE} />}
+
+      {glasses && (
+        <g fill="none" {...stroke(1.6)}>
+          <circle cx={42} cy={48} r={5.5} />
+          <circle cx={58} cy={48} r={5.5} />
+          <path d="M47.5 48 H52.5 M36.5 47 L24 46 M63.5 47 L76 46" />
+        </g>
       )}
-      {mood === "curious" && <ellipse cx={cx} cy={mouthY} rx={eye * 0.7} ry={eye * 0.9} />}
     </g>
   );
 }
 
-/** 말풍선. 질문 그 자체. face=false면 얼굴 대신 물음표를 넣는다 */
-export function QuestionBubble({
-  className,
-  mood = "plain",
-  face = true,
-}: ArtProps & { mood?: Mood; face?: boolean }) {
+/** 생각구름. dots면 '…', question이면 '?'. tail은 꼬리 방울이 이어지는 쪽(귤이 있는 쪽) */
+function ThoughtCloud({ content = "dots", tail = "right" }: { content?: "dots" | "question"; tail?: "left" | "right" }) {
   return (
-    <svg viewBox="0 0 120 108" className={className} aria-hidden>
+    <g>
       <path
-        d="M36 8 H84 A26 26 0 0 1 110 34 V56 A26 26 0 0 1 84 82 H52 L28 102 L36 82 A28 28 0 0 1 10 56 V34 A26 26 0 0 1 36 8 Z"
-        fill={FILL}
-        stroke={LINE}
-        strokeWidth={4.5}
-        strokeLinejoin="round"
+        d="M12 28 C4 28 3 18 10 16 C9 8 20 5 25 10 C28 3 41 3 43 10 C51 8 58 15 53 21 C58 27 50 32 44 29 C40 33 30 33 27 29 C22 33 13 33 12 28 Z"
+        fill={PAPER}
+        {...stroke(1.6)}
       />
-      {face ? (
-        <>
-          <circle cx={60} cy={24} r={6} fill={DOT} />
-          <Face cx={60} cy={45} gap={26} eye={4} mood={mood} />
-        </>
+      {content === "dots" ? (
+        <g fill={FACE}>
+          <circle cx={22} cy={19} r={1.9} />
+          <circle cx={30} cy={19} r={1.9} />
+          <circle cx={38} cy={19} r={1.9} />
+        </g>
       ) : (
-        <text
-          x={60}
-          y={60}
-          textAnchor="middle"
-          fontSize={44}
-          fontWeight={500}
-          fill={FACE}
-          fontFamily="Pretendard Variable, Pretendard, sans-serif"
-        >
+        <text x={30} y={25.5} textAnchor="middle" fontSize={17} fontWeight={700} fill={FACE} fontFamily={HAND_FONT}>
           ?
         </text>
       )}
+      <circle cx={tail === "right" ? 45 : 15} cy={38} r={2.6} fill={PAPER} {...stroke(1.4)} />
+      <circle cx={tail === "right" ? 50 : 10} cy={45} r={1.7} fill={PAPER} {...stroke(1.3)} />
+    </g>
+  );
+}
+
+/** 0~44 × 0~24 좌표계의 펼친 책 */
+function BookShape({ lines = false }: { lines?: boolean }) {
+  return (
+    <g>
+      <path d="M2 5 Q12 1 22 4 L22 21 Q12 18 2 22 Z" fill={PAPER} {...stroke(1.6)} />
+      <path d="M22 4 Q32 1 42 5 L42 22 Q32 18 22 21 Z" fill={PAPER} {...stroke(1.6)} />
+      {lines && (
+        <g fill="none" {...stroke(1.2)}>
+          <path d="M7 9 L17 8 M7 13 L17 12" />
+          <path d="M27 8 L37 9 M27 12 L37 13" />
+        </g>
+      )}
+    </g>
+  );
+}
+
+// ── 내보내는 그림 ─────────────────────────────────────────
+
+/** 귤 한 알 */
+export function Tangerine({ className, ...figure }: ArtProps & FigureProps) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden>
+      <Figure {...figure} />
     </svg>
   );
 }
 
-/** 편지봉투. 빌더가 보내는 사용 제안 */
-export function Letter({ className }: ArtProps) {
+/** 작은 귤(로고·버튼·카운터). ripe가 아니면 덜 익은 초록 귤 */
+export function MiniTangerine({ className, ripe = true }: ArtProps & { ripe?: boolean }) {
   return (
-    <svg viewBox="0 0 140 92" className={className} aria-hidden>
-      <rect x={5} y={5} width={130} height={82} fill={FILL} stroke={LINE} strokeWidth={5} />
-      <g stroke={LINE} strokeWidth={4}>
-        <line x1={8} y1={8} x2={61} y2={48} />
-        <line x1={132} y1={8} x2={79} y2={48} />
-        <line x1={9} y1={84} x2={50} y2={47} />
-        <line x1={131} y1={84} x2={90} y2={47} />
-      </g>
-      <circle cx={70} cy={53} r={11} fill={DOT} />
-      <circle cx={66} cy={52.5} r={1.8} fill={FACE} />
-      <circle cx={74} cy={52.5} r={1.8} fill={FACE} />
-    </svg>
-  );
-}
-
-/** 종이와 연필. 답변, 질문 쓰기 */
-export function Note({ className, mood = "plain" }: ArtProps & { mood?: Mood }) {
-  return (
-    <svg viewBox="0 0 130 132" className={className} aria-hidden>
-      <path d="M8 8 H72 L96 32 V122 H8 Z" fill={FILL} stroke={LINE} strokeWidth={4.5} />
-      <path d="M72 8 V32 H96" fill={FILL} stroke={LINE} strokeWidth={4.5} />
-      <g stroke={DOT} strokeWidth={4}>
-        <line x1={24} y1={48} x2={80} y2={48} />
-        <line x1={24} y1={62} x2={74} y2={62} />
-        <line x1={24} y1={76} x2={64} y2={76} />
-      </g>
-      <Face cx={52} cy={98} gap={22} eye={3.4} mood={mood} />
-      <g transform="rotate(24 104 82)" stroke={LINE} strokeWidth={3.5} strokeLinejoin="round">
-        <rect x={98} y={44} width={12} height={46} fill={PENCIL} />
-        <path d="M98 90 L110 90 L104 106 Z" fill={PENCIL} />
-      </g>
-    </svg>
-  );
-}
-
-/** 우체통. 비어 있음, 보낸 제안 */
-export function Mailbox({ className, flag = true }: ArtProps & { flag?: boolean }) {
-  return (
-    <svg viewBox="0 0 172 142" className={className} aria-hidden>
-      <rect x={74} y={112} width={10} height={28} fill={LINE} />
-      <path
-        d="M10 110 V52 A38 38 0 0 1 48 14 H110 A38 38 0 0 1 148 52 V110 Z"
-        fill={FILL}
-        stroke={LINE}
-        strokeWidth={4.5}
-      />
-      <path d="M48 14 A38 38 0 0 1 86 52 V110" fill="none" stroke={LINE} strokeWidth={4.5} />
-      <rect x={24} y={48} width={44} height={6} fill={LINE} />
-      <Face cx={117} cy={64} gap={22} eye={3.2} />
-      {flag && (
-        <>
-          <line x1={140} y1={8} x2={140} y2={58} stroke={LINE} strokeWidth={4} />
-          <rect x={140} y={6} width={26} height={20} fill={PEACH} stroke={LINE} strokeWidth={4} />
-        </>
+    <svg viewBox="0 0 40 40" className={className} aria-hidden>
+      <circle cx={20} cy={22.5} r={15} fill={ripe ? ORANGE : UNRIPE} />
+      <ellipse cx={14.5} cy={16.5} rx={5} ry={3} transform="rotate(-30 14.5 16.5)" fill={ripe ? ORANGE_HI : UNRIPE_HI} opacity={0.75} />
+      <path d="M20 8.5 C19.5 3.5 23.5 0.5 29.5 1.2 C29 5.8 25.5 8.5 20 8.5 Z" fill={LEAF} />
+      <circle cx={15.2} cy={21.5} r={1.8} fill={FACE} />
+      <circle cx={24.8} cy={21.5} r={1.8} fill={FACE} />
+      {ripe ? (
+        <path d="M16.5 26 Q20 29.3 23.5 26" fill="none" stroke={FACE} strokeWidth={1.6} strokeLinecap="round" />
+      ) : (
+        <path d="M18.2 27 H21.8" stroke={FACE} strokeWidth={1.6} strokeLinecap="round" />
       )}
     </svg>
   );
 }
 
-/** 전구. 빌더, 아이디어 */
-export function Bulb({ className }: ArtProps) {
+/** 생각하는 귤. 질문하는 사람 */
+export function ThinkingTangerine({
+  className,
+  content = "dots",
+  mood = "smile",
+}: ArtProps & { content?: "dots" | "question"; mood?: Mood }) {
   return (
-    <svg viewBox="-12 -14 134 160" className={className} aria-hidden>
-      <g stroke={DOT} strokeWidth={4} strokeLinecap="round">
-        <line x1={55} y1={-9} x2={55} y2={1} />
-        <line x1={9} y1={8} x2={16} y2={15} />
-        <line x1={101} y1={8} x2={94} y2={15} />
-        <line x1={-6} y1={50} x2={4} y2={50} />
-        <line x1={116} y1={50} x2={106} y2={50} />
+    <svg viewBox="0 0 126 112" className={className} aria-hidden>
+      <g transform="translate(2 2)">
+        <ThoughtCloud content={content} />
       </g>
-      <path
-        d="M36 90 C21 80 15 68 15 52 A40 40 0 0 1 95 52 C95 68 89 80 74 90 V102 H36 Z"
-        fill={FILL}
-        stroke={LINE}
-        strokeWidth={4.5}
-        strokeLinejoin="round"
-      />
-      <rect x={38} y={102} width={34} height={10} fill={DOT} stroke={LINE} strokeWidth={4} />
-      <rect x={43} y={112} width={24} height={10} fill={DOT} stroke={LINE} strokeWidth={4} />
-      <Face cx={55} cy={52} gap={22} eye={3.6} mood="smile" />
+      <g transform="translate(30 20) scale(0.9)">
+        <Figure mood={mood} arms="wave" />
+      </g>
     </svg>
   );
 }
 
-/** 새싹. 장식 */
-export function Sprout({ className }: ArtProps) {
+/** 안경 쓰고 책 든 귤. 아는 걸 답하는 사람 */
+export function ReadingTangerine({ className }: ArtProps) {
   return (
-    <svg viewBox="0 0 64 72" className={className} aria-hidden>
-      <line x1={30} y1={70} x2={30} y2={18} stroke={LEAF_LINE} strokeWidth={3.5} />
-      <path
-        d="M30 38 C15 37 5 30 7 13 C22 11 30 21 30 38 Z"
-        fill={LEAF}
-        stroke={LEAF_LINE}
-        strokeWidth={3.5}
-      />
-      <path
-        d="M30 50 C40 35 52 31 59 37 C57 51 45 53 30 50 Z"
-        fill={LEAF}
-        stroke={LEAF_LINE}
-        strokeWidth={3.5}
-      />
+    <svg viewBox="0 0 120 100" className={className} aria-hidden>
+      <Figure arms="hold" glasses />
+      <g transform="translate(64 58) scale(1.15)">
+        <BookShape />
+      </g>
     </svg>
   );
 }
 
+/** 연필로 글 쓰는 귤. 질문으로 무언가 만드는 사람 */
+export function WritingTangerine({ className }: ArtProps) {
+  return (
+    <svg viewBox="0 0 150 100" className={className} aria-hidden>
+      <path d="M6 64 L58 52 L70 82 L18 94 Z" fill={PAPER} {...stroke(1.6)} />
+      <g fill="none" {...stroke(1.3)}>
+        <path d="M20 68 Q30 63 46 62" />
+        <path d="M23 76 Q34 71 50 70" />
+        <path d="M26 84 Q34 81 42 80" />
+      </g>
+      <path d="M58.6 66.5 L53.4 63.5 L75.4 24.5 L80.6 27.5 Z" fill={PAPER} {...stroke(1.6)} />
+      <path d="M53.4 63.5 L58.6 66.5 L52 73 Z" fill={PAPER} {...stroke(1.6)} />
+      <path d="M73.6 27.8 L78.8 30.8" fill="none" {...stroke(1.4)} />
+      <path d="M82 51 L74 44" fill="none" {...stroke(2)} />
+      <g transform="translate(62 8) scale(0.86)">
+        <Figure arms="none" />
+      </g>
+      <path d="M131 52 L139 58" fill="none" {...stroke(2)} />
+    </svg>
+  );
+}
+
+/** TV에 나온 귤과 신문. 질문이 콘텐츠가 되는 곳 */
+export function TvTangerine({ className }: ArtProps) {
+  return (
+    <svg viewBox="0 0 156 106" className={className} aria-hidden>
+      <g fill="none" {...stroke(1.8)}>
+        <path d="M44 22 L35 8 M66 22 L75 8" />
+        <path d="M26 88 L20 99 M86 88 L92 99" />
+      </g>
+      <circle cx={35} cy={8} r={2.4} fill={LINE} />
+      <circle cx={75} cy={8} r={2.4} fill={LINE} />
+      <rect x={10} y={22} width={92} height={66} rx={13} fill={PAPER} {...stroke(1.8)} />
+      <rect x={18} y={30} width={76} height={50} rx={9} fill={WINDOW} {...stroke(1.6)} />
+      <g transform="translate(28.5 31) scale(0.55)">
+        <Figure arms="wave" legs={false} />
+      </g>
+      <path d="M104 98 L112 52 L142 58 L136 102 Z" fill={PAPER} {...stroke(1.6)} />
+      <path d="M142 58 L148 100" fill="none" {...stroke(1.6)} />
+      <rect x={114} y={60} width={10} height={8} fill={WINDOW} {...stroke(1.2)} transform="rotate(8 119 64)" />
+      <g fill="none" {...stroke(1.3)}>
+        <path d="M127 64 L137 66 M126 72 L136 74 M114 80 L133 84 M113 88 L130 92" />
+      </g>
+    </svg>
+  );
+}
+
+/** 질문상점 건물과 귤. question이면 귤 위에 물음표 생각구름 */
+export function ShopScene({ className, question = false }: ArtProps & { question?: boolean }) {
+  return (
+    <svg viewBox="0 0 250 140" className={className} aria-hidden>
+      <rect x={30} y={58} width={140} height={70} fill={PAPER} {...stroke(1.8)} />
+      <path d="M16 59 L100 14 L184 59 Z" fill={ROOF} {...stroke(1.8)} />
+      <rect x={70} y={65} width={60} height={17} rx={3} fill={PAPER} {...stroke(1.5)} />
+      <text x={100} y={78.5} textAnchor="middle" fontSize={13} fontWeight={700} fill={FACE} fontFamily={HAND_FONT}>
+        질문상점
+      </text>
+      <rect x={42} y={88} width={26} height={22} rx={3} fill={WINDOW} {...stroke(1.6)} />
+      <rect x={132} y={88} width={26} height={22} rx={3} fill={WINDOW} {...stroke(1.6)} />
+      <rect x={86} y={89} width={28} height={39} rx={3} fill={DOOR} {...stroke(1.6)} />
+      <circle cx={108} cy={110} r={1.8} fill={LINE} />
+      <g transform="translate(144 112) scale(0.7)">
+        <BookShape />
+      </g>
+      <g transform="translate(168 68) scale(0.68)">
+        <Figure arms="side" />
+      </g>
+      {question && (
+        <g transform="translate(200 30) scale(0.8)">
+          <ThoughtCloud content="question" tail="left" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** 편지봉투. 빌더가 보내는 사용 제안. 봉인은 작은 귤 */
+export function Envelope({ className }: ArtProps) {
+  return (
+    <svg viewBox="0 0 80 58" className={className} aria-hidden>
+      <rect x={3} y={5} width={74} height={50} rx={3} fill={PAPER} {...stroke(1.8)} />
+      <g fill="none" {...stroke(1.6)}>
+        <path d="M5 8 L40 34 L75 8" />
+        <path d="M5 52 L30 30 M75 52 L50 30" />
+      </g>
+      <circle cx={40} cy={34} r={6} fill={ORANGE} />
+      <path d="M40 28.5 C40 25.5 42.5 24 45.5 24.5 C45 27.5 43 28.5 40 28.5 Z" fill={LEAF} />
+    </svg>
+  );
+}
+
+/** 펼친 책 */
+export function OpenBook({ className }: ArtProps) {
+  return (
+    <svg viewBox="0 0 44 24" className={className} aria-hidden>
+      <BookShape lines />
+    </svg>
+  );
+}
 
 /** 복사 아이콘 (버튼용, currentColor) */
 export function CopyIcon({ className }: ArtProps) {
@@ -239,155 +320,16 @@ export function ShareIcon({ className }: ArtProps) {
   );
 }
 
-// ── 귤: 질문상점의 메인 캐릭터 ─────────────────────────────
-
-interface TangerineShapeProps {
-  mood?: Mood;
-  /** false면 덜 익은 연한 귤 */
-  ripe?: boolean;
-  /** 아주 작게 쓸 때: 선과 눈을 키우고 껍질 무늬는 뺀다 */
-  mini?: boolean;
-}
-
-/** 0~100 좌표계의 귤. 다른 그림 안에 transform으로 넣을 수 있게 <g>로 만든다 */
-function TangerineShape({ mood = "smile", ripe = true, mini = false }: TangerineShapeProps) {
-  const body = ripe ? ORANGE : UNRIPE;
-  const line = mini ? 8 : 4.5;
-
+/** 손으로 그은 물결 구분선 */
+export function Squiggle({ className }: ArtProps) {
   return (
-    <g>
-      <ellipse cx={50} cy={58} rx={mini ? 38 : 40} ry={mini ? 35 : 37} fill={body} stroke={LINE} strokeWidth={line} />
-      {!mini && (
-        <>
-          <path
-            d="M23 50 Q25 36 38 29"
-            fill="none"
-            stroke={ripe ? ORANGE_LIGHT : UNRIPE_LIGHT}
-            strokeWidth={5}
-            strokeLinecap="round"
-          />
-          <g fill={ripe ? ORANGE_DOT : UNRIPE_DOT}>
-            <circle cx={72} cy={40} r={1.7} />
-            <circle cx={78} cy={52} r={1.5} />
-            <circle cx={30} cy={74} r={1.5} />
-            <circle cx={68} cy={84} r={1.7} />
-          </g>
-        </>
-      )}
-      <circle cx={50} cy={mini ? 24 : 22.5} r={mini ? 5 : 3.8} fill={STEM} />
+    <svg viewBox="0 0 120 10" className={className} preserveAspectRatio="none" aria-hidden>
       <path
-        d={mini ? "M52 22 C55 6 70 0 84 6 C79 19 66 25 52 22 Z" : "M52 21 C56 9 67 4 78 8 C74 18 64 23 52 21 Z"}
-        fill={LEAF}
-        stroke={LEAF_LINE}
-        strokeWidth={mini ? 6 : 3.5}
-        strokeLinejoin="round"
+        d="M2 5 Q8 1 14 5 T26 5 T38 5 T50 5 T62 5 T74 5 T86 5 T98 5 T110 5 T118 5"
+        fill="none"
+        {...stroke(1.4)}
+        opacity={0.55}
       />
-      <Face cx={50} cy={mini ? 56 : 57} gap={mini ? 30 : 22} eye={mini ? 6 : 3.6} mood={mood} />
-    </g>
-  );
-}
-
-/** 귤. 질문상점의 얼굴 */
-export function Tangerine({ className, mood = "smile", ripe = true }: ArtProps & { mood?: Mood; ripe?: boolean }) {
-  return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden>
-      <TangerineShape mood={mood} ripe={ripe} />
-    </svg>
-  );
-}
-
-/** 버튼·카운터용 작은 귤. ripe면 익은 귤이 웃는다 */
-export function MiniTangerine({ className, ripe = false }: ArtProps & { ripe?: boolean }) {
-  return (
-    <svg viewBox="-6 -4 112 106" className={className} aria-hidden>
-      <TangerineShape mini ripe={ripe} mood={ripe ? "smile" : "plain"} />
-    </svg>
-  );
-}
-
-/** 0~120 좌표계의 물음표 말풍선 */
-function QuestionMarkBubble() {
-  return (
-    <g>
-      <path
-        d="M36 8 H84 A26 26 0 0 1 110 34 V56 A26 26 0 0 1 84 82 H52 L28 102 L36 82 A28 28 0 0 1 10 56 V34 A26 26 0 0 1 36 8 Z"
-        fill={FILL}
-        stroke={LINE}
-        strokeWidth={6}
-        strokeLinejoin="round"
-      />
-      <text
-        x={60}
-        y={61}
-        textAnchor="middle"
-        fontSize={46}
-        fontWeight={500}
-        fill={FACE}
-        fontFamily="Pretendard Variable, Pretendard, sans-serif"
-      >
-        ?
-      </text>
-    </g>
-  );
-}
-
-/**
- * 질문상점 건물. 간판이 달린 작은 집 옆에 귤이 서 있다.
- * visitors: 집 왼쪽에 놀러 온 작은 귤 수(0~2), bubble: 귤 위 물음표 말풍선
- */
-export function Shop({
-  className,
-  mood = "smile",
-  visitors = 0,
-  bubble = false,
-}: ArtProps & { mood?: Mood; visitors?: 0 | 1 | 2; bubble?: boolean }) {
-  return (
-    <svg viewBox="0 0 300 200" className={className} aria-hidden>
-      <rect x={64} y={88} width={180} height={102} fill={FILL} stroke={LINE} strokeWidth={4.5} />
-      <path
-        d="M42 90 L154 26 L266 90 Z"
-        fill={ROOF}
-        stroke={LINE}
-        strokeWidth={4.5}
-        strokeLinejoin="round"
-      />
-      <rect x={114} y={99} width={80} height={25} rx={3} fill={SIGN} stroke={LINE} strokeWidth={3} />
-      <text
-        x={154}
-        y={116.5}
-        textAnchor="middle"
-        fontSize={13.5}
-        fontWeight={500}
-        letterSpacing={1}
-        fill={FACE}
-        fontFamily="Pretendard Variable, Pretendard, sans-serif"
-      >
-        질문상점
-      </text>
-      <rect x={80} y={112} width={38} height={30} fill={WINDOW} stroke={LINE} strokeWidth={3.5} />
-      <rect x={190} y={112} width={38} height={30} fill={WINDOW} stroke={LINE} strokeWidth={3.5} />
-      <rect x={137} y={132} width={34} height={58} fill={DOOR} stroke={LINE} strokeWidth={3.5} />
-      <circle cx={163} cy={163} r={2.6} fill={FACE} />
-
-      {visitors >= 1 && (
-        <g transform="translate(14 152) scale(0.36)">
-          <TangerineShape mood="curious" ripe={false} />
-        </g>
-      )}
-      {visitors >= 2 && (
-        <g transform="translate(44 164) scale(0.25)">
-          <TangerineShape mood="plain" />
-        </g>
-      )}
-
-      <g transform="translate(212 136) scale(0.56)">
-        <TangerineShape mood={mood} />
-      </g>
-      {bubble && (
-        <g transform="translate(250 84) scale(0.4)">
-          <QuestionMarkBubble />
-        </g>
-      )}
     </svg>
   );
 }

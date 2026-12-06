@@ -1,6 +1,6 @@
 export type CategoryId = "life" | "work" | "money" | "tech" | "culture" | "society";
 
-/** 레퍼런스의 세 가지 배경색 */
+/** 카테고리 색 (귤색 · 잎색 · 하늘색) */
 export type Tone = "cream" | "sage" | "sky";
 
 export interface Category {

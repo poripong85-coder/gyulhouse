@@ -66,7 +66,7 @@ export function ShareActions({ url, message, shareTitle, copyLabel, layout = "bl
       <button
         type="button"
         onClick={canShare ? handleShare : handleCopy}
-        className={`${secondaryButtonClass} inline-flex items-center gap-2 py-2.5`}
+        className={`${secondaryButtonClass} inline-flex items-center gap-2 py-1.5 text-xl`}
       >
         {canShare ? <ShareIcon className="w-[18px]" /> : <CopyIcon className="w-[18px]" />}
         <span aria-live="polite">{buttonLabel}</span>

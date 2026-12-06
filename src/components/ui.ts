@@ -1,23 +1,26 @@
-/** 폼·버튼 공통 스타일 */
+/** 폼·버튼·카드 공통 스타일 (손그림 톤) */
 export const inputClass =
-  "w-full rounded-xl border-[1.5px] border-paper-line bg-paper-card px-4 py-3 text-[15px] font-normal text-ink outline-none transition placeholder:text-ink-faint focus:border-taupe";
+  "w-full rounded-sketch-sm border-[1.5px] border-line/35 bg-paper-card px-4 py-3 font-sans text-base font-normal text-ink outline-none transition placeholder:text-ink-faint focus:border-line";
 
-export const labelClass = "flex flex-col gap-2 text-sm font-medium text-ink";
+export const labelClass = "flex flex-col gap-2 font-hand text-lg font-bold text-ink";
 
 export const primaryButtonClass =
-  "rounded-full bg-face px-5 py-3 text-sm font-medium text-paper-card transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-full bg-line px-5 py-2 font-hand text-lg font-bold text-paper-card transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50";
 
 export const secondaryButtonClass =
-  "rounded-full border-[1.5px] border-taupe bg-paper-card px-5 py-3 text-sm font-medium text-ink transition hover:bg-pastel-cream";
+  "rounded-full border-[1.5px] border-line bg-paper-card px-5 py-2 font-hand text-lg font-bold text-ink transition hover:bg-tangerine-soft";
 
-export const alertClass = "rounded-xl bg-peach-soft px-4 py-3 text-sm text-face";
+export const alertClass = "rounded-sketch-sm bg-tangerine-soft px-4 py-3 text-[15px] text-ink";
+
+/** 손으로 그린 테두리의 카드 */
+export const cardClass = "rounded-sketch border-[1.5px] border-line/45 bg-paper-card";
 
 /** 선택형 칩 (카테고리, 제안 종류) */
 export function chipClass(active: boolean) {
-  return `inline-flex items-center gap-2 rounded-full border-[1.5px] px-3.5 py-1.5 text-sm transition ${
+  return `inline-flex items-center gap-2 rounded-full border-[1.5px] px-3.5 py-0.5 font-hand text-[17px] font-bold transition ${
     active
-      ? "border-face bg-face text-paper-card"
-      : "border-paper-line bg-paper-card text-ink-soft hover:border-taupe hover:text-ink"
+      ? "border-line bg-line text-paper-card"
+      : "border-line/30 bg-paper-card text-ink-soft hover:border-line hover:text-ink"
   }`;
 }
 

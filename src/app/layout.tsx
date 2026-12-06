@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Sprout, Tangerine } from "@/components/characters";
+import { MiniTangerine } from "@/components/characters";
 import { claimReferral } from "@/lib/visitor";
-import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import "@fontsource/gaegu/400.css";
+import "@fontsource/gaegu/700.css";
+import "@fontsource/gowun-dodum/400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,35 +19,32 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="ko">
       <body className="min-h-screen font-sans">
-        <header className="bg-paper">
+        <header>
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-5">
-            <Link href="/" className="flex items-center gap-2 text-lg font-medium tracking-tight">
-              <Tangerine className="w-8" />
+            <Link href="/" className="flex items-center gap-2 font-hand text-[26px] font-bold tracking-tight">
+              <MiniTangerine className="w-8" />
               질문상점
             </Link>
-            <nav className="flex items-center gap-1 text-sm text-ink-soft sm:gap-2">
-              <Link href="/" className="hidden rounded-full px-3 py-1.5 hover:bg-pastel-cream hover:text-ink sm:block">
+            <nav className="flex items-center gap-1 font-hand text-lg font-bold text-ink-soft sm:gap-2">
+              <Link href="/" className="hidden rounded-full px-3 py-1 hover:text-ink sm:block">
                 둘러보기
               </Link>
-              <Link href="/insights" className="rounded-full px-3 py-1.5 hover:bg-pastel-cream hover:text-ink">
+              <Link href="/insights" className="rounded-full px-3 py-1 hover:text-ink">
                 빌더 인사이트
               </Link>
-              <Link
-                href="/ask"
-                className="rounded-full bg-face px-4 py-2 font-medium text-paper-card hover:bg-ink"
-              >
+              <Link href="/ask" className="rounded-full bg-line px-4 py-1.5 text-paper-card hover:bg-ink">
                 질문하기
               </Link>
             </nav>
           </div>
         </header>
 
-        <main className="mx-auto max-w-5xl px-4 pb-10 pt-4 sm:px-5">{children}</main>
+        <main className="mx-auto max-w-5xl px-4 pb-10 sm:px-5">{children}</main>
 
-        <footer className="mt-20">
-          <div className="mx-auto flex max-w-5xl items-end gap-3 px-4 pb-10 text-sm text-ink-faint sm:px-5">
-            <Sprout className="w-7" />
-            <p className="pb-1">질문상점 · MVP 단계라 결제 없이 제안만 기록됩니다.</p>
+        <footer className="mt-16">
+          <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 pb-10 font-hand text-lg text-ink-faint sm:px-5">
+            <MiniTangerine className="w-6" />
+            질문상점 · 아직은 결제 없이 제안만 기록해요.
           </div>
         </footer>
       </body>

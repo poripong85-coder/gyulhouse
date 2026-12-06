@@ -1,7 +1,7 @@
 import type { Config } from "tailwindcss";
 
 /**
- * 팔레트: 파스텔 배경 + 오프화이트 면 + 토프 외곽선 + 진갈색 얼굴.
+ * 손그림 톤 팔레트: 따뜻한 종이색 바탕, 갈색 잉크와 가는 갈색 선, 귤색·잎색 포인트.
  * 일러스트(src/components/characters.tsx)도 같은 값을 쓴다.
  */
 const config: Config = {
@@ -10,47 +10,39 @@ const config: Config = {
     extend: {
       colors: {
         ink: {
-          DEFAULT: "#2A2620",
-          soft: "#6B5F51",
-          faint: "#8C7E6C",
+          DEFAULT: "#5E4533",
+          soft: "#7A604D",
+          faint: "#937D69",
         },
-        face: "#3F362D",
+        line: "#7A5A43",
         paper: {
-          DEFAULT: "#FBF7F0",
-          card: "#FFFCF5",
-          line: "#E9DFD0",
-        },
-        taupe: {
-          DEFAULT: "#9E8A70",
-          light: "#C8B8A5",
-          dark: "#7E6B54",
-        },
-        pastel: {
-          cream: "#F7EBDB",
-          sage: "#E1EBD4",
-          sky: "#DCEAF3",
+          DEFAULT: "#FCF5EE",
+          card: "#FFFCF8",
+          line: "#E9DACA",
+          deep: "#F6EBDF",
         },
         tangerine: {
-          DEFAULT: "#EDA35C",
-          soft: "#FCEBD7",
+          DEFAULT: "#EBA25A",
+          soft: "#FBE8D3",
+          deep: "#B4632B",
         },
-        peach: {
-          DEFAULT: "#E4B89E",
-          soft: "#F6E4D8",
-          deep: "#A2654A",
+        leaf: {
+          DEFAULT: "#9DB38A",
+          soft: "#E7EEDD",
+        },
+        sky: {
+          DEFAULT: "#CFE1EE",
+          soft: "#E9F1F7",
         },
       },
       fontFamily: {
-        sans: [
-          "Pretendard Variable",
-          "Pretendard",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          "system-ui",
-          "Apple SD Gothic Neo",
-          "Malgun Gothic",
-          "sans-serif",
-        ],
+        sans: ["Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", "system-ui", "sans-serif"],
+        hand: ["Gaegu", "Gowun Dodum", "Apple SD Gothic Neo", "sans-serif"],
+      },
+      borderRadius: {
+        // 손으로 그린 듯 살짝 일그러진 모서리
+        sketch: "22px 18px 24px 16px / 16px 24px 18px 22px",
+        "sketch-sm": "14px 11px 15px 10px / 10px 15px 11px 14px",
       },
     },
   },

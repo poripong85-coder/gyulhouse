@@ -30,11 +30,11 @@ export function BrowseControls({ activeCategory, query, sort }: Props) {
           name="q"
           defaultValue={query ?? ""}
           placeholder="어떤 질문을 찾고 있나요?"
-          className="w-full rounded-full border-[1.5px] border-paper-line bg-paper-card px-5 py-3 text-[15px] outline-none transition placeholder:text-ink-faint focus:border-taupe"
+          className="w-full rounded-full border-[1.5px] border-line/35 bg-paper-card px-5 py-2.5 text-base outline-none transition placeholder:text-ink-faint focus:border-line"
         />
         <button
           type="submit"
-          className="shrink-0 rounded-full bg-face px-5 py-3 text-sm font-medium text-paper-card hover:bg-ink"
+          className="shrink-0 rounded-full bg-line px-5 py-2 font-hand text-lg font-bold text-paper-card hover:bg-ink"
         >
           찾기
         </button>
@@ -56,16 +56,16 @@ export function BrowseControls({ activeCategory, query, sort }: Props) {
         ))}
       </div>
 
-      <div className="flex gap-5 border-b-[1.5px] border-paper-line text-[15px]">
+      <div className="flex gap-5 font-hand text-xl">
         {SORTS.map((option) => (
           <Link
             key={option.id}
             href={href({ category: activeCategory, q: query, sort: option.id })}
-            className={`-mb-[1.5px] border-b-[2.5px] pb-2.5 ${
+            className={
               sort === option.id
-                ? "border-face font-medium text-ink"
-                : "border-transparent text-ink-soft hover:text-ink"
-            }`}
+                ? "font-bold text-ink underline decoration-tangerine decoration-[3px] underline-offset-[6px]"
+                : "text-ink-faint hover:text-ink"
+            }
           >
             {option.label}
           </Link>
