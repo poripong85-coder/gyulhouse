@@ -39,8 +39,8 @@ export function getSort(id: string | undefined): SortId {
 }
 
 export const PROPOSAL_KINDS: { id: ProposalKind; label: string }[] = [
-  { id: "content", label: "콘텐츠" },
-  { id: "startup", label: "창업·제품" },
+  { id: "content", label: "글·영상" },
+  { id: "startup", label: "서비스·사업" },
   { id: "research", label: "리서치" },
   { id: "other", label: "기타" },
 ];

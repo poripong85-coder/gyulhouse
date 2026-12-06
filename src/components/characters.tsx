@@ -213,31 +213,6 @@ export function WritingTangerine({ className }: ArtProps) {
   );
 }
 
-/** TV에 나온 귤과 신문. 질문이 콘텐츠가 되는 곳 */
-export function TvTangerine({ className }: ArtProps) {
-  return (
-    <svg viewBox="0 0 156 106" className={className} aria-hidden>
-      <g fill="none" {...stroke(1.8)}>
-        <path d="M44 22 L35 8 M66 22 L75 8" />
-        <path d="M26 88 L20 99 M86 88 L92 99" />
-      </g>
-      <circle cx={35} cy={8} r={2.4} fill={LINE} />
-      <circle cx={75} cy={8} r={2.4} fill={LINE} />
-      <rect x={10} y={22} width={92} height={66} rx={13} fill={PAPER} {...stroke(1.8)} />
-      <rect x={18} y={30} width={76} height={50} rx={9} fill={WINDOW} {...stroke(1.6)} />
-      <g transform="translate(28.5 31) scale(0.55)">
-        <Figure arms="wave" legs={false} />
-      </g>
-      <path d="M104 98 L112 52 L142 58 L136 102 Z" fill={PAPER} {...stroke(1.6)} />
-      <path d="M142 58 L148 100" fill="none" {...stroke(1.6)} />
-      <rect x={114} y={60} width={10} height={8} fill={WINDOW} {...stroke(1.2)} transform="rotate(8 119 64)" />
-      <g fill="none" {...stroke(1.3)}>
-        <path d="M127 64 L137 66 M126 72 L136 74 M114 80 L133 84 M113 88 L130 92" />
-      </g>
-    </svg>
-  );
-}
-
 /** 질문상점 건물과 귤. question이면 귤 위에 물음표 생각구름 */
 export function ShopScene({ className, question = false }: ArtProps & { question?: boolean }) {
   return (
@@ -267,7 +242,7 @@ export function ShopScene({ className, question = false }: ArtProps & { question
   );
 }
 
-/** 편지봉투. 빌더가 보내는 사용 제안. 봉인은 작은 귤 */
+/** 편지봉투. 질문으로 만들고 싶은 사람이 보내는 제안. 봉인은 작은 귤 */
 export function Envelope({ className }: ArtProps) {
   return (
     <svg viewBox="0 0 80 58" className={className} aria-hidden>

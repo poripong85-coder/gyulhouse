@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ThinkingTangerine, TvTangerine } from "@/components/characters";
+import { ThinkingTangerine } from "@/components/characters";
 import { Divider, Poster } from "@/components/Poster";
 import { ToneDot } from "@/components/ToneDot";
 import { cardClass } from "@/components/ui";
@@ -8,7 +8,7 @@ import { getInsights } from "@/lib/store";
 import type { QuestionView } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "빌더 인사이트 · 질문상점" };
+export const metadata = { title: "아이디어 찾기 · 질문상점" };
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
@@ -50,12 +50,12 @@ export default function InsightsPage() {
 
   return (
     <div className="flex flex-col gap-10">
-      <Poster art={<TvTangerine className="w-56 sm:w-64" />}>
-        <h1 className="hand-title text-[38px] leading-snug sm:text-[46px]">질문이 새로운 일로 이어지기도 해요.</h1>
+      <Poster art={<ThinkingTangerine className="w-40 sm:w-44" />}>
+        <h1 className="hand-title text-[38px] leading-snug sm:text-[46px]">많은 사람이 궁금해하는 것들</h1>
         <p className="font-hand text-[21px] leading-relaxed text-ink-soft sm:text-[22px]">
-          콘텐츠를 만들거나 창업 아이템을 찾는 사람을 위한 곳이에요.
+          글, 영상, 서비스로 만들 거리를 찾고 있다면 여기서 시작해 보세요.
           <br className="hidden sm:inline" />{" "}
-          &lsquo;나도 궁금해요&rsquo; 수는 같은 걸 궁금해하는 사람의 수, 곧 수요예요.
+          &lsquo;나도 궁금해요&rsquo;가 많을수록 원하는 사람이 많다는 뜻이에요.
         </p>
       </Poster>
 
@@ -63,7 +63,7 @@ export default function InsightsPage() {
         <Stat label="질문" value={insights.totals.questions} />
         <Stat label="나도 궁금해요" value={insights.totals.likes} />
         <Stat label="답변" value={insights.totals.answers} />
-        <Stat label="사용 제안" value={insights.totals.proposals} />
+        <Stat label="제안" value={insights.totals.proposals} />
       </section>
 
       <Divider />
@@ -71,8 +71,8 @@ export default function InsightsPage() {
       <div className="grid gap-10 lg:grid-cols-2">
         <section className="flex flex-col gap-3">
           <div>
-            <h2 className="hand-title text-[28px]">아직 아무도 가져가지 않은 질문</h2>
-            <p className="font-hand text-lg text-ink-faint">궁금한 사람은 많은데 사용 제안이 0건이에요.</p>
+            <h2 className="hand-title text-[28px]">아직 제안이 없는 질문</h2>
+            <p className="font-hand text-lg text-ink-faint">궁금한 사람은 많은데 아직 아무도 만들겠다고 하지 않았어요.</p>
           </div>
           <RankList items={insights.untapped} empty="모든 질문에 제안이 들어와 있어요." />
         </section>
@@ -80,7 +80,7 @@ export default function InsightsPage() {
         <section className="flex flex-col gap-3">
           <div>
             <h2 className="hand-title text-[28px]">답이 없는 질문</h2>
-            <p className="font-hand text-lg text-ink-faint">기존 해법이 없다는 신호일 수 있어요.</p>
+            <p className="font-hand text-lg text-ink-faint">아직 아무도 답하지 못한 질문이에요.</p>
           </div>
           <RankList items={insights.unanswered} empty="모든 질문에 답이 달려 있어요." />
         </section>

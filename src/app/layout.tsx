@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 둘러보기
               </Link>
               <Link href="/insights" className="rounded-full px-3 py-1 hover:text-ink">
-                빌더 인사이트
+                아이디어 찾기
               </Link>
               <Link href="/ask" className="rounded-full bg-line px-4 py-1.5 text-paper-card hover:bg-ink">
                 질문하기
@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <footer className="mt-16">
           <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 pb-10 font-hand text-lg text-ink-faint sm:px-5">
             <MiniTangerine className="w-6" />
-            질문상점 · 아직은 결제 없이 제안만 기록해요.
+            질문상점 · 아직은 결제 없이 제안만 주고받아요.
           </div>
         </footer>
       </body>

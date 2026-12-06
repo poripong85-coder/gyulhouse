@@ -1,7 +1,7 @@
 const priceFormatter = new Intl.NumberFormat("ko-KR");
 
 export function formatPrice(won: number): string {
-  return won === 0 ? "무상 (출처 표기)" : `${priceFormatter.format(won)}원`;
+  return won === 0 ? "사례비 없이 출처 표기" : `${priceFormatter.format(won)}원`;
 }
 
 export function formatRelative(iso: string, now: Date = new Date()): string {

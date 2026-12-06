@@ -7,9 +7,9 @@ import type { CategoryId } from "@/lib/types";
 import { ToneDot } from "./ToneDot";
 import { alertClass, cardClass, chipClass, inputClass, labelClass, postJson, primaryButtonClass } from "./ui";
 
-export function AskForm() {
+export function AskForm({ initialTitle = "" }: { initialTitle?: string }) {
   const router = useRouter();
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState("");
   const [category, setCategory] = useState<CategoryId | "">("");
   const [authorName, setAuthorName] = useState("");

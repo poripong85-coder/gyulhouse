@@ -56,15 +56,15 @@ export function ProposalForm({ questionId }: { questionId: string }) {
       <div className={`flex flex-col items-center gap-3 px-6 py-8 text-center ${cardClass}`}>
         {sent ? <Tangerine className="w-24" arms="wave" /> : <Envelope className="w-24" />}
         <p className="font-hand text-2xl font-bold">
-          {sent ? "제안을 보냈어요." : "이 질문으로 뭔가 만들고 싶다면."}
+          {sent ? "제안을 보냈어요." : "이 질문으로 만들고 싶은 게 있나요?"}
         </p>
         <p className="text-[15px] leading-relaxed text-ink-soft">
           {sent
             ? "질문 작성자가 확인하면 남겨 주신 이메일로 연락이 갈 거예요."
-            : "콘텐츠, 제품, 리서치의 출발점으로 쓰고 싶다고 작성자에게 제안하세요. 금액을 걸 수도, 출처 표기만 약속할 수도 있어요."}
+            : "글, 영상, 서비스로 만들고 싶다면 질문한 사람에게 먼저 알려 주세요. 사례비를 제안할 수도 있어요."}
         </p>
         <button type="button" onClick={() => setOpen(true)} className={`${primaryButtonClass} mt-2 w-full`}>
-          {sent ? "제안 하나 더 보내기" : "사용 제안 보내기"}
+          {sent ? "한 번 더 제안하기" : "제안하기"}
         </button>
       </div>
     );
@@ -77,7 +77,7 @@ export function ProposalForm({ questionId }: { questionId: string }) {
     >
       <div className="flex items-center gap-3">
         <Envelope className="w-12" />
-        <p className="font-hand text-2xl font-bold">사용 제안</p>
+        <p className="font-hand text-2xl font-bold">제안하기</p>
       </div>
 
       <label className={labelClass}>
@@ -86,7 +86,7 @@ export function ProposalForm({ questionId }: { questionId: string }) {
       </label>
 
       <fieldset>
-        <legend className="mb-2 font-hand text-lg font-bold">무엇을 만들 건가요</legend>
+        <legend className="mb-2 font-hand text-lg font-bold">무엇으로 만들 건가요</legend>
         <div className="flex flex-wrap gap-2">
           {PROPOSAL_KINDS.map((option) => (
             <button
@@ -103,18 +103,18 @@ export function ProposalForm({ questionId }: { questionId: string }) {
       </fieldset>
 
       <label className={labelClass}>
-        계획
+        어떻게 쓰고 싶은지
         <textarea
           value={plan}
           onChange={(e) => setPlan(e.target.value)}
           rows={3}
-          placeholder="이 질문을 어떻게 쓰려는지 짧게 적어 주세요."
+          placeholder="예) 이 질문을 주제로 영상을 만들고 싶어요."
           className={inputClass}
         />
       </label>
 
       <label className={labelClass}>
-        제안 금액 (원)
+        사례비 (원)
         <input
           value={offer}
           onChange={(e) => setOffer(e.target.value.replace(/[^0-9]/g, ""))}
@@ -122,7 +122,7 @@ export function ProposalForm({ questionId }: { questionId: string }) {
           className={inputClass}
         />
         <span className="font-sans text-xs font-normal text-ink-faint">
-          0원이면 출처 표기 조건의 무상 사용 요청이에요.
+          없으면 0원으로 두세요. 그럴 땐 출처를 밝히고 쓰겠다는 뜻이에요.
         </span>
       </label>
 
@@ -151,7 +151,7 @@ export function ProposalForm({ questionId }: { questionId: string }) {
           취소
         </button>
       </div>
-      <p className="text-xs text-ink-faint">MVP 단계라 결제는 연결되어 있지 않아요. 제안만 기록됩니다.</p>
+      <p className="text-xs text-ink-faint">아직 결제는 없어요. 제안만 전달돼요.</p>
     </form>
   );
 }

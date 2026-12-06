@@ -114,10 +114,10 @@ export default async function QuestionPage({ params }: Props) {
 
           <section className="flex flex-col gap-3">
             <h2 className="font-hand text-xl font-bold">
-              이 질문을 가져가려는 사람들 <span className="text-ink-faint">{question.proposalCount}</span>
+              이 질문으로 만들고 싶은 사람 <span className="text-ink-faint">{question.proposalCount}</span>
             </h2>
             {question.proposals.length === 0 ? (
-              <p className="font-hand text-lg text-ink-faint">아직 없어요. 먼저 제안해 보세요.</p>
+              <p className="font-hand text-lg text-ink-faint">아직 없어요.</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {question.proposals.map((proposal) => (

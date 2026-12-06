@@ -118,7 +118,7 @@ export function getQuestion(id: string, visitorId?: string): QuestionDetail | un
   };
 }
 
-/** 빌더용: 수요 신호 요약 */
+/** 아이디어 찾기 화면용: 많이 궁금해하는 질문 요약 */
 export function getInsights() {
   const views = questions.map((question) => toView(question));
   const byLikes = [...views].sort((a, b) => b.likeCount - a.likeCount);
@@ -138,7 +138,7 @@ export function getInsights() {
       answers: views.reduce((sum, view) => sum + view.answerCount, 0),
       proposals: views.reduce((sum, view) => sum + view.proposalCount, 0),
     },
-    /** 궁금한 사람은 많은데 아직 아무도 가져가지 않은 질문 */
+    /** 궁금한 사람은 많은데 아직 제안이 없는 질문 */
     untapped: byLikes.filter((view) => view.proposalCount === 0).slice(0, 5),
     /** 답이 없는데 궁금한 사람이 많은 질문 */
     unanswered: byLikes.filter((view) => view.answerCount === 0).slice(0, 5),
@@ -246,15 +246,15 @@ export function addProposal(
   if (!builderName) throw new ValidationError("이름이나 팀 이름을 적어 주세요.");
   cleanName(builderName, "");
   if (!KINDS.includes(input.kind as ProposalKind)) {
-    throw new ValidationError("무엇을 만들지 골라 주세요.");
+    throw new ValidationError("무엇으로 만들지 골라 주세요.");
   }
   if (plan.length < LIMITS.plan.min || plan.length > LIMITS.plan.max) {
     throw new ValidationError(
-      `계획은 ${LIMITS.plan.min}자 이상 ${LIMITS.plan.max}자 이하로 적어 주세요.`,
+      `어떻게 쓰고 싶은지 ${LIMITS.plan.min}자 이상 ${LIMITS.plan.max}자 이하로 적어 주세요.`,
     );
   }
   if (!Number.isInteger(offer) || offer < 0 || offer > LIMITS.offerMax) {
-    throw new ValidationError("제안 금액은 0원 이상의 정수로 적어 주세요.");
+    throw new ValidationError("사례비는 0원 이상의 숫자로 적어 주세요.");
   }
   if (!/^\S+@\S+\.\S+$/.test(contact)) {
     throw new ValidationError("질문 작성자가 연락할 이메일을 적어 주세요.");
