@@ -1,11 +1,31 @@
-import type { Question } from "./types";
+import type { CategoryId, ProposalKind } from "@/lib/types";
+import type { Db } from ".";
+import { answers, proposals, questions, users } from "./schema";
 
 /** 서버가 뜬 시점 기준으로 n시간 전 */
-function hoursAgo(hours: number): string {
-  return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+function hoursAgo(hours: number): Date {
+  return new Date(Date.now() - hours * 60 * 60 * 1000);
 }
 
-type SeedQuestion = Omit<Question, "likedBy">;
+interface SeedQuestion {
+  id: string;
+  title: string;
+  body: string;
+  category: CategoryId;
+  authorName: string;
+  createdAt: Date;
+  baseLikes: number;
+  answers: { id: string; authorName: string; body: string; createdAt: Date }[];
+  proposals: {
+    id: string;
+    builderName: string;
+    kind: ProposalKind;
+    plan: string;
+    offer: number;
+    contact: string;
+    createdAt: Date;
+  }[];
+}
 
 const SEED: SeedQuestion[] = [
   {
@@ -152,6 +172,35 @@ const SEED: SeedQuestion[] = [
   },
 ];
 
-export function buildSeed(): Question[] {
-  return SEED.map((question) => ({ ...question, likedBy: new Set<string>() }));
+/** 예시 질문의 주인. 개발용 로그인에 '예시'라고 적으면 이 사람이 되어 받은 제안을 볼 수 있다. */
+const OWNER = { id: "u_example", provider: "dev", providerId: "예시" } as const;
+const BUILDER = { id: "u_example-builder", provider: "dev", providerId: "예시 제안자" } as const;
+
+/** 개발용 예시 데이터. 질문이 하나라도 있으면 아무것도 하지 않는다. */
+export async function seedExamples(db: Db): Promise<void> {
+  if ((await db.select({ id: questions.id }).from(questions).limit(1)).length > 0) return;
+
+  await db.transaction(async (tx) => {
+    await tx.insert(users).values([OWNER, BUILDER]).onConflictDoNothing();
+    await tx
+      .insert(questions)
+      .values(
+        SEED.map(({ id, title, body, category, authorName, createdAt, baseLikes }) => ({
+          id,
+          userId: OWNER.id,
+          title,
+          body,
+          category,
+          authorName,
+          createdAt,
+          baseLikes,
+        })),
+      );
+    await tx
+      .insert(answers)
+      .values(SEED.flatMap((q) => q.answers.map((answer) => ({ ...answer, questionId: q.id, visitorId: "example" }))));
+    await tx
+      .insert(proposals)
+      .values(SEED.flatMap((q) => q.proposals.map((proposal) => ({ ...proposal, questionId: q.id, userId: BUILDER.id }))));
+  });
 }

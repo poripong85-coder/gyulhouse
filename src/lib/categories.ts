@@ -1,4 +1,4 @@
-import type { Category, CategoryId, ProposalKind, SortId, Tone } from "./types";
+import type { Category, CategoryId, ProposalKind, ReportReason, SortId, Tone } from "./types";
 
 export const CATEGORIES: Category[] = [
   { id: "life", label: "일상", tone: "sage" },
@@ -47,4 +47,15 @@ export const PROPOSAL_KINDS: { id: ProposalKind; label: string }[] = [
 
 export function proposalKindLabel(kind: ProposalKind): string {
   return PROPOSAL_KINDS.find((candidate) => candidate.id === kind)?.label ?? kind;
+}
+
+export const REPORT_REASONS: { id: ReportReason; label: string }[] = [
+  { id: "spam", label: "광고·도배" },
+  { id: "abuse", label: "욕설·비방" },
+  { id: "privacy", label: "개인정보" },
+  { id: "other", label: "기타" },
+];
+
+export function reportReasonLabel(reason: ReportReason): string {
+  return REPORT_REASONS.find((candidate) => candidate.id === reason)?.label ?? reason;
 }

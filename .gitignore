@@ -31,3 +31,6 @@ yarn-error.log*
 # editor
 .vscode/
 .idea/
+
+# 개발용 내장 DB
+/.data/

@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PROPOSAL_KINDS } from "@/lib/categories";
+import { loginPath } from "@/lib/next-path";
 import type { ProposalKind } from "@/lib/types";
 import { Envelope, Tangerine } from "./characters";
 import {
@@ -16,7 +18,7 @@ import {
   secondaryButtonClass,
 } from "./ui";
 
-export function ProposalForm({ questionId }: { questionId: string }) {
+export function ProposalForm({ questionId, loggedIn }: { questionId: string; loggedIn: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [builderName, setBuilderName] = useState("");
@@ -60,12 +62,22 @@ export function ProposalForm({ questionId }: { questionId: string }) {
         </p>
         <p className="text-[15px] leading-relaxed text-ink-soft">
           {sent
-            ? "질문 작성자가 확인하면 남겨 주신 이메일로 연락이 갈 거예요."
+            ? "질문한 사람이 수락하면 남겨 주신 이메일로 연락이 갈 거예요. 답은 내 페이지에서 볼 수 있어요."
             : "글, 영상, 서비스로 만들고 싶다면 질문한 사람에게 먼저 알려 주세요. 사례비를 제안할 수도 있어요."}
         </p>
-        <button type="button" onClick={() => setOpen(true)} className={`${primaryButtonClass} mt-2 w-full`}>
-          {sent ? "한 번 더 제안하기" : "제안하기"}
-        </button>
+        {!loggedIn ? (
+          <Link href={loginPath(`/questions/${questionId}`)} className={`${primaryButtonClass} mt-2 w-full`}>
+            로그인하고 제안하기
+          </Link>
+        ) : sent ? (
+          <Link href="/me" className={`${primaryButtonClass} mt-2 w-full`}>
+            보낸 제안 보기
+          </Link>
+        ) : (
+          <button type="button" onClick={() => setOpen(true)} className={`${primaryButtonClass} mt-2 w-full`}>
+            제안하기
+          </button>
+        )}
       </div>
     );
   }
@@ -132,9 +144,12 @@ export function ProposalForm({ questionId }: { questionId: string }) {
           value={contact}
           onChange={(e) => setContact(e.target.value)}
           type="email"
-          placeholder="질문 작성자에게만 보여요"
+          placeholder="name@example.com"
           className={inputClass}
         />
+        <span className="font-sans text-xs font-normal text-ink-faint">
+          질문한 사람이 수락했을 때만 그 사람에게 보여요.
+        </span>
       </label>
 
       {error && (

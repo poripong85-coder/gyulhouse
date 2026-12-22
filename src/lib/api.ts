@@ -1,28 +1,23 @@
 import { NextResponse } from "next/server";
-import { ValidationError } from "./store";
+import { AppError, ValidationError } from "./errors";
 
-/** JSON 본문을 읽고, 검증 오류는 400으로 돌려준다. */
-export async function handleJson<T>(
-  request: Request,
-  run: (body: Record<string, unknown>) => T | Promise<T>,
-  status = 201,
-) {
-  let body: unknown;
+/** 결과를 JSON으로 돌려준다. 사용자에게 보여줄 오류는 메시지와 함께, 나머지는 그대로 던진다. */
+export async function handle<T>(run: () => Promise<T>, status = 200) {
   try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "잘못된 요청 형식입니다." }, { status: 400 });
-  }
-  if (typeof body !== "object" || body === null) {
-    return NextResponse.json({ error: "잘못된 요청 형식입니다." }, { status: 400 });
-  }
-
-  try {
-    return NextResponse.json(await run(body as Record<string, unknown>), { status });
+    return NextResponse.json((await run()) ?? { ok: true }, { status });
   } catch (error) {
-    if (error instanceof ValidationError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error instanceof AppError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
     }
     throw error;
   }
+}
+
+/** JSON 본문을 읽어서 처리한다 */
+export function handleJson<T>(request: Request, run: (body: Record<string, unknown>) => Promise<T>, status = 201) {
+  return handle(async () => {
+    const body: unknown = await request.json().catch(() => undefined);
+    if (typeof body !== "object" || body === null) throw new ValidationError("잘못된 요청 형식입니다.");
+    return run(body as Record<string, unknown>);
+  }, status);
 }

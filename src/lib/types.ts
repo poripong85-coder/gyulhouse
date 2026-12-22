@@ -14,46 +14,23 @@ export type SortId = "hot" | "new" | "open";
 /** 질문으로 무엇을 만들려는지 */
 export type ProposalKind = "content" | "startup" | "research" | "other";
 
-export interface Answer {
-  id: string;
-  authorName: string;
-  body: string;
-  createdAt: string;
+/** 제안에 대한 질문 작성자의 답 */
+export type ProposalStatus = "pending" | "accepted" | "declined";
+
+export type ReportTarget = "question" | "answer" | "proposal";
+export type ReportReason = "spam" | "abuse" | "privacy" | "other";
+
+/** 지금 보고 있는 사람. 로그인하지 않았으면 visitorId만 있다. */
+export interface Viewer {
+  visitorId?: string;
+  userId?: string;
 }
 
-/**
- * 질문으로 글·영상·서비스 등을 만들고 싶은 사람이 질문 작성자에게 보내는 제안.
- * contact는 질문 작성자에게만 보여야 하는 값이라 공개 뷰에는 싣지 않는다.
+/*
+ * 아래는 화면/API로 내보내는 형태다.
+ * 방문자 id, 회원 id, 제안자 이메일은 여기 싣지 않는다. 내 글인지는 mine으로만 알린다.
  */
-export interface Proposal {
-  id: string;
-  builderName: string;
-  kind: ProposalKind;
-  plan: string;
-  /** 사례비 (원). 0이면 사례비 없이 출처를 밝히고 쓰겠다는 뜻 */
-  offer: number;
-  contact: string;
-  createdAt: string;
-}
 
-export interface Question {
-  id: string;
-  title: string;
-  body: string;
-  category: CategoryId;
-  authorName: string;
-  createdAt: string;
-  /** 시드 데이터용 기본 궁금해요 수 */
-  baseLikes: number;
-  /** 궁금해요를 누른 방문자 id */
-  likedBy: Set<string>;
-  answers: Answer[];
-  proposals: Proposal[];
-}
-
-export type PublicProposal = Omit<Proposal, "contact">;
-
-/** 화면/API로 내보내는 질문 형태 */
 export interface QuestionView {
   id: string;
   title: string;
@@ -67,7 +44,42 @@ export interface QuestionView {
   proposalCount: number;
 }
 
+export interface AnswerView {
+  id: string;
+  authorName: string;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+}
+
+export interface ProposalView {
+  id: string;
+  builderName: string;
+  kind: ProposalKind;
+  plan: string;
+  offer: number;
+  status: ProposalStatus;
+  createdAt: string;
+  mine: boolean;
+}
+
 export interface QuestionDetail extends QuestionView {
-  answers: Answer[];
-  proposals: PublicProposal[];
+  mine: boolean;
+  answers: AnswerView[];
+  proposals: ProposalView[];
+}
+
+/** 질문 작성자가 보는 받은 제안. 이메일은 수락한 뒤에만 채워진다. */
+export interface ReceivedProposal extends Omit<ProposalView, "mine"> {
+  contact: string | null;
+}
+
+export interface MyQuestion extends QuestionView {
+  hidden: boolean;
+  received: ReceivedProposal[];
+}
+
+/** 내가 보낸 제안 */
+export interface SentProposal extends Omit<ProposalView, "mine"> {
+  question: { id: string; title: string };
 }

@@ -4,27 +4,36 @@ import { ShopScene, ThinkingTangerine } from "@/components/characters";
 import { InviteSection } from "@/components/InviteSection";
 import { Divider, EmptyState, Poster } from "@/components/Poster";
 import { QuestionCard } from "@/components/QuestionCard";
-import { primaryButtonClass } from "@/components/ui";
+import { primaryButtonClass, secondaryButtonClass } from "@/components/ui";
 import { getCategory, getSort } from "@/lib/categories";
-import { listQuestions } from "@/lib/store";
-import { getVisitorId } from "@/lib/visitor";
+import { listQuestions } from "@/lib/questions";
+import { getViewer } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
 
+const PAGE_SIZE = 20;
+
 interface Props {
-  searchParams: Promise<{ category?: string; q?: string; sort?: string }>;
+  searchParams: Promise<{ category?: string; q?: string; sort?: string; page?: string }>;
 }
 
 export default async function HomePage({ searchParams }: Props) {
-  const { category, q, sort: rawSort } = await searchParams;
+  const { category, q, sort: rawSort, page: rawPage } = await searchParams;
   const activeCategory = getCategory(category)?.id;
   const sort = getSort(rawSort);
-  const results = listQuestions({
+  const page = Math.min(50, Math.max(1, Math.trunc(Number(rawPage)) || 1));
+  const { questions, total } = await listQuestions({
     category: activeCategory,
     query: q,
     sort,
-    visitorId: await getVisitorId(),
+    limit: page * PAGE_SIZE,
+    viewer: await getViewer(),
   });
+
+  const more = new URLSearchParams({ page: String(page + 1) });
+  if (activeCategory) more.set("category", activeCategory);
+  if (q) more.set("q", q);
+  if (sort !== "hot") more.set("sort", sort);
 
   return (
     <div className="flex flex-col gap-8">
@@ -57,10 +66,10 @@ export default async function HomePage({ searchParams }: Props) {
         <BrowseControls activeCategory={activeCategory} query={q} sort={sort} />
 
         <div>
-          <p className="mb-4 font-hand text-lg text-ink-faint">{results.length}개의 질문</p>
+          <p className="mb-4 font-hand text-lg text-ink-faint">{total.toLocaleString("ko-KR")}개의 질문</p>
 
-          {results.length === 0 ? (
-            <EmptyState art={<ThinkingTangerine className="w-32" />} title="아직 이런 질문은 없어요.">
+          {questions.length === 0 ? (
+            <EmptyState art={<ThinkingTangerine className="w-32" />} title={q || activeCategory || sort !== "hot" ? "아직 이런 질문은 없어요." : "아직 질문이 없어요."}>
               처음 묻는 사람이 되어 보세요.{" "}
               <Link href="/ask" className="font-hand text-lg font-bold text-tangerine-deep hover:underline">
                 질문하기
@@ -68,9 +77,17 @@ export default async function HomePage({ searchParams }: Props) {
             </EmptyState>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2">
-              {results.map((question) => (
+              {questions.map((question) => (
                 <QuestionCard key={question.id} question={question} />
               ))}
+            </div>
+          )}
+
+          {total > questions.length && (
+            <div className="mt-6 text-center">
+              <Link href={`/?${more}`} scroll={false} className={`${secondaryButtonClass} inline-block`}>
+                더 보기
+              </Link>
             </div>
           )}
         </div>

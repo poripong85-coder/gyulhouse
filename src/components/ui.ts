@@ -24,11 +24,18 @@ export function chipClass(active: boolean) {
   }`;
 }
 
-/** API에 JSON으로 POST하고 오류 메시지를 꺼내준다 */
-export async function postJson<T>(url: string, body?: unknown): Promise<{ data?: T; error?: string }> {
+/** 글 아래에 작게 두는 글자 버튼 (신고, 지우기) */
+export const textButtonClass = "font-hand text-[17px] text-ink-faint underline-offset-4 hover:text-ink hover:underline";
+
+/** API에 JSON으로 보내고 오류 메시지를 꺼내준다 */
+export async function postJson<T>(
+  url: string,
+  body?: unknown,
+  method: "POST" | "PATCH" | "DELETE" = "POST",
+): Promise<{ data?: T; error?: string }> {
   try {
     const response = await fetch(url, {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body ?? {}),
     });

@@ -1,5 +1,6 @@
 import { handleJson } from "@/lib/api";
-import { addProposal } from "@/lib/store";
+import { addProposal } from "@/lib/proposals";
+import { getViewer } from "@/lib/visitor";
 
 interface Context {
   params: Promise<{ id: string }>;
@@ -7,5 +8,5 @@ interface Context {
 
 export async function POST(request: Request, { params }: Context) {
   const { id } = await params;
-  return handleJson(request, (body) => ({ proposal: addProposal(id, body) }));
+  return handleJson(request, async (body) => ({ proposal: await addProposal(await getViewer(), id, body) }));
 }

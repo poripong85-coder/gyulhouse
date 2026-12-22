@@ -1,18 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnswerForm } from "@/components/AnswerForm";
-import { OpenBook, ReadingTangerine, ThinkingTangerine } from "@/components/characters";
+import { DeleteButton } from "@/components/DeleteButton";
+import { Envelope, OpenBook, ReadingTangerine, ThinkingTangerine } from "@/components/characters";
 import { LikeButton } from "@/components/LikeButton";
 import { Divider, EmptyState, Poster } from "@/components/Poster";
 import { ProposalForm } from "@/components/ProposalForm";
+import { ReportButton } from "@/components/ReportButton";
 import { ShareActions } from "@/components/ShareActions";
 import { ToneDot } from "@/components/ToneDot";
-import { cardClass } from "@/components/ui";
+import { cardClass, primaryButtonClass } from "@/components/ui";
 import { getCategory, proposalKindLabel } from "@/lib/categories";
 import { formatPrice, formatRelative } from "@/lib/format";
 import { getSiteUrl, withRef } from "@/lib/site";
-import { getQuestion } from "@/lib/store";
-import { getMyInvite, getVisitorId } from "@/lib/visitor";
+import { getQuestion, getQuestionTitle } from "@/lib/questions";
+import { getMyInvite, getViewer } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
 
@@ -22,13 +24,14 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
-  const question = getQuestion(id);
-  return { title: question ? `${question.title} · 질문상점` : "질문상점" };
+  const title = await getQuestionTitle(id);
+  return { title: title ? `${title} · 질문상점` : "질문상점" };
 }
 
 export default async function QuestionPage({ params }: Props) {
   const { id } = await params;
-  const question = getQuestion(id, await getVisitorId());
+  const viewer = await getViewer();
+  const question = await getQuestion(id, viewer);
   if (!question) notFound();
 
   const category = getCategory(question.category);
@@ -75,9 +78,20 @@ export default async function QuestionPage({ params }: Props) {
             copyLabel="친구에게 물어보기"
           />
         </div>
-        <p className="font-hand text-lg text-ink-faint">
-          {question.authorName} · {formatRelative(question.createdAt)}
-        </p>
+        <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-2">
+          <p className="font-hand text-lg text-ink-faint">
+            {question.authorName} · {formatRelative(question.createdAt)}
+          </p>
+          {question.mine ? (
+            <DeleteButton
+              url={`/api/questions/${question.id}`}
+              ask="정말 지울까요? 달린 답변과 제안도 함께 지워져요."
+              redirectTo="/me"
+            />
+          ) : (
+            <ReportButton targetType="question" targetId={question.id} />
+          )}
+        </div>
       </Poster>
 
       <Divider />
@@ -98,9 +112,16 @@ export default async function QuestionPage({ params }: Props) {
               {question.answers.map((answer) => (
                 <li key={answer.id} className={`p-5 ${cardClass}`}>
                   <p className="whitespace-pre-line text-base leading-relaxed">{answer.body}</p>
-                  <p className="mt-3 font-hand text-[17px] text-ink-faint">
-                    {answer.authorName} · {formatRelative(answer.createdAt)}
-                  </p>
+                  <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
+                    <p className="font-hand text-[17px] text-ink-faint">
+                      {answer.authorName} · {formatRelative(answer.createdAt)}
+                    </p>
+                    {answer.mine ? (
+                      <DeleteButton url={`/api/answers/${answer.id}`} />
+                    ) : (
+                      <ReportButton targetType="answer" targetId={answer.id} />
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -110,7 +131,24 @@ export default async function QuestionPage({ params }: Props) {
         </section>
 
         <aside className="flex flex-col gap-6 lg:sticky lg:top-6 lg:self-start">
-          <ProposalForm questionId={question.id} />
+          {question.mine ? (
+            <div className={`flex flex-col items-center gap-3 px-6 py-8 text-center ${cardClass}`}>
+              <Envelope className="w-24" />
+              <p className="font-hand text-2xl font-bold">
+                {question.proposalCount > 0 ? "제안이 왔어요." : "지금은 제안이 없어요."}
+              </p>
+              <p className="text-[15px] leading-relaxed text-ink-soft">
+                {question.proposalCount > 0
+                  ? "내 페이지에서 볼 수 있어요."
+                  : "제안이 오면 내 페이지에서 볼 수 있어요."}
+              </p>
+              <Link href="/me" className={`${primaryButtonClass} mt-2 w-full`}>
+                내 페이지로 가기
+              </Link>
+            </div>
+          ) : (
+            <ProposalForm questionId={question.id} loggedIn={Boolean(viewer.userId)} />
+          )}
 
           <section className="flex flex-col gap-3">
             <h2 className="font-hand text-xl font-bold">
@@ -129,7 +167,10 @@ export default async function QuestionPage({ params }: Props) {
                       </span>
                     </div>
                     <p className="mt-1 leading-relaxed text-ink-soft">{proposal.plan}</p>
-                    <p className="mt-2 font-hand text-lg font-bold text-tangerine-deep">{formatPrice(proposal.offer)}</p>
+                    <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
+                      <p className="font-hand text-lg font-bold text-tangerine-deep">{formatPrice(proposal.offer)}</p>
+                      {!proposal.mine && <ReportButton targetType="proposal" targetId={proposal.id} />}
+                    </div>
                   </li>
                 ))}
               </ul>

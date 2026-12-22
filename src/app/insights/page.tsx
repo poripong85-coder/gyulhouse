@@ -4,7 +4,7 @@ import { Divider, Poster } from "@/components/Poster";
 import { ToneDot } from "@/components/ToneDot";
 import { cardClass } from "@/components/ui";
 import { getCategory } from "@/lib/categories";
-import { getInsights } from "@/lib/store";
+import { getInsights } from "@/lib/questions";
 import type { QuestionView } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -44,8 +44,8 @@ function RankList({ items, empty }: { items: QuestionView[]; empty: string }) {
   );
 }
 
-export default function InsightsPage() {
-  const insights = getInsights();
+export default async function InsightsPage() {
+  const insights = await getInsights();
   const maxLikes = Math.max(1, ...insights.categories.map((entry) => entry.likes));
 
   return (
