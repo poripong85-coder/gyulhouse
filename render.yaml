@@ -1,4 +1,5 @@
 # 온라인 집들이(jipdeuri 폴더)를 Render에 올리는 설정. 비밀 값은 여기 적지 않고 Render 화면에서 채워요.
+# 지금은 이용권으로만 팔아요. 카드 결제를 붙일 때 Render의 Environment에 TOSS_CLIENT_KEY, TOSS_SECRET_KEY를 더해요.
 services:
   - type: web
     name: jipdeuri
@@ -18,12 +19,6 @@ services:
         value: /data
       - key: ADMIN_PASSWORD
         generateValue: true
-      - key: SHOP_URL
-        sync: false
-      - key: TOSS_CLIENT_KEY
-        sync: false
-      - key: TOSS_SECRET_KEY
-        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: CONTACT_EMAIL
