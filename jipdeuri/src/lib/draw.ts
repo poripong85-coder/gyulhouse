@@ -62,7 +62,7 @@ ${LIVING_DRAW}`;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, Math.round(n)));
 
 async function byAI(r: RoomRow, photo: Buffer): Promise<RoomArt> {
-  const client = new Anthropic({ timeout: 10 * 60e3, maxRetries: 2 });
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, authToken: null, timeout: 10 * 60e3, maxRetries: 2 });
   const stream = client.beta.messages.stream({
     model: 'claude-opus-5-6', max_tokens: 40000,
     betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
