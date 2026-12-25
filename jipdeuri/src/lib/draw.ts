@@ -119,6 +119,8 @@ export async function drawRoom(roomId: string, mode: 'ai' | 'pixel') {
     if (mode === 'ai' && /^방 \d$/.test(r.name) && art.where.trim()) run('UPDATE rooms SET name=? WHERE id=?', art.where.trim().slice(0, 12), roomId);
   } catch (e) {
     console.error('draw failed', roomId, e);
+    /* 키가 틀렸거나 잔액이 없거나 붐벼서 AI가 요청을 받지 않았다면 비용이 없으니 시도 횟수를 돌려줘요. */
+    if (mode === 'ai' && e instanceof Anthropic.APIError && e.status) run('UPDATE rooms SET attempts=max(0,attempts-1) WHERE id=?', roomId);
     run("UPDATE rooms SET status=CASE WHEN art IS NULL THEN 'failed' ELSE 'done' END, error='그리지 못했어요. 횟수는 줄지 않았으니 다시 눌러 주세요.' WHERE id=?", roomId);
   }
 }
