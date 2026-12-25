@@ -2,10 +2,10 @@ import { all, one, run, tx } from './db';
 import { dropPhoto } from './houses';
 import { newId } from './auth';
 import { Oops } from './http';
-import { PLANS, type PlanId } from './site';
+import { OPEN_DAYS, PLANS, RENEW, type Item, type PlanId } from './site';
 import type { HouseConfig } from './types';
 
-export type Order = { id: string; user_id: string; plan: PlanId; amount: number; status: 'pending' | 'paid' | 'canceling' | 'canceled'; payment_key: string | null; method: string | null; house_id: string | null; created: number; paid_at: number | null };
+export type Order = { id: string; user_id: string; plan: Item; amount: number; status: 'pending' | 'paid' | 'canceling' | 'canceled'; payment_key: string | null; method: string | null; house_id: string | null; created: number; paid_at: number | null };
 type Payment = { paymentKey: string; orderId: string; status: string; totalAmount: number; method?: string };
 
 const BASE = () => process.env.TOSS_API_BASE || 'https://api.tosspayments.com';
@@ -28,7 +28,7 @@ export function build(orderId: string, paymentKey: string, method: string): stri
   const id = newId(), now = Date.now();
   const user = one<{ name: string }>('SELECT name FROM users WHERE id=?', o.user_id)!, owner = user.name.slice(0, 12);
   const config: HouseConfig = { owner, sub: '', door: 'plain', home: 'apt', guide: { kind: 'cat', name: '고양이', color: '#F2A65A' }, ending: '' };
-  run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), PLANS[o.plan].rooms, now, 0);   // expires: 예전 1년 제한 칸. 이제 쓰지 않아요
+  run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), PLANS[o.plan as PlanId].rooms, now, now + OPEN_DAYS * 864e5);
   run("UPDATE orders SET status='paid', payment_key=?, method=?, house_id=?, paid_at=? WHERE id=?", paymentKey, method, id, now, o.id);
   return id;
 }
@@ -52,6 +52,15 @@ export async function cancel(orderId: string, by: { user: string } | { admin: st
   if (o && !admin && o.user_id !== by.user) throw new Oops(404, '주문을 찾지 못했어요.');
   if (!o || !o.house_id) throw new Oops(404, '주문을 찾지 못했어요.');
   if (o.status === 'canceled') return;
+  if (o.plan === 'renew') {
+    /* 연장 환불: 집은 그대로 두고 늘린 기간만 되돌려요. */
+    if (!admin) throw new Oops(409, '연장은 문의해 주시면 취소를 도와드려요.');
+    tx(() => {
+      if (!run("UPDATE orders SET status='canceled', canceled_at=? WHERE id=? AND status='paid'", Date.now(), o.id)) return;
+      run('UPDATE houses SET expires=expires-? WHERE id=?', RENEW.days * 864e5, o.house_id); run('UPDATE codes SET void_at=? WHERE order_id=?', Date.now(), o.id);
+    });
+    return;
+  }
   const n = tx(() => !admin && one('SELECT id FROM rooms WHERE house_id=? AND (attempts>0 OR art IS NOT NULL)', o.house_id) ? -1 : run("UPDATE orders SET status='canceling' WHERE id=? AND status IN ('paid',?)", o.id, admin ? 'canceling' : 'paid'));
   if (n === -1) throw new Oops(409, '방을 그리기 시작한 집은 바로 취소할 수 없어요. 문의해 주시면 살펴볼게요.');
   if (!n) throw new Oops(409, '취소를 처리하고 있어요.');

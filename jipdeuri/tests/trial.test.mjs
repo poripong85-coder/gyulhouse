@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 test('토스 키가 없으면 관리자만 시험으로 짓는다', async () => {
   const B = 'http://localhost:4320', dir = mkdtempSync(path.join(tmpdir(), 'jip-')), env = { ...process.env, NODE_ENV: 'production', DATA_DIR: dir, SITE_URL: B, TOSS_CLIENT_KEY: '', TOSS_SECRET_KEY: '', ALLOW_TEST_PAY: '', ANTHROPIC_API_KEY: '', ADMIN_PASSWORD: 'admin-pass-123' };
@@ -36,6 +37,18 @@ test('토스 키가 없으면 관리자만 시험으로 짓는다', async () => 
     Object.assign(jar, his); assert.ok((await use(c)).j.house, '취소하면 되살아난다'); jar.adm = adm;
     const o2 = /jip_\w+/.exec((await go('/admin?q=b%40example.com')).t)[0]; assert.equal((await go('/api/admin', { do: 'refund', order: o2, reason: 'x' })).s, 200); assert.equal((await use(c)).s, 410, '환불하면 막힌다');
     assert.equal((await go('/api/admin', { do: 'void', code: gift })).s, 200); assert.equal((await use(gift)).s, 410);
+    /* 연장 */
+    delete jar.sid; await go('/api/auth/join', { email: 'c@example.com', name: '세모', password: 'pass-word-1', agree: true });
+    const [n1, r1, r2] = [(await make()).j.codes[0], ...(await make({ plan: 'renew', count: 2, amount: 9900 })).j.codes], h = (await use(n1)).j.house, ext = (code, house = h) => go('/api/codes', { code, house }), Y = 365 * 864e5;
+    const db = new DatabaseSync(path.join(dir, 'jipdeuri.db')), exp = () => db.prepare('SELECT expires FROM houses WHERE id=?').get(h).expires, near = (a, b) => assert.ok(Math.abs(a - b) < 6e4), slug = db.prepare('SELECT slug FROM houses WHERE id=?').get(h).slug;
+    near(exp(), Date.now() + Y); assert.equal((await use(r1)).s, 409, '연장권으로 새 집은 못 짓는다');
+    assert.equal((await ext((await make()).j.codes[0])).s, 409, '새 집 이용권으로 연장은 못 한다');
+    assert.deepEqual((await Promise.all([ext(r1), ext(r1)])).map(x => x.s), [200, 200]); near(exp(), Date.now() + 2 * Y);
+    db.prepare("UPDATE houses SET expires=?, status='open' WHERE id=?").run(Date.now() - 1000, h); const guest = await fetch(B + '/h/' + slug); assert.equal(guest.status, 404, '끝난 집은 손님에게 닫힌다');
+    assert.match((await go('/h/' + slug)).t, /기간이 끝나서/); assert.match((await go('/my')).t, /연장하면 다시 열려요/); assert.match((await go('/admin')).t, /연장을 안내할 집/);
+    assert.equal((await ext(r2)).s, 200); near(exp(), Date.now() + Y); assert.equal((await fetch(B + '/h/' + slug)).status, 200, '연장하면 다시 열린다');
+    const o3 = db.prepare('SELECT order_id o FROM codes WHERE code=?').get(r2).o; assert.equal((await go(`/api/orders/${o3}/cancel`, {})).s, 409); assert.equal((await go('/api/admin', { do: 'refund', order: o3, reason: 'x' })).s, 200); near(exp(), Date.now()); assert.equal((await go('/api/houses/' + h)).s, 200, '연장 환불은 집을 지우지 않는다'); assert.equal((await ext(r2)).s, 410); assert.match((await go('/admin')).t, /1년 연장/);
+    const r3 = (await make({ plan: 'renew' })).j.codes[0]; Object.assign(jar, his); assert.equal((await ext(r3)).s, 404, '남의 집은 연장 못 한다'); db.close();
     for (let i = 0; i < 12; i++) await use('AAAA-AAAA-AAAA'); assert.equal((await use('AAAA-AAAA-AAAA')).s, 429, '찍어 맞추기를 막는다');
   } finally { srv.kill(); rmSync(dir, { recursive: true, force: true }); }
 });

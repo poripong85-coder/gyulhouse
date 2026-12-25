@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { call, say } from './client';
-import { PLANS, won, type PlanId } from '@/lib/site';
+import { PLANS, RENEW, won, type PlanId } from '@/lib/site';
 
 export function Logout() { return <button className="link" onClick={async () => { await call('/api/auth/logout', 'POST').catch(() => {}); location.href = '/'; }}>로그아웃</button>; }
 
@@ -50,7 +50,7 @@ export function BuyForm({ first, test }: { first: PlanId; test: boolean }) {
       {test && <p className="note">지금은 시험 중이에요. 버튼을 눌러도 돈이 나가지 않고 바로 다음 단계로 넘어가요.</p>}
       <fieldset className="f"><legend>집 크기</legend><div className="pick">{(Object.keys(PLANS) as PlanId[]).map(k => <label key={k}><input type="radio" name="plan" checked={plan === k} onChange={() => setPlan(k)} />{PLANS[k].name} · 방 {PLANS[k].rooms}개까지 · {won(PLANS[k].price)}</label>)}</div></fieldset>
       <p className="price">{won(PLANS[plan].price)}</p>
-      <p className="soft">한 번만 내면 돼요. 부가세가 포함된 금액이고, 서비스를 운영하는 동안 계속 집을 열어 둘 수 있어요.</p>
+      <p className="soft">저절로 결제되는 돈은 없어요. 부가세가 포함된 금액이고, 1년 동안 집을 열어 둘 수 있어요. 그 뒤에는 원할 때만 {won(RENEW.price)}에 1년씩 연장해요.</p>
       <p className="note">방을 그리기 전에는 &lsquo;내 집&rsquo;에서 바로 전액 취소할 수 있어요. 첫 방을 그리기 시작하면 맞춤 제작이 시작되어 단순 변심으로는 환불되지 않아요. 결과물이 안내와 다르면 언제든 문의해 주세요.</p>
       <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>주문 내용과 취소, 환불 안내를 확인했어요</span></label>
       {err && <p className="err" role="alert">{err}</p>}
@@ -65,12 +65,22 @@ export function UseCode({ first, shop, contact }: { first: string; shop: string;
   return <form className="card" onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); try { location.href = '/make/' + (await call<{ house: string }>('/api/codes', 'POST', { code, agree })).house; } catch (x) { setErr(say(x)); setBusy(false); } }}>
     <h2>이용권으로 짓기</h2>
     <label className="f">이용권 번호<input value={code} required maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-EFGH-JKMN" onChange={e => setCode(e.target.value)} /></label>
-    <p className="note">서비스를 운영하는 동안 계속 집을 열어 둘 수 있어요. 방을 그리기 전에 취소하면 이용권을 다시 쓸 수 있어요. 첫 방을 그리기 시작하면 맞춤 제작이 시작되어 단순 변심으로는 환불되지 않아요. 결과물이 안내와 다르면 언제든 문의해 주세요.</p>
+    <p className="note">번호를 쓰는 날부터 1년 동안 집을 열어 둘 수 있어요. 그 뒤에는 원할 때만 {won(RENEW.price)}에 1년씩 연장해요. 방을 그리기 전에 취소하면 이용권을 다시 쓸 수 있어요. 첫 방을 그리기 시작하면 맞춤 제작이 시작되어 단순 변심으로는 환불되지 않아요. 결과물이 안내와 다르면 언제든 문의해 주세요.</p>
     <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>취소와 환불 안내를 확인했어요</span></label>
     {err && <p className="err" role="alert">{err}</p>}
     <button className="btn" disabled={busy || !agree || !code.trim()}>{busy ? '집터를 고르는 중' : '집 짓기 시작'}</button>
     <div><p><b>이용권이 없나요?</b></p><p className="soft">{(Object.keys(PLANS) as PlanId[]).map(k => `${PLANS[k].name} ${won(PLANS[k].price)} (방 ${PLANS[k].rooms}개까지)`).join(', ')}</p>{shop ? <a className="btn ghost small" href={shop} target="_blank" rel="noopener noreferrer">이용권 사러 가기</a> : <p className="soft">{contact}로 집 크기를 알려 주시면 사는 방법을 안내해 드려요.</p>}</div>
   </form>;
+}
+
+export function Renew({ house, soon, shop, contact }: { house: string; soon: boolean; shop: string; contact: string }) {
+  const [ask, setAsk] = useState(soon), [code, setCode] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  if (!ask) return <button className="link" onClick={() => setAsk(true)}>기간 연장하기</button>;
+  return <form className="note" onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); try { await call('/api/codes', 'POST', { code, house }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>
+    <p>{won(RENEW.price)}에 1년 더 열어 둘 수 있어요. 남은 기간 뒤에 붙으니 미리 연장해도 손해가 없어요. {shop ? <a href={shop} target="_blank" rel="noopener noreferrer">연장 이용권 사기</a> : `연장 이용권은 ${contact}로 문의해 주세요.`}</p>
+    <label className="f">연장 이용권 번호<input value={code} required maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-EFGH-JKMN" onChange={e => setCode(e.target.value)} /></label>
+    {err && <p className="err" role="alert">{err}</p>}
+    <div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy || !code.trim()}>1년 연장하기</button>{!soon && <button type="button" className="btn ghost small" onClick={() => setAsk(false)}>닫기</button>}</div></form>;
 }
 
 export function CancelOrder({ id, code }: { id: string; code: boolean }) {

@@ -3,7 +3,7 @@ import { AdminLogin, CodeMaker, CodeTools } from '@/components/Admin';
 import { isAdmin } from '@/lib/auth';
 import { listCodes } from '@/lib/codes';
 import { one } from '@/lib/db';
-import { PLANS, siteUrl, won } from '@/lib/site';
+import { itemName, siteUrl, won } from '@/lib/site';
 
 export const metadata: Metadata = { title: '이용권 · 온라인 집들이', robots: { index: false, follow: false } };
 const PER = 50, day = (t: number) => new Date(t).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' });
@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     {rows.length === 0 && <p className="soft">{q ? '찾는 이용권이 없어요.' : '아직 만든 이용권이 없어요.'}</p>}
     {rows.slice(0, PER).map(c => <article className="card" key={c.code}>
       <div className="row between"><h3>{c.code}</h3><span className="badge">{c.void_at ? '막음' : c.order_id ? '썼어요' : '안 썼어요'}</span></div>
-      <p style={{ overflowWrap: 'anywhere' }}>{PLANS[c.plan].name} · {c.amount ? won(c.amount) : '선물'} · {day(c.created)}에 만듦{c.memo && <><br />{c.memo}</>}{c.used_at && <><br />{day(c.used_at)}에 {c.email?.includes('@') ? c.email : '탈퇴한 회원'}</>}</p>
+      <p style={{ overflowWrap: 'anywhere' }}>{itemName(c.plan)} · {c.amount ? won(c.amount) : '선물'} · {day(c.created)}에 만듦{c.memo && <><br />{c.memo}</>}{c.used_at && <><br />{day(c.used_at)}에 {c.email?.includes('@') ? c.email : '탈퇴한 회원'}</>}</p>
       {!c.void_at && !c.order_id && <CodeTools code={c.code} plan={c.plan} base={base} />}</article>)}
     {(page > 0 || rows.length > PER) && <div className="row between">{page > 0 ? <a href={link(page - 1)}>최근 이용권</a> : <span />}{rows.length > PER && <a href={link(page + 1)}>지난 이용권</a>}</div>}
   </main>;

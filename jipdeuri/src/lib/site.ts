@@ -4,6 +4,12 @@ export const PLANS: Record<PlanId, { name: string; price: number; rooms: number;
   small: { name: '작은 집', price: 29000, rooms: 4, note: '원룸, 투룸, 작업실에 딱 맞아요' },
   big: { name: '넓은 집', price: 49000, rooms: 8, note: '귤 하우스만 한 집이에요' }
 };
+/* 처음 산 이용권에 들어 있는 기간과, 그 뒤에 한 번 연장할 때의 값과 기간 */
+export const OPEN_DAYS = 365;
+export const RENEW = { name: '1년 연장', price: 9900, days: 365 };
+export type Item = PlanId | 'renew';
+export const itemName = (k: Item) => (k === 'renew' ? RENEW.name : PLANS[k].name);
+export const dayText = (t: number) => new Date(t).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' });
 export const DRAWS_PER_ROOM = 3;      // 방마다 AI가 그려 주는 횟수
 export const ATTEMPTS_PER_ROOM = 6;   // 실패까지 합친 상한
 export const CONTACT = process.env.CONTACT_EMAIL || '(문의 이메일 준비 중)';

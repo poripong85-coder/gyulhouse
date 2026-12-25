@@ -3,7 +3,7 @@ import { makeCodes, tidy, voidCode } from '@/lib/codes';
 import { one } from '@/lib/db';
 import { api, body, limit, needAdmin, Oops, text } from '@/lib/http';
 import { cancel } from '@/lib/pay';
-import { PLANS, siteUrl, type PlanId } from '@/lib/site';
+import { PLANS, siteUrl, type Item } from '@/lib/site';
 
 export const POST = api(async req => {
   const b = await body(req);
@@ -26,10 +26,10 @@ export const POST = api(async req => {
   }
   if (b.do === 'codes') {
     const n = Number(b.count), won = Number(b.amount);
-    if (!Object.hasOwn(PLANS, String(b.plan))) throw new Oops(400, '집 크기를 골라 주세요.');
+    if (b.plan !== 'renew' && !Object.hasOwn(PLANS, String(b.plan))) throw new Oops(400, '이용권 종류를 골라 주세요.');
     if (!Number.isInteger(n) || n < 1 || n > 50) throw new Oops(400, '한 번에 1장부터 50장까지 만들 수 있어요.');
     if (b.amount === '' || b.amount == null || !Number.isInteger(won) || won < 0 || won > 1e6) throw new Oops(400, '한 장 값을 숫자로 적어 주세요. 선물이면 0이에요.');
-    return { codes: makeCodes(b.plan as PlanId, n, won, text(b.memo, 100)) };
+    return { codes: makeCodes(b.plan as Item, n, won, text(b.memo, 100)) };
   }
   if (b.do === 'void') return voidCode(tidy(b.code));
   throw new Oops(400, '잘못된 요청이에요.');

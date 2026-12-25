@@ -17,6 +17,7 @@ export default async function Page({ params }: P) {
   return (
     <main className="wrap">
       {f.owner && f.house.status !== 'open' && <p className="note">아직 닫힌 집이에요. 나에게만 보여요.</p>}
+      {f.owner && f.house.status === 'open' && f.house.expires < Date.now() && <p className="note">기간이 끝나서 나에게만 보여요. <a href="/my">연장하면</a> 다시 열려요.</p>}
       <header><p className="eyebrow">{house.owner ? `집주인 ${house.owner}` : '온라인 집들이'}</p><h1>{house.name}<span className="dot">.</span></h1>{house.sub && <p className="sub">{house.sub}</p>}</header>
       <HouseStage house={house} storageKey={'jip-found-' + slug} />
       <GuestBook slug={slug} first={notes} owner={f.owner} />

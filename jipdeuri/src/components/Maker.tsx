@@ -5,6 +5,7 @@ import { GUIDES, HOMES, painter, PLAIN_DOOR } from '@/engine/house.js';
 import { FX } from '@/engine/scene.js';
 import type { Fx, House, HouseConfig, HouseView, RoomView, Spot } from '@/lib/types';
 import { doorOf } from '@/lib/door';
+import { dayText } from '@/lib/site';
 import { call, say } from './client';
 import { HouseStage } from './HouseStage';
 
@@ -180,7 +181,7 @@ export function Maker({ first, ai, base, draws }: { first: HouseView; ai: boolea
       {tab === 1 && <Decor h={h} save={save} next={() => setTab(2)} ai={ai} max={draws} reload={reload} fail={setErr} />}
       {tab === 2 && (done === 0 ? <div className="card"><h2>아직 그린 방이 없어요</h2><p>방 사진을 올리고 하나 이상 그리면 집들이를 열 수 있어요.</p><button className="btn" onClick={() => setTab(0)}>방 사진 올리러 가기</button></div> : <>
         <div className="card peel">
-          {h.status === 'open' ? <><h2>집들이가 열렸어요!</h2><p>링크를 아는 사람만 들어올 수 있고, 검색에는 나오지 않아요. 서비스를 운영하는 동안 계속 열려 있어요.</p><input readOnly value={link} aria-label="집 주소" onFocus={e => e.target.select()} />
+          {h.status === 'open' ? <><h2>집들이가 열렸어요!</h2><p>링크를 아는 사람만 들어올 수 있고, 검색에는 나오지 않아요. {h.expires < Date.now() ? '기간이 끝나서 지금은 나만 볼 수 있어요. ‘내 집’에서 연장할 수 있어요.' : `${dayText(h.expires)}까지 열려 있어요.`}</p><input readOnly value={link} aria-label="집 주소" onFocus={e => e.target.select()} />
             <div className="row"><button className="btn small" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { setErr('주소를 길게 눌러 복사해 주세요.'); } }}>{copied ? '복사했어요' : '초대 링크 복사'}</button><a className="btn ghost small" href={'/h/' + h.slug} target="_blank">집 보러 가기</a><button className="link" onClick={() => save({ status: 'draft' })}>문 닫기</button></div></>
             : <><h2>손님 맞을 준비 끝!</h2><p>아래에서 미리 둘러보세요. 집들이를 열면 완성한 방의 원본 사진은 지워요. 말과 물건은 연 뒤에도 고칠 수 있고, 다시 그리려면 사진을 새로 올려야 해요.</p><button className="btn" disabled={drawing} onClick={() => save({ status: 'open' })}>집들이 열기</button></>}
         </div>
