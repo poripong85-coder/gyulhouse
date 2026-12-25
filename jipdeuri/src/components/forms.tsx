@@ -29,7 +29,7 @@ export function AuthForm({ join, next }: { join: boolean; next: string }) {
 }
 
 type Order = { orderId: string; amount: number; orderName: string; customerKey: string; customerEmail: string; customerName: string; clientKey: string | null; base: string };
-export function BuyForm({ first, test, ready }: { first: PlanId; test: boolean; ready: boolean }) {
+export function BuyForm({ first, test }: { first: PlanId; test: boolean }) {
   const [plan, setPlan] = useState<PlanId>(first), [agree, setAgree] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   async function pay() {
     setBusy(true); setErr('');
@@ -54,16 +54,29 @@ export function BuyForm({ first, test, ready }: { first: PlanId; test: boolean; 
       <p className="note">방을 그리기 전에는 &lsquo;내 집&rsquo;에서 바로 전액 취소할 수 있어요. 첫 방을 그리기 시작하면 맞춤 제작이 시작되어 단순 변심으로는 환불되지 않아요. 결과물이 안내와 다르면 언제든 문의해 주세요.</p>
       <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>주문 내용과 취소, 환불 안내를 확인했어요</span></label>
       {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn" disabled={busy || !agree || !ready} onClick={pay}>{!ready ? '결제 준비 중이에요' : busy ? '결제창을 여는 중' : test ? '시험 결제하기' : '결제하기'}</button>
+      <button className="btn" disabled={busy || !agree} onClick={pay}>{busy ? '결제창을 여는 중' : test ? '시험 결제하기' : '결제하기'}</button>
       <p className="soft">신용카드, 체크카드, 카카오페이, 네이버페이, 토스페이 같은 간편결제를 쓸 수 있어요.</p>
     </div>
   );
 }
 
-export function CancelOrder({ id }: { id: string }) {
+export function UseCode({ first, shop, contact }: { first: string; shop: string; contact: string }) {
+  const [code, setCode] = useState(first), [agree, setAgree] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  return <form className="card" onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); try { location.href = '/make/' + (await call<{ house: string }>('/api/codes', 'POST', { code, agree })).house; } catch (x) { setErr(say(x)); setBusy(false); } }}>
+    <h2>이용권으로 짓기</h2>
+    <label className="f">이용권 번호<input value={code} required maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-EFGH-JKMN" onChange={e => setCode(e.target.value)} /></label>
+    <p className="note">번호를 쓰는 날부터 1년 동안 집을 열어 둘 수 있어요. 방을 그리기 전에 취소하면 이용권을 다시 쓸 수 있어요. 첫 방을 그리기 시작하면 맞춤 제작이 시작되어 단순 변심으로는 환불되지 않아요. 결과물이 안내와 다르면 언제든 문의해 주세요.</p>
+    <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>취소와 환불 안내를 확인했어요</span></label>
+    {err && <p className="err" role="alert">{err}</p>}
+    <button className="btn" disabled={busy || !agree || !code.trim()}>{busy ? '집터를 고르는 중' : '집 짓기 시작'}</button>
+    <div><p><b>이용권이 없나요?</b></p><p className="soft">{(Object.keys(PLANS) as PlanId[]).map(k => `${PLANS[k].name} ${won(PLANS[k].price)} (방 ${PLANS[k].rooms}개까지)`).join(', ')}</p>{shop ? <a className="btn ghost small" href={shop} target="_blank" rel="noopener noreferrer">이용권 사러 가기</a> : <p className="soft">{contact}로 집 크기를 알려 주시면 사는 방법을 안내해 드려요.</p>}</div>
+  </form>;
+}
+
+export function CancelOrder({ id, code }: { id: string; code: boolean }) {
   const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
-  if (!ask) return <button className="link" onClick={() => setAsk(true)}>결제 취소</button>;
-  return <div className="note"><p>집과 올린 사진이 사라지고 전액 취소돼요. 취소할까요?</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); try { await call(`/api/orders/${id}/cancel`, 'POST'); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>결제 취소하기</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></div></div>;
+  if (!ask) return <button className="link" onClick={() => setAsk(true)}>{code ? '집 짓기 취소' : '결제 취소'}</button>;
+  return <div className="note"><p>{code ? '집과 올린 사진이 사라지고, 이용권은 다시 쓸 수 있게 돼요. 취소할까요?' : '집과 올린 사진이 사라지고 전액 취소돼요. 취소할까요?'}</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); try { await call(`/api/orders/${id}/cancel`, 'POST'); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>{code ? '취소하기' : '결제 취소하기'}</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></div></div>;
 }
 
 export function ResetForm({ token }: { token: string }) {

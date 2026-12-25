@@ -16,5 +16,7 @@ export const BUSINESS = { company: E.BIZ_COMPANY || '', owner: E.BIZ_OWNER || ''
 export const won = (n: number) => n.toLocaleString('ko-KR') + '원';
 export const siteUrl = () => (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000').replace(/\/$/, '');
 export const tossReady = () => !!(process.env.TOSS_CLIENT_KEY && process.env.TOSS_SECRET_KEY);
+/* 이용권을 살 수 있는 곳(스마트스토어 상품 주소 등). 비어 있으면 문의 이메일을 안내해요. */
+export const shopUrl = () => (/^https:\/\/\S+$/.test(process.env.SHOP_URL || '') ? process.env.SHOP_URL! : '');
 export const testPay = () => !tossReady() && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAY === '1');
 export const aiReady = () => !!process.env.ANTHROPIC_API_KEY;

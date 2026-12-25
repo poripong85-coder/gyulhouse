@@ -18,6 +18,8 @@ services:
         value: /data
       - key: ADMIN_PASSWORD
         generateValue: true
+      - key: SHOP_URL
+        sync: false
       - key: TOSS_CLIENT_KEY
         sync: false
       - key: TOSS_SECRET_KEY

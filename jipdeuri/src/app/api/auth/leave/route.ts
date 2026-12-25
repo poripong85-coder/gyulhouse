@@ -9,6 +9,6 @@ export const POST = api(async req => {
   if (!(await checkPw(typeof b.password === 'string' ? b.password.slice(0, 200) : '', one<{ pw: string }>('SELECT pw FROM users WHERE id=?', u.id)!.pw))) throw new Oops(401, '비밀번호가 맞지 않아요.');
   if (one("SELECT id FROM orders WHERE user_id=? AND status='canceling'", u.id)) throw new Oops(409, '취소를 처리하는 중이에요. 끝난 뒤에 다시 해 주세요.');
   for (const r of all<{ id: string }>('SELECT r.id FROM rooms r JOIN houses h ON h.id=r.house_id WHERE h.user_id=?', u.id)) await dropPhoto(r.id);
-  tx(() => { run('DELETE FROM houses WHERE user_id=?', u.id); run('DELETE FROM sessions WHERE user_id=?', u.id); run('DELETE FROM resets WHERE user_id=?', u.id); run("DELETE FROM orders WHERE user_id=? AND status='pending'", u.id); run("UPDATE users SET email='left-'||id, name='탈퇴한 회원', pw=? WHERE id=?", '00:' + '00'.repeat(64), u.id); });
+  tx(() => { run("UPDATE codes SET memo='' WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)", u.id); run('DELETE FROM houses WHERE user_id=?', u.id); run('DELETE FROM sessions WHERE user_id=?', u.id); run('DELETE FROM resets WHERE user_id=?', u.id); run("DELETE FROM orders WHERE user_id=? AND status='pending'", u.id); run("UPDATE users SET email='left-'||id, name='탈퇴한 회원', pw=? WHERE id=?", '00:' + '00'.repeat(64), u.id); });
   await endSession();
 });

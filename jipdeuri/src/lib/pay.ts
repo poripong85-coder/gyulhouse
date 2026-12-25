@@ -20,17 +20,17 @@ async function toss(path: string, data?: object, idem?: string): Promise<{ ok: b
 /* 응답을 못 받았거나 이미 처리됐다고 할 때, 토스에 실제 상태를 물어봐요. */
 const lookup = async (orderId: string) => { try { const r = await toss('/v1/payments/orders/' + encodeURIComponent(orderId)); return r.ok ? r.body : null; } catch { return null; } };
 
-export function settle(orderId: string, paymentKey: string, method: string): string {
-  return tx(() => {
-    const o = one<Order>('SELECT * FROM orders WHERE id=?', orderId)!;
-    if (o.house_id) return o.house_id;
-    const id = newId(), now = Date.now();
-    const user = one<{ name: string }>('SELECT name FROM users WHERE id=?', o.user_id)!, owner = user.name.slice(0, 12);
-    const config: HouseConfig = { owner, sub: '', door: 'plain', home: 'apt', guide: { kind: 'cat', name: '고양이', color: '#F2A65A' }, ending: '' };
-    run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), PLANS[o.plan].rooms, now, now + OPEN_DAYS * 864e5);
-    run("UPDATE orders SET status='paid', payment_key=?, method=?, house_id=?, paid_at=? WHERE id=?", paymentKey, method, id, now, o.id);
-    return id;
-  });
+export const settle = (orderId: string, paymentKey: string, method: string) => tx(() => build(orderId, paymentKey, method));
+/* 주문을 끝내고 집을 만들어요. 반드시 tx 안에서 불러요. 이용권 주문은 method가 code이고 payment_key에 번호가 들어가요. */
+export function build(orderId: string, paymentKey: string, method: string): string {
+  const o = one<Order>('SELECT * FROM orders WHERE id=?', orderId)!;
+  if (o.house_id) return o.house_id;
+  const id = newId(), now = Date.now();
+  const user = one<{ name: string }>('SELECT name FROM users WHERE id=?', o.user_id)!, owner = user.name.slice(0, 12);
+  const config: HouseConfig = { owner, sub: '', door: 'plain', home: 'apt', guide: { kind: 'cat', name: '고양이', color: '#F2A65A' }, ending: '' };
+  run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), PLANS[o.plan].rooms, now, now + OPEN_DAYS * 864e5);
+  run("UPDATE orders SET status='paid', payment_key=?, method=?, house_id=?, paid_at=? WHERE id=?", paymentKey, method, id, now, o.id);
+  return id;
 }
 
 export async function confirm(orderId: string, paymentKey: string, amount: number): Promise<string> {
@@ -55,13 +55,17 @@ export async function cancel(orderId: string, by: { user: string } | { admin: st
   const n = tx(() => !admin && one('SELECT id FROM rooms WHERE house_id=? AND (attempts>0 OR art IS NOT NULL)', o.house_id) ? -1 : run("UPDATE orders SET status='canceling' WHERE id=? AND status IN ('paid',?)", o.id, admin ? 'canceling' : 'paid'));
   if (n === -1) throw new Oops(409, '방을 그리기 시작한 집은 바로 취소할 수 없어요. 문의해 주시면 살펴볼게요.');
   if (!n) throw new Oops(409, '취소를 처리하고 있어요.');
-  let ok = o.method === 'test';
+  let ok = o.method === 'test' || o.method === 'code';
   if (!ok) {
     try { ok = (await toss(`/v1/payments/${encodeURIComponent(o.payment_key!)}/cancel`, { cancelReason: admin ? by.admin : '제작 시작 전 고객 취소' }, (admin ? 'refund-' : 'cancel-') + o.id)).ok; } catch { /* 아래에서 확인 */ }
     if (!ok) ok = (await lookup(o.id))?.status === 'CANCELED';
   }
   if (!ok) { run("UPDATE orders SET status='paid' WHERE id=?", o.id); throw new Oops(502, '취소하지 못했어요. 잠시 뒤 다시 하거나 문의해 주세요.'); }
-  run("UPDATE orders SET status='canceled', canceled_at=? WHERE id=?", Date.now(), o.id);
+  tx(() => {
+    run("UPDATE orders SET status='canceled', canceled_at=? WHERE id=?", Date.now(), o.id);
+    /* 고객이 취소하면 이용권이 되살아나고, 관리자가 환불하면 다시 못 쓰게 막아요. */
+    if (admin) run('UPDATE codes SET void_at=? WHERE order_id=?', Date.now(), o.id); else run('UPDATE codes SET order_id=NULL, used_at=NULL WHERE order_id=?', o.id);
+  });
   /* 취소한 집의 사진은 남기지 않아요. */
   for (const r of all<{ id: string }>('SELECT id FROM rooms WHERE house_id=?', o.house_id)) await dropPhoto(r.id);
 }

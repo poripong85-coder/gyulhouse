@@ -14,10 +14,28 @@ test('토스 키가 없으면 관리자만 시험으로 짓는다', async () => 
     for (let i = 0; i < 80; i++) { try { if ((await fetch(B + '/api/health')).ok) break; } catch { /* 아직 */ } await new Promise(r => setTimeout(r, 200)); }
     await go('/api/auth/join', { email: 'a@example.com', name: '모카', password: 'pass-word-1', agree: true });
     const buy = { plan: 'small', agree: true };
-    assert.equal((await go('/api/orders', buy)).s, 503); assert.match((await go('/buy')).t, /결제 준비 중이에요/);
+    assert.equal((await go('/api/orders', buy)).s, 503); { const t = (await go('/buy')).t; assert.match(t, /이용권 번호/); assert.doesNotMatch(t, /결제하기/); }
     assert.equal((await go('/api/admin', { do: 'login', password: 'admin-pass-123' })).s, 200);
     assert.match((await go('/buy')).t, /시험 결제하기/); const o = (await go('/api/orders', buy)).j; assert.equal(o.clientKey, null); const adm = jar.adm; delete jar.adm;
     assert.equal((await go('/api/pay/test', { orderId: o.orderId })).s, 404, '손님은 시험 결제를 못 한다'); jar.adm = adm;
     assert.ok((await go('/api/pay/test', { orderId: o.orderId })).j.house);
+    /* 이용권 */
+    const make = d => go('/api/admin', { do: 'codes', plan: 'small', count: 1, amount: 29000, memo: '세모', ...d }), use = code => go('/api/codes', { code, agree: true });
+    for (const bad of [{ count: 0 }, { count: 51 }, { count: 1.5 }, { amount: -1 }, { amount: '' }, { plan: 'constructor' }]) assert.equal((await make(bad)).s, 400);
+    const [c, gift] = (await make({ count: 2 })).j.codes; assert.match(c, /^[2-9A-HJ-NP-Z]{4}(-[2-9A-HJ-NP-Z]{4}){2}$/); assert.match((await go('/admin/codes?q=' + c)).t, /세모/);
+    delete jar.adm; assert.equal((await make()).s, 401); assert.doesNotMatch((await go('/admin/codes')).t, /세모/);
+    assert.equal((await go('/api/codes', { code: c })).s, 400); assert.equal((await use('AAAA-AAAA-AAAA')).s, 404);
+    assert.ok((await go('/buy?code=' + c)).t.includes(c));
+    const two = await Promise.all([use(c.toLowerCase().replaceAll('-', ' ')), use(c)]); assert.ok(two[0].j.house); assert.equal(two[0].j.house, two[1].j.house, '두 번 눌러도 한 채');
+    const mine = { ...jar }; delete jar.sid; assert.equal((await use(c)).s, 401);
+    await go('/api/auth/join', { email: 'b@example.com', name: '귤', password: 'pass-word-1', agree: true }); assert.equal((await use(c)).s, 409, '남이 쓴 이용권');
+    const his = { ...jar }; Object.assign(jar, mine, { adm });
+    const id = async () => /jip_\w+/.exec((await go('/admin?q=a%40example.com')).t)[0];
+    assert.equal((await go('/api/admin', { do: 'void', code: c })).s, 409, '쓴 이용권은 막기 대신 환불');
+    assert.equal((await go(`/api/orders/${await id()}/cancel`, {})).s, 200); assert.equal((await go('/api/houses/' + two[0].j.house)).s, 404); assert.match((await go('/my')).t, /이용권 다시 쓰기/);
+    Object.assign(jar, his); assert.ok((await use(c)).j.house, '취소하면 되살아난다'); jar.adm = adm;
+    const o2 = /jip_\w+/.exec((await go('/admin?q=b%40example.com')).t)[0]; assert.equal((await go('/api/admin', { do: 'refund', order: o2, reason: 'x' })).s, 200); assert.equal((await use(c)).s, 410, '환불하면 막힌다');
+    assert.equal((await go('/api/admin', { do: 'void', code: gift })).s, 200); assert.equal((await use(gift)).s, 410);
+    for (let i = 0; i < 12; i++) await use('AAAA-AAAA-AAAA'); assert.equal((await use('AAAA-AAAA-AAAA')).s, 429, '찍어 맞추기를 막는다');
   } finally { srv.kill(); rmSync(dir, { recursive: true, force: true }); }
 });
