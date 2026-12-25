@@ -21,7 +21,7 @@ test('토스 키가 없으면 관리자만 시험으로 짓는다', async () => 
     assert.equal((await go('/api/pay/test', { orderId: o.orderId })).s, 404, '손님은 시험 결제를 못 한다'); jar.adm = adm;
     assert.ok((await go('/api/pay/test', { orderId: o.orderId })).j.house);
     /* 이용권 */
-    const make = d => go('/api/admin', { do: 'codes', plan: 'small', count: 1, amount: 29000, memo: '세모', ...d }), use = code => go('/api/codes', { code, agree: true });
+    const make = d => go('/api/admin', { do: 'codes', plan: 'small', count: 1, amount: 19900, memo: '세모', ...d }), use = code => go('/api/codes', { code, agree: true });
     for (const bad of [{ count: 0 }, { count: 51 }, { count: 1.5 }, { amount: -1 }, { amount: '' }, { plan: 'constructor' }]) assert.equal((await make(bad)).s, 400);
     const [c, gift] = (await make({ count: 2 })).j.codes; assert.match(c, /^[2-9A-HJ-NP-Z]{4}(-[2-9A-HJ-NP-Z]{4}){2}$/); assert.match((await go('/admin/codes?q=' + c)).t, /세모/);
     delete jar.adm; assert.equal((await make()).s, 401); assert.doesNotMatch((await go('/admin/codes')).t, /세모/);

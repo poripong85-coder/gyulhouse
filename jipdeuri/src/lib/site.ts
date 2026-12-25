@@ -1,8 +1,8 @@
 /* 상품과 가격. 값을 바꿀 땐 이 파일만 고치면 돼요. */
 export type PlanId = 'small' | 'big';
 export const PLANS: Record<PlanId, { name: string; price: number; rooms: number; note: string }> = {
-  small: { name: '작은 집', price: 29000, rooms: 4, note: '원룸, 투룸, 작업실에 딱 맞아요' },
-  big: { name: '넓은 집', price: 49000, rooms: 8, note: '귤 하우스만 한 집이에요' }
+  small: { name: '작은 집', price: 19900, rooms: 4, note: '원룸, 투룸, 작업실에 딱 맞아요' },
+  big: { name: '넓은 집', price: 29900, rooms: 8, note: '귤 하우스만 한 집이에요' }
 };
 /* 처음 산 이용권에 들어 있는 기간과, 그 뒤에 한 번 연장할 때의 값과 기간 */
 export const OPEN_DAYS = 365;
