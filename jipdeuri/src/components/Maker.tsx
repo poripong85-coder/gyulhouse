@@ -1,0 +1,157 @@
+'use client';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { DOORS, GUIDES, HOMES, painter } from '@/engine/house.js';
+import { FX } from '@/engine/scene.js';
+import type { Fx, House, HouseConfig, HouseView, RoomView, Spot } from '@/lib/types';
+import { call, say } from './client';
+import { HouseStage } from './HouseStage';
+
+/* 폰 사진은 커서, 올리기 전에 줄여요. 못 줄이면 원본을 그대로 보내요. */
+async function shrink(f: File): Promise<Blob> {
+  try {
+    const b = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement('canvas');
+    c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height);
+    return await new Promise((ok, no) => c.toBlob(x => (x ? ok(x) : no()), 'image/jpeg', .88));
+  } catch { return f; }
+}
+
+type Rect = [number, number, number, number];
+function Paint({ room, spots, onDraw, sel }: { room: RoomView; spots: Spot[]; onDraw?: (r: Rect) => void; sel: number }) {
+  const ref = useRef<HTMLCanvasElement>(null), start = useRef<[number, number] | null>(null), [drag, setDrag] = useState<Rect | null>(null);
+  useEffect(() => {
+    const p = painter(ref.current!.getContext('2d')!, true); p.scene(room.art!.scene, 0);
+    const box = (r: Rect, c: string) => { const [x, y, w, h] = r; p.R(x, y, w, 1, c); p.R(x, y + h - 1, w, 1, c); p.R(x, y, 1, h, c); p.R(x + w - 1, y, 1, h, c); };
+    if (onDraw) spots.forEach((s, i) => box(s.r, i === sel ? '#F98A1C' : '#3B2416')); if (drag) box(drag, '#F98A1C');
+  }, [room, spots, drag, sel, onDraw]);
+  const at = (e: React.PointerEvent): [number, number] => { const b = ref.current!.getBoundingClientRect(); return [Math.max(0, Math.min(160, Math.round((e.clientX - b.left) / b.width * 160))), Math.max(0, Math.min(120, Math.round((e.clientY - b.top) / b.height * 120)))]; };
+  const rect = (a: [number, number], b: [number, number]): Rect => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])];
+  const on = onDraw ? {
+    onPointerDown: (e: React.PointerEvent) => { start.current = at(e); e.currentTarget.setPointerCapture(e.pointerId); },
+    onPointerMove: (e: React.PointerEvent) => { if (start.current) setDrag(rect(start.current, at(e))); },
+    onPointerUp: (e: React.PointerEvent) => { if (!start.current) return; let r = rect(start.current, at(e)); start.current = null; setDrag(null); if (r[2] < 6 || r[3] < 6) { const [x, y] = at(e); r = [Math.max(0, Math.min(140, x - 10)), Math.max(0, Math.min(100, y - 10)), 20, 20]; } onDraw(r); },
+    onPointerCancel: () => { start.current = null; setDrag(null); }
+  } : {};
+  return <canvas ref={ref} width={160} height={120} className={'paint' + (onDraw ? ' edit' : '')} role="img" aria-label={room.art!.alt} {...on} />;
+}
+
+function RoomCard({ r, ai, max, reload, fail, keep }: { r: RoomView; ai: boolean; max: number; reload: () => Promise<void>; fail: (s: string) => void; keep: (p: Promise<unknown>) => Promise<unknown> }) {
+  const [edit, setEdit] = useState(false), [name, setName] = useState(r.name), [memo, setMemo] = useState(r.memo), [line, setLine] = useState(''), [hint, setHint] = useState(''), [spots, setSpots] = useState<Spot[]>([]), [sel, setSel] = useState(-1), [busy, setBusy] = useState(false), [v, setV] = useState(0);
+  const go = async (fn: () => Promise<unknown>) => { setBusy(true); fail(''); try { await fn(); await reload(); } catch (x) { fail(say(x)); } setBusy(false); };
+  /* 적은 글은 칸을 떠날 때 저장해요. 그리기는 저장이 끝난 뒤에 시작해요. */
+  const saved = useRef({ name: r.name, memo: r.memo });
+  useEffect(() => { if (r.name !== saved.current.name) { saved.current.name = r.name; setName(r.name); } }, [r.name]);
+  const store = () => { if (!name.trim()) return setName(saved.current.name); if (name === saved.current.name && memo === saved.current.memo) return; saved.current = { name, memo }; void keep(call('/api/rooms/' + r.id, 'PATCH', { name, memo }).catch(x => { saved.current = { name: r.name, memo: r.memo }; fail(say(x)); })); };
+  const draw = (mode: 'ai' | 'pixel') => go(async () => { await keep(Promise.resolve()); await call(`/api/rooms/${r.id}/draw`, 'POST', { mode }); });
+  const open = () => { setLine(r.art!.line); setHint(r.art!.hint); setSpots(r.art!.spots); setSel(-1); setEdit(true); };
+  const put = (i: number, p: Partial<Spot>) => setSpots(spots.map((s, k) => (k === i ? { ...s, ...p } : s)));
+  const drawing = r.status === 'drawing', left = max - r.draws;
+  return (
+    <article className="card room">
+      <div className="pair">
+        <figure>{r.hasPhoto ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/rooms/${r.id}/photo?v=${v}`} alt={r.name + ' 사진'} /> : <div className="blank">원본 사진은 지웠어요</div>}<figcaption>사진</figcaption></figure>
+        <figure>{drawing ? <div className="blank busy" role="status">그리는 중이에요{ai ? '. 몇 분 걸릴 수 있고, 화면을 닫아도 계속 그려요' : ''}</div> : r.art ? <Paint room={r} spots={r.art.spots} sel={-1} /> : <div className="blank">아직 그리기 전이에요</div>}<figcaption>온라인 집</figcaption></figure>
+      </div>
+      {r.error && !drawing && <p className="err">{r.error}</p>}
+      {!edit && <>
+        <label className="f">방 이름<input value={name} maxLength={12} disabled={drawing} onChange={e => setName(e.target.value)} onBlur={store} /></label>
+        <label className="f">이 방의 이야기<textarea value={memo} maxLength={300} disabled={drawing} placeholder="예: 커튼은 엄마가 만들어 주셨고, 저녁마다 이 소파에서 책을 읽어요" onChange={e => setMemo(e.target.value)} onBlur={store} /></label>
+        <div className="row">
+          {r.hasPhoto && ai && left > 0 && <button className={'btn small' + (r.art ? ' ghost' : '')} disabled={busy || drawing} onClick={() => draw('ai')}>{r.art ? `다시 그리기 (${left}번 남음)` : '이 방 그리기'}</button>}
+          {r.hasPhoto && !(r.art?.scene.type === 'ops') && <button className={'btn small' + (ai || r.art ? ' ghost' : '')} disabled={busy || drawing} onClick={() => draw('pixel')}>사진 그대로 도트로</button>}
+          {r.art && <button className="btn small" disabled={busy || drawing} onClick={open}>말과 물건 고치기</button>}
+        </div>
+        <div className="row">
+          <label className="link" style={{ position: 'relative' }}>사진 바꾸기<input type="file" accept="image/*" className="sr" disabled={busy || drawing} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void go(async () => { const d = new FormData(); d.set('photo', await shrink(f), 'photo.jpg'); await call(`/api/rooms/${r.id}/photo`, 'POST', d); setV(v + 1); }); }} /></label>
+          {!r.draws && !drawing && <button className="link" disabled={busy} onClick={() => go(() => call('/api/rooms/' + r.id, 'DELETE'))}>방 빼기</button>}
+        </div>
+      </>}
+      {edit && r.art && <>
+        <p className="note">그림 위를 끌어서 네모를 그리면 손님이 눌러 볼 수 있는 물건이 돼요.</p>
+        <Paint room={r} spots={spots} sel={sel} onDraw={rect => { if (spots.length >= 10) return fail('물건은 방마다 10개까지 넣을 수 있어요.'); setSpots([...spots, { name: '새 물건', say: '', fx: 'look', r: rect }]); setSel(spots.length); }} />
+        <label className="f">소개하는 말<textarea value={line} maxLength={200} onChange={e => setLine(e.target.value)} /></label>
+        <label className="f">자유 탐색 첫마디<textarea value={hint} maxLength={200} onChange={e => setHint(e.target.value)} /></label>
+        {spots.map((s, i) => <div className="spot" key={i} onFocus={() => setSel(i)}>
+          <input aria-label="물건 이름" value={s.name} maxLength={20} onChange={e => put(i, { name: e.target.value })} />
+          <select aria-label="누르면 일어나는 일" value={s.fx} onChange={e => put(i, { fx: e.target.value as Fx })}>{Object.entries(FX).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+          <button className="link" onClick={() => setSpots(spots.filter((_, k) => k !== i))}>빼기</button>
+          <input className="say" aria-label={s.name + '을 누르면 하는 말'} placeholder="누르면 하는 말" value={s.say} maxLength={160} onChange={e => put(i, { say: e.target.value })} /></div>)}
+        <div className="row"><button className="btn small" disabled={busy} onClick={() => go(async () => { await call('/api/rooms/' + r.id, 'PATCH', { line, hint, spots }); setEdit(false); })}>저장</button><button className="btn ghost small" onClick={() => setEdit(false)}>닫기</button></div>
+      </>}
+    </article>
+  );
+}
+
+function Decor({ h, save, next }: { h: HouseView; save: (d: object) => Promise<boolean>; next: () => void }) {
+  const [name, setName] = useState(h.name), [c, setC] = useState<HouseConfig>(h.config), [busy, setBusy] = useState(false), dirty = useRef(false), last = useRef<() => void>(() => {});
+  const flush = async () => { if (!dirty.current || !name.trim()) return true; dirty.current = false; const ok = await save({ name, ...c }); if (!ok) dirty.current = true; return ok; };
+  /* 저장을 안 누르고 다른 칸으로 가도 고른 것이 남아요. */
+  useEffect(() => { last.current = () => { void flush(); }; });
+  useEffect(() => () => last.current(), []);
+  const set = (p: Partial<HouseConfig>) => { setC({ ...c, ...p }); dirty.current = true; }, G = GUIDES as Record<string, { name: string; colors: string[] }>;
+  const preview: House = { name, ...c, rooms: [] };
+  return (
+    <div className="narrow">
+      <DoorPreview house={preview} />
+      <div className="card">
+        <label className="f">집 이름<input value={name} maxLength={20} onChange={e => { setName(e.target.value); dirty.current = true; }} /></label>
+        <label className="f">한 줄 소개<input value={c.sub} maxLength={40} placeholder="예: 동글동글 알록달록, 우리의 첫 집" onChange={e => set({ sub: e.target.value })} /></label>
+        <fieldset className="f"><legend>안내 친구</legend><div className="pick">{Object.entries(G).map(([k, g]) => <label key={k}><input type="radio" name="kind" checked={c.guide.kind === k} onChange={() => set({ guide: { kind: k, color: g.colors[0], name: Object.values(G).some(x => x.name === c.guide.name) ? g.name : c.guide.name } })} />{g.name}</label>)}</div></fieldset>
+        <fieldset className="f"><legend>친구 색</legend><div className="pick">{G[c.guide.kind].colors.map((x, i) => <label key={x}><input type="radio" name="color" aria-label={`색 ${i + 1}`} checked={c.guide.color === x} onChange={() => set({ guide: { ...c.guide, color: x } })} /><span className="swatch" style={{ background: x }} /></label>)}</div></fieldset>
+        <label className="f">친구 이름<input value={c.guide.name} maxLength={8} onChange={e => set({ guide: { ...c.guide, name: e.target.value } })} /></label>
+        <fieldset className="f"><legend>현관문</legend><div className="pick">{Object.entries(DOORS).map(([k, d]) => <label key={k}><input type="radio" name="door" checked={c.door === k} onChange={() => set({ door: k })} /><span className="swatch" style={{ background: d.wood }} />{d.name}</label>)}</div></fieldset>
+        <fieldset className="f"><legend>집 모양</legend><div className="pick">{Object.entries(HOMES).map(([k, n]) => <label key={k}><input type="radio" name="home" checked={c.home === k} onChange={() => set({ home: k })} />{n}</label>)}</div></fieldset>
+        <label className="f">헤어질 때 하는 말<textarea value={c.ending} maxLength={160} placeholder="비워 두면 방명록을 부탁하는 인사를 해요" onChange={e => set({ ending: e.target.value })} /></label>
+        <button className="btn" disabled={busy || !name.trim()} onClick={async () => { setBusy(true); if (await flush()) next(); else setBusy(false); }}>저장하고 다음으로</button>
+      </div>
+    </div>
+  );
+}
+function DoorPreview({ house }: { house: House }) {
+  const ref = useRef<HTMLCanvasElement>(null), out = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const p = painter(ref.current!.getContext('2d')!, true), look = house.guide; p.door(1, { open: 1, sil: 0, shake: 0 }, house.door, look, null); p.guide({ x: 86, y: 113 }, 0, look);
+    const q = painter(out.current!.getContext('2d')!, true); q.outside(1, house.home, look, house.door, true, false);
+  });
+  return <div className="pair"><canvas ref={ref} width={160} height={120} className="paint" role="img" aria-label="현관문 미리보기" /><canvas ref={out} width={160} height={120} className="paint" role="img" aria-label="집 바깥 미리보기" /></div>;
+}
+
+export function Maker({ first, ai, base, draws }: { first: HouseView; ai: boolean; base: string; draws: number }) {
+  const [h, setH] = useState(first), [tab, setTab] = useState(0), [err, setErr] = useState(''), [up, setUp] = useState(''), [copied, setCopied] = useState(false);
+  const reload = useCallback(async () => setH(await call<HouseView>('/api/houses/' + first.id)), [first.id]);
+  const drawing = h.rooms.some(r => r.status === 'drawing'), done = h.rooms.filter(r => r.art).length;
+  useEffect(() => { if (!drawing) return; const t = setInterval(() => reload().catch(() => {}), 2500); return () => clearInterval(t); }, [drawing, reload]);
+  const save = async (d: object) => { setErr(''); try { setH(await call<HouseView>('/api/houses/' + h.id, 'PATCH', d)); return true; } catch (x) { setErr(say(x)); return false; } };
+  const pending = useRef<Promise<unknown>>(Promise.resolve()), keep = (p: Promise<unknown>) => (pending.current = Promise.all([pending.current, p]));
+  async function add(files: FileList | null) {
+    const list = [...(files || [])].slice(0, h.roomsMax - h.rooms.length); setErr('');
+    try { for (const [i, f] of list.entries()) { setUp(`사진 올리는 중 ${i + 1} / ${list.length}`); const d = new FormData(); d.set('photo', await shrink(f), 'photo.jpg'); d.set('name', '방 ' + (h.rooms.length + i + 1)); await call(`/api/houses/${h.id}/rooms`, 'POST', d); } } catch (x) { setErr(say(x)); }
+    setUp(''); await reload().catch(() => {});
+  }
+  const todo = h.rooms.filter(r => !r.art && r.hasPhoto && r.status !== 'drawing'), link = `${base}/h/${h.slug}`;
+  const drawAll = async () => { setErr(''); await pending.current; for (const r of todo) try { await call(`/api/rooms/${r.id}/draw`, 'POST', { mode: ai ? 'ai' : 'pixel' }); } catch (x) { setErr(say(x)); } await reload().catch(() => {}); };
+  const house: House = { name: h.name, ...h.config, rooms: h.rooms.filter(r => r.art).map(r => ({ ...r.art!, id: r.id, name: r.name })) };
+  return (
+    <div className="narrow">
+      <h1>{h.name}</h1>
+      <div className="tabs" role="tablist" aria-label="집 짓는 순서">{['방 사진', '꾸미기', '집들이 열기'].map((t, i) => <button key={t} role="tab" aria-selected={tab === i} onClick={() => { setTab(i); setErr(''); }}>{t}</button>)}</div>
+      {err && <p className="err" role="alert">{err}</p>}
+      {tab === 0 && <>
+        {h.rooms.length < h.roomsMax && <label className="drop"><b>{up || '집 사진 올리기'}</b><span>방 하나에 사진 한 장, {h.roomsMax - h.rooms.length}개 더 올릴 수 있어요</span><input type="file" className="sr" accept="image/*" multiple disabled={!!up} onChange={e => { void add(e.target.files); e.target.value = ''; }} /></label>}
+        <p className="note">방 전체가 보이게 정면에서 찍은 사진이 가장 잘 나와요. 얼굴, 서류, 택배 송장이 안 보이는지 확인해 주세요. {ai && <>그림을 그리려고 사진을 미국 Anthropic의 AI로 보내요. </>}<Link href="/privacy" target="_blank">사진을 다루는 방법</Link></p>
+        {todo.length > 1 && <button className="btn" onClick={drawAll}>방 {todo.length}개 한꺼번에 그리기</button>}
+        {h.rooms.map(r => <RoomCard key={r.id} r={r} ai={ai} max={draws} reload={reload} fail={setErr} keep={keep} />)}
+        {done > 0 && !drawing && <button className="btn" onClick={() => setTab(1)}>다음: 꾸미기</button>}
+      </>}
+      {tab === 1 && <Decor h={h} save={save} next={() => setTab(2)} />}
+      {tab === 2 && (done === 0 ? <div className="card"><h2>아직 그린 방이 없어요</h2><p>방 사진을 올리고 하나 이상 그리면 집들이를 열 수 있어요.</p><button className="btn" onClick={() => setTab(0)}>방 사진 올리러 가기</button></div> : <>
+        <div className="card peel">
+          {h.status === 'open' ? <><h2>집들이가 열렸어요!</h2><p>링크를 아는 사람만 들어올 수 있고, 검색에는 나오지 않아요. {new Date(h.expires).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' })}까지 열려 있어요.</p><input readOnly value={link} aria-label="집 주소" onFocus={e => e.target.select()} />
+            <div className="row"><button className="btn small" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { setErr('주소를 길게 눌러 복사해 주세요.'); } }}>{copied ? '복사했어요' : '초대 링크 복사'}</button><a className="btn ghost small" href={'/h/' + h.slug} target="_blank">집 보러 가기</a><button className="link" onClick={() => save({ status: 'draft' })}>문 닫기</button></div></>
+            : <><h2>손님 맞을 준비 끝!</h2><p>아래에서 미리 둘러보세요. 집들이를 열면 완성한 방의 원본 사진은 지워요. 말과 물건은 연 뒤에도 고칠 수 있고, 다시 그리려면 사진을 새로 올려야 해요.</p><button className="btn" disabled={drawing} onClick={() => save({ status: 'open' })}>집들이 열기</button></>}
+        </div>
+        <HouseStage house={house} noKeys />
+      </>)}
+    </div>
+  );
+}

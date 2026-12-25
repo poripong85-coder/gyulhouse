@@ -1,0 +1,18 @@
+import { rm, writeFile } from 'node:fs/promises';
+import { newId } from '@/lib/auth';
+import { one, run, tx } from '@/lib/db';
+import { ownHouse, photoPath } from '@/lib/houses';
+import { api, limit, needUser, Oops, text } from '@/lib/http';
+import { cleanPhoto } from '@/lib/photo';
+
+export const POST = api<{ id: string }>(async (req, p) => {
+  const u = await needUser(), h = ownHouse(p.id, u.id); limit('photo:' + u.id, 60, 36e5);
+  const { jpg, form } = await cleanPhoto(req), name = text(form.get('name'), 12) || '우리 방', memo = text(form.get('memo'), 300), id = newId();
+  await writeFile(photoPath(id), jpg);
+  try { tx(() => {
+    const n = one<{ n: number; m: number }>('SELECT count(*) n, coalesce(max(pos),0) m FROM rooms WHERE house_id=?', h.id)!;
+    if (n.n >= h.rooms_max) throw new Oops(409, `이 집에는 방을 ${h.rooms_max}개까지 만들 수 있어요.`);
+    run('INSERT INTO rooms(id,house_id,pos,name,memo,photo) VALUES(?,?,?,?,?,1)', id, h.id, n.m + 1, name, memo);
+  }); } catch (e) { await rm(photoPath(id), { force: true }); throw e; }
+  return { id };
+});

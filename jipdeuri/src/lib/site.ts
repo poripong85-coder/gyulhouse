@@ -1,0 +1,19 @@
+/* 상품과 사업자 정보. 값을 바꿀 땐 이 파일만 고치면 돼요. */
+export type PlanId = 'small' | 'big';
+export const PLANS: Record<PlanId, { name: string; price: number; rooms: number; note: string }> = {
+  small: { name: '작은 집', price: 29000, rooms: 4, note: '원룸, 투룸, 작업실에 딱 맞아요' },
+  big: { name: '넓은 집', price: 49000, rooms: 8, note: '귤 하우스만 한 집이에요' }
+};
+export const DRAWS_PER_ROOM = 3;      // 방마다 AI가 그려 주는 횟수
+export const ATTEMPTS_PER_ROOM = 6;   // 실패까지 합친 상한
+export const OPEN_DAYS = 365;
+export const CONTACT = 'poripong85@gmail.com';
+
+/* 유료로 열기 전에 꼭 채워 주세요. 비어 있으면 화면 아래에 '준비 중'으로 나와요. */
+export const BUSINESS = { company: '', owner: '', bizNo: '', salesNo: '', address: '', phone: '' };
+
+export const won = (n: number) => n.toLocaleString('ko-KR') + '원';
+export const siteUrl = () => (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+export const tossReady = () => !!(process.env.TOSS_CLIENT_KEY && process.env.TOSS_SECRET_KEY);
+export const testPay = () => !tossReady() && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAY === '1');
+export const aiReady = () => !!process.env.ANTHROPIC_API_KEY;

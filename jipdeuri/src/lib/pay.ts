@@ -1,0 +1,62 @@
+import { one, run, tx } from './db';
+import { newId } from './auth';
+import { Oops } from './http';
+import { OPEN_DAYS, PLANS, type PlanId } from './site';
+import type { HouseConfig } from './types';
+
+export type Order = { id: string; user_id: string; plan: PlanId; amount: number; status: 'pending' | 'paid' | 'canceling' | 'canceled'; payment_key: string | null; method: string | null; house_id: string | null; created: number; paid_at: number | null };
+type Payment = { paymentKey: string; orderId: string; status: string; totalAmount: number; method?: string };
+
+const BASE = () => process.env.TOSS_API_BASE || 'https://api.tosspayments.com';
+async function toss(path: string, data?: object, idem?: string): Promise<{ ok: boolean; body: Payment & { code?: string; message?: string } }> {
+  const r = await fetch(BASE() + path, {
+    method: data ? 'POST' : 'GET', signal: AbortSignal.timeout(65_000), cache: 'no-store',
+    headers: { Authorization: 'Basic ' + Buffer.from(process.env.TOSS_SECRET_KEY + ':').toString('base64'), 'Content-Type': 'application/json', ...(idem ? { 'Idempotency-Key': idem } : {}) },
+    body: data ? JSON.stringify(data) : undefined
+  });
+  return { ok: r.ok, body: await r.json() };
+}
+/* 응답을 못 받았거나 이미 처리됐다고 할 때, 토스에 실제 상태를 물어봐요. */
+const lookup = async (orderId: string) => { try { const r = await toss('/v1/payments/orders/' + encodeURIComponent(orderId)); return r.ok ? r.body : null; } catch { return null; } };
+
+export function settle(orderId: string, paymentKey: string, method: string): string {
+  return tx(() => {
+    const o = one<Order>('SELECT * FROM orders WHERE id=?', orderId)!;
+    if (o.house_id) return o.house_id;
+    const id = newId(), now = Date.now();
+    const config: HouseConfig = { sub: '', door: 'cherry', home: 'apt', guide: { kind: 'gyul', name: '귤', color: '#F98A1C' }, ending: '' };
+    const user = one<{ name: string }>('SELECT name FROM users WHERE id=?', o.user_id)!;
+    run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, user.name.slice(0, 12) + '네 집', JSON.stringify(config), PLANS[o.plan].rooms, now, now + OPEN_DAYS * 864e5);
+    run("UPDATE orders SET status='paid', payment_key=?, method=?, house_id=?, paid_at=? WHERE id=?", paymentKey, method, id, now, o.id);
+    return id;
+  });
+}
+
+export async function confirm(orderId: string, paymentKey: string, amount: number): Promise<string> {
+  const o = one<Order>('SELECT * FROM orders WHERE id=?', orderId);
+  if (!o) throw new Oops(404, '주문을 찾지 못했어요.');
+  if (o.house_id) return o.house_id;
+  /* 화면에서 넘어온 금액은 믿지 않아요. 서버가 적어 둔 주문 금액과 다르면 승인하지 않아요. */
+  if (o.amount !== amount) throw new Oops(400, '결제 금액이 주문과 달라서 승인하지 않았어요. 돈은 빠져나가지 않아요.');
+  let p: Payment | null = null, why = '';
+  try { const r = await toss('/v1/payments/confirm', { paymentKey, orderId, amount: o.amount }, 'confirm-' + orderId); if (r.ok) p = r.body; else why = r.body.message || ''; } catch { why = ''; }
+  if (!p) p = await lookup(orderId);
+  if (!p || p.status !== 'DONE' || p.totalAmount !== o.amount || p.orderId !== o.id) throw new Oops(402, why || '결제가 끝나지 않았어요. 카드 내역을 확인하고, 결제됐다면 문의해 주세요.');
+  return settle(o.id, p.paymentKey, p.method || '');
+}
+
+export async function cancel(orderId: string, userId: string) {
+  const o = one<Order>('SELECT * FROM orders WHERE id=? AND user_id=?', orderId, userId);
+  if (!o || !o.house_id) throw new Oops(404, '주문을 찾지 못했어요.');
+  if (o.status === 'canceled') return;
+  const n = tx(() => one('SELECT id FROM rooms WHERE house_id=? AND (attempts>0 OR art IS NOT NULL)', o.house_id) ? -1 : run("UPDATE orders SET status='canceling' WHERE id=? AND status='paid'", o.id));
+  if (n === -1) throw new Oops(409, '방을 그리기 시작한 집은 바로 취소할 수 없어요. 문의해 주시면 살펴볼게요.');
+  if (!n) throw new Oops(409, '취소를 처리하고 있어요.');
+  let ok = o.method === 'test';
+  if (!ok) {
+    try { ok = (await toss(`/v1/payments/${encodeURIComponent(o.payment_key!)}/cancel`, { cancelReason: '제작 시작 전 고객 취소' }, 'cancel-' + o.id)).ok; } catch { /* 아래에서 확인 */ }
+    if (!ok) ok = (await lookup(o.id))?.status === 'CANCELED';
+  }
+  if (!ok) { run("UPDATE orders SET status='paid' WHERE id=?", o.id); throw new Oops(502, '취소하지 못했어요. 잠시 뒤 다시 하거나 문의해 주세요.'); }
+  run("UPDATE orders SET status='canceled', canceled_at=? WHERE id=?", Date.now(), o.id);
+}

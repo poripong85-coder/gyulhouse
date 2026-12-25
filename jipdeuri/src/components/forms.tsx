@@ -1,0 +1,67 @@
+'use client';
+import Link from 'next/link';
+import { useState } from 'react';
+import { call, say } from './client';
+import { PLANS, won, type PlanId } from '@/lib/site';
+
+export function Logout() { return <button className="link" onClick={async () => { await call('/api/auth/logout', 'POST').catch(() => {}); location.href = '/'; }}>로그아웃</button>; }
+
+export function AuthForm({ join, next }: { join: boolean; next: string }) {
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setBusy(true); setErr('');
+    const f = new FormData(e.currentTarget);
+    try { await call(join ? '/api/auth/join' : '/api/auth/login', 'POST', { email: f.get('email'), password: f.get('password'), name: f.get('name'), agree: f.get('agree') === 'on' }); location.href = next; }
+    catch (x) { setErr(say(x)); setBusy(false); }
+  }
+  const other = (join ? '/login' : '/join') + '?next=' + encodeURIComponent(next);
+  return (
+    <form className="card" onSubmit={submit}>
+      {join && <label className="f">이름 또는 별명<input name="name" required maxLength={20} autoComplete="nickname" /></label>}
+      <label className="f">이메일<input name="email" type="email" required autoComplete="email" /></label>
+      <label className="f">비밀번호<input name="password" type="password" required minLength={join ? 8 : 1} autoComplete={join ? 'new-password' : 'current-password'} placeholder={join ? '8자 이상' : ''} /></label>
+      {join && <label className="check"><input type="checkbox" name="agree" required /><span><Link href="/terms" target="_blank">이용약관</Link>과 <Link href="/privacy" target="_blank">개인정보 안내</Link>에 동의해요</span></label>}
+      {err && <p className="err" role="alert">{err}</p>}
+      <button className="btn" disabled={busy}>{join ? '가입하고 계속하기' : '로그인'}</button>
+      <p className="soft">{join ? '이미 가입하셨나요?' : '처음이신가요?'} <Link href={other}>{join ? '로그인' : '가입하기'}</Link></p>
+    </form>
+  );
+}
+
+type Order = { orderId: string; amount: number; orderName: string; customerKey: string; customerEmail: string; customerName: string; clientKey: string | null; base: string };
+export function BuyForm({ first, test, ready }: { first: PlanId; test: boolean; ready: boolean }) {
+  const [plan, setPlan] = useState<PlanId>(first), [agree, setAgree] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  async function pay() {
+    setBusy(true); setErr('');
+    try {
+      const o = await call<Order>('/api/orders', 'POST', { plan, agree });
+      if (!o.clientKey) { const r = await call<{ house: string }>('/api/pay/test', 'POST', { orderId: o.orderId }); location.href = '/make/' + r.house; return; }
+      const { loadTossPayments } = await import('@tosspayments/tosspayments-sdk');
+      const toss = await loadTossPayments(o.clientKey);
+      await toss.payment({ customerKey: o.customerKey }).requestPayment({
+        method: 'CARD', amount: { currency: 'KRW', value: o.amount }, orderId: o.orderId, orderName: o.orderName, customerEmail: o.customerEmail, customerName: o.customerName,
+        successUrl: o.base + '/api/pay/confirm', failUrl: o.base + '/pay/fail'
+      });
+    } catch (x) { setErr((x as { code?: string }).code === 'USER_CANCEL' ? '결제를 멈췄어요. 준비되면 다시 눌러 주세요.' : say(x)); }
+    setBusy(false);
+  }
+  return (
+    <div className="card">
+      {test && <p className="note">지금은 시험 중이에요. 버튼을 눌러도 돈이 나가지 않고 바로 다음 단계로 넘어가요.</p>}
+      <fieldset className="f"><legend>집 크기</legend><div className="pick">{(Object.keys(PLANS) as PlanId[]).map(k => <label key={k}><input type="radio" name="plan" checked={plan === k} onChange={() => setPlan(k)} />{PLANS[k].name} · 방 {PLANS[k].rooms}개까지 · {won(PLANS[k].price)}</label>)}</div></fieldset>
+      <p className="price">{won(PLANS[plan].price)}</p>
+      <p className="soft">한 번만 내면 돼요. 부가세가 포함된 금액이고, 1년 동안 집을 열어 둘 수 있어요.</p>
+      <p className="note">방을 그리기 전에는 &lsquo;내 집&rsquo;에서 바로 전액 취소할 수 있어요. 첫 방을 그리기 시작하면 맞춤 제작이 시작되어 단순 변심으로는 환불되지 않아요. 결과물이 안내와 다르면 언제든 문의해 주세요.</p>
+      <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>주문 내용과 취소, 환불 안내를 확인했어요</span></label>
+      {err && <p className="err" role="alert">{err}</p>}
+      <button className="btn" disabled={busy || !agree || !ready} onClick={pay}>{!ready ? '결제 준비 중이에요' : busy ? '결제창을 여는 중' : test ? '시험 결제하기' : '결제하기'}</button>
+      <p className="soft">신용카드, 체크카드, 카카오페이, 네이버페이, 토스페이 같은 간편결제를 쓸 수 있어요.</p>
+    </div>
+  );
+}
+
+export function CancelOrder({ id }: { id: string }) {
+  const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  if (!ask) return <button className="link" onClick={() => setAsk(true)}>결제 취소</button>;
+  return <div className="note"><p>집과 올린 사진이 사라지고 전액 취소돼요. 취소할까요?</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); try { await call(`/api/orders/${id}/cancel`, 'POST'); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>결제 취소하기</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></div></div>;
+}

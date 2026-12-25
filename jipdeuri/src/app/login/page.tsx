@@ -1,0 +1,11 @@
+import { redirect } from 'next/navigation';
+import { Foot, Top } from '@/components/Chrome';
+import { AuthForm } from '@/components/forms';
+import { me } from '@/lib/auth';
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  /* 우리 사이트 안의 주소로만 돌려보내요 */
+  const n = (await searchParams).next, next = typeof n === 'string' && /^\/(?![\/\\])[\w\-\/?=&]*$/.test(n) ? n : '/my';
+  if (await me()) redirect(next);
+  return <><Top /><main className="narrow"><h1>다시 오셨네요</h1><AuthForm join={false} next={next} /></main><Foot /></>;
+}
