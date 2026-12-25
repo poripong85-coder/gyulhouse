@@ -2,10 +2,11 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { all, one, PHOTO_DIR, run } from './db';
 import { Oops } from './http';
+import { doorOf } from './door';
 import type { House, HouseConfig, HouseView, RoomArt, RoomView } from './types';
 
 type HouseRow = { id: string; slug: string; user_id: string; name: string; config: string; rooms_max: number; status: 'draft' | 'open'; expires: number; paid: string };
-export type RoomRow = { id: string; house_id: string; pos: number; name: string; memo: string; photo: number; status: RoomView['status']; error: string; art: string | null; draws: number; attempts: number; started: number };
+export type RoomRow = { id: string; house_id: string; pos: number; kind: 'room' | 'door'; name: string; memo: string; photo: number; status: RoomView['status']; error: string; art: string | null; draws: number; attempts: number; started: number };
 const SQL = 'SELECT h.*, o.status AS paid FROM houses h JOIN orders o ON o.id=h.order_id WHERE ';
 export const photoPath = (roomId: string) => path.join(PHOTO_DIR, roomId.replace(/[^a-z0-9]/g, '') + '.jpg');
 
@@ -17,10 +18,11 @@ export const roomsOf = (id: string) => {
   return all<RoomRow>('SELECT * FROM rooms WHERE house_id=? ORDER BY pos', id);
 };
 export function houseView(h: HouseRow): HouseView {
+  const all = roomsOf(h.id).map(r => ({ kind: r.kind, v: { id: r.id, name: r.name, memo: r.memo, status: r.status, error: r.error, hasPhoto: !!r.photo, draws: r.draws, art: r.art ? JSON.parse(r.art) as RoomArt : null } }));
   return { id: h.id, slug: h.slug, name: h.name, status: h.status, roomsMax: h.rooms_max, expires: h.expires, config: JSON.parse(h.config) as HouseConfig,
-    rooms: roomsOf(h.id).map(r => ({ id: r.id, name: r.name, memo: r.memo, status: r.status, error: r.error, hasPhoto: !!r.photo, draws: r.draws, art: r.art ? JSON.parse(r.art) as RoomArt : null })) };
+    rooms: all.filter(r => r.kind === 'room').map(r => r.v), door: all.find(r => r.kind === 'door')?.v ?? null };
 }
-export function toHouse(v: HouseView): House { return { name: v.name, ...v.config, rooms: v.rooms.filter(r => r.art).map(r => ({ ...r.art!, id: r.id, name: r.name })) }; }
+export function toHouse(v: HouseView): House { return { name: v.name, ...v.config, door: doorOf(v), rooms: v.rooms.filter(r => r.art).map(r => ({ ...r.art!, id: r.id, name: r.name })) }; }
 export function bySlug(slug: string, viewer?: string) {
   const h = one<HouseRow>(SQL + 'h.slug=?', slug); if (!h || h.paid !== 'paid') return null;
   const owner = h.user_id === viewer;

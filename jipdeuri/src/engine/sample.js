@@ -198,7 +198,7 @@ e 82 110 34 6 #F3E9D6
 e 82 110 30 4 #E9D7B6`;
 
 export const SAMPLE = {
-  name: '모카네 집', sub: '고양이 모카와 사는 첫 자취방', home: 'apt', door: 'green',
+  name: '모카네 집', sub: '고양이 모카와 사는 첫 자취방', home: 'apt', door: null,
   guide: { kind: 'cat', name: '모카', color: '#F2A65A' },
   rooms: [
     { id:'s1', name:'거실', where:'거실', stand:128, tags:['초록 소파','해 드는 창'], alt:'주황 커튼이 달린 창과 초록 소파, 큰 화분이 있는 거실',

@@ -7,7 +7,7 @@ import { FX, H, parseDraw, W } from '@/engine/scene.js';
 import { LIVING_DRAW, SAMPLE } from '@/engine/sample.js';
 import { one, run } from './db';
 import { dropPhoto, photoPath, type RoomRow } from './houses';
-import type { Fx, RoomArt, Scene } from './types';
+import type { Fx, Rect, RoomArt, Scene } from './types';
 
 const FXS = Object.keys(FX) as [Fx, ...Fx[]];
 const Out = z.object({
@@ -20,6 +20,19 @@ const Out = z.object({
   draw: z.string().describe('그림 명령. 한 줄에 하나'),
   spots: z.array(z.object({ name: z.string(), x: z.number(), y: z.number(), w: z.number(), h: z.number(), fx: z.enum(FXS), say: z.string() })).describe('눌러 볼 물건 3~6개. 배열 순서가 draw 안의 k 번호(1부터)')
 });
+
+/* 현관문은 그림에 더해 문짝 자리를 함께 받아요 */
+const DoorOut = Out.extend({
+  leaf: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).describe('열리는 문짝의 네모. 문틀은 빼고 문짝만'),
+  hinge: z.enum(['left', 'right']).describe('경첩이 달린 쪽. 손잡이 반대쪽'),
+  color: z.string().describe('문짝의 대표 색 #RRGGBB')
+});
+const DOOR_ASK = `이 사진은 집의 현관문이다. 손님이 두드리는 첫 화면이 되도록 닫힌 문을 정면에서 그려 줘.
+- 문이 화면 가운데에 온다. 문짝은 가로 40~64칸, 세로 70~88칸이고 아랫변은 y 100에 닿는다. 바닥은 y 100부터 120까지다.
+- 문짝의 색, 재질, 유리나 살 무늬, 손잡이 모양과 위치를 사진대로 그린다. 문틀과 벽, 문 옆에 있는 물건도 알아볼 수 있게 넣는다.
+- 문이 열릴 때 문짝 네모(leaf)만 접힌다. 그러니 문짝 앞을 가리는 물건은 그리지 말고, leaf는 그린 문짝과 정확히 맞춘다. 문이 두 짝이면 손잡이가 있는 한 짝만 leaf로 한다.
+- 호수, 이름표, 비밀번호가 보이는 숫자, 택배 송장은 그리지 않는다. spots는 빈 배열로 둔다.`;
+export function cleanLeaf(v: unknown[]): Rect { const n = v.map(x => Math.round(Number(x)) || 0), x = clamp(n[0], 0, W - 20), y = clamp(n[1], 0, 70); return [x, y, clamp(n[2], 20, W - x), clamp(n[3], 40, 112 - y)]; }
 
 const SYSTEM = `너는 집 사진을 보고 도트 그림으로 다시 그리는 화가다. 결과는 '온라인 집들이'라는 서비스에서 작은 안내 친구가 돌아다니는 방의 배경이 된다. 집주인이 "우리 집이다!" 하고 알아보는 것이 가장 중요하다.
 
@@ -62,33 +75,37 @@ ${LIVING_DRAW}`;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, Math.round(n)));
 
 async function byAI(r: RoomRow, photo: Buffer): Promise<RoomArt> {
+  const door = r.kind === 'door';
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, authToken: null, timeout: 10 * 60e3, maxRetries: 2 });
   const stream = client.beta.messages.stream({
     model: 'claude-opus-5-6', max_tokens: 40000,
     betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-    output_config: { effort: 'medium', format: betaZodOutputFormat(Out) },
+    output_config: { effort: 'medium', format: betaZodOutputFormat(door ? DoorOut : Out) },
     system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: [
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: photo.toString('base64') } },
-      { type: 'text', text: `방 이름: ${r.name}\n집주인의 이야기: ${r.memo || '(없음)'}\n\n이 방을 그려 줘.` }
+      { type: 'text', text: door ? DOOR_ASK : `방 이름: ${r.name}\n집주인의 이야기: ${r.memo || '(없음)'}\n\n이 방을 그려 줘.` }
     ] }]
   });
   const msg = await stream.finalMessage();
   console.log('draw', r.id, msg.stop_reason, 'in', msg.usage.input_tokens, 'out', msg.usage.output_tokens);
   if (msg.stop_reason !== 'end_turn') throw new Error('stop: ' + msg.stop_reason);
-  const o = Out.parse(JSON.parse(msg.content.map(b => (b.type === 'text' ? b.text : '')).join('')));
+  const raw = JSON.parse(msg.content.map(b => (b.type === 'text' ? b.text : '')).join('')), o = Out.parse(raw), d = door ? DoorOut.parse(raw) : null;
   const { ops, bad } = parseDraw(o.draw);
   if (ops.length < 30 || bad > ops.length * .2) throw new Error(`그림 명령이 부족해요: ${ops.length}/${bad}`);
   return {
     where: o.where.slice(0, 20), alt: o.alt.slice(0, 200), line: o.line.slice(0, 200), hint: o.hint.slice(0, 200), tags: o.tags.slice(0, 3).map(t => t.slice(0, 20)), stand: clamp(o.stand, 14, 146),
     scene: { type: 'ops', draw: o.draw.slice(0, 40000) },
+    ...(d ? { leaf: cleanLeaf([d.leaf.x, d.leaf.y, d.leaf.w, d.leaf.h]), hinge: d.hinge, ...(/^#[0-9a-fA-F]{6}$/.test(d.color) ? { color: d.color } : {}) } : {}),
     /* 순서가 그림 속 물건 번호라서 빼지 않고 자리만 다듬어요 */
     spots: o.spots.slice(0, 8).map(s => { const x = clamp(s.x, 0, W - 10), y = clamp(s.y, 0, H - 10); return { name: s.name.slice(0, 20), say: s.say.slice(0, 160), fx: s.fx, r: [x, y, clamp(s.w, 10, W - x), clamp(s.h, 10, H - y)] as [number, number, number, number] }; })
   };
 }
 
 /* 사진을 160x120칸, 스물여덟 색으로 바꿔요. AI 없이도 되고 돈이 들지 않아요. */
-export async function pixelate(photo: Buffer): Promise<Scene> {
+export async function pixelate(photo: Buffer, tall = false): Promise<Scene> {
+  /* 현관문은 위아래가 잘리면 안 되니, 세로 사진은 높이에 맞추고 양옆을 이어 붙여요. */
+  if (tall) { const a = await sharp(photo).resize({ height: H * 4 }).toBuffer({ resolveWithObject: true }), gap = W * 4 - a.info.width; if (gap > 0) { const l = Math.min(a.info.width, gap >> 1), r = Math.min(a.info.width, gap - (gap >> 1)); photo = await sharp(a.data).extend({ left: l, right: r, extendWith: 'mirror' }).png().toBuffer(); } }
   const { data } = await sharp(photo).resize(W, H, { fit: 'cover', kernel: 'lanczos3' }).median(3).modulate({ saturation: 1.25, brightness: 1.06 }).removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
   const N = W * H, K = 28, px = (i: number) => [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]];
   const cen: number[][] = [px(Math.floor(N / 2))], near = new Float64Array(N).fill(Infinity), id = new Uint8Array(N);
@@ -110,7 +127,7 @@ export async function drawRoom(roomId: string, mode: 'ai' | 'pixel') {
     if (mode === 'ai') art = await byAI(r, photo);
     else {
       const old = r.art ? JSON.parse(r.art) as RoomArt : null;
-      art = { where: r.name, line: r.memo || `여기는 ${r.name}. 천천히 구경해.`, hint: '눌러 보고 싶은 물건을 찾아봐.', alt: r.name + ' 사진을 도트로 바꾼 그림', tags: [], stand: 130, spots: [], ...(old?.scene.type === 'pixels' ? old : {}), scene: await pixelate(photo) };
+      art = { where: r.name, line: r.memo || `여기는 ${r.name}. 천천히 구경해.`, hint: '눌러 보고 싶은 물건을 찾아봐.', alt: r.name + ' 사진을 도트로 바꾼 그림', tags: [], stand: 130, spots: [], ...(old?.scene.type === 'pixels' ? old : {}), scene: await pixelate(photo, r.kind === 'door'), ...(r.kind === 'door' ? { leaf: old?.leaf ?? [52, 14, 56, 88] as Rect, hinge: old?.hinge ?? 'left' as const } : {}) };
     }
     /* 이미 집들이를 연 집이면 다시 그린 사진도 남기지 않아요. */
     if (one("SELECT id FROM houses WHERE id=? AND status='open'", r.house_id)) await dropPhoto(roomId);

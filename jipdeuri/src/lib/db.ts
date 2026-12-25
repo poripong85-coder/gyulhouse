@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REF
   status TEXT NOT NULL DEFAULT 'pending', payment_key TEXT, method TEXT, house_id TEXT, created INTEGER NOT NULL, paid_at INTEGER, canceled_at INTEGER);
 CREATE TABLE IF NOT EXISTS houses(id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL, user_id TEXT NOT NULL REFERENCES users(id), order_id TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL, config TEXT NOT NULL, rooms_max INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'draft', created INTEGER NOT NULL, expires INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY, house_id TEXT NOT NULL REFERENCES houses(id) ON DELETE CASCADE, pos INTEGER NOT NULL, name TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY, house_id TEXT NOT NULL REFERENCES houses(id) ON DELETE CASCADE, pos INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'room', name TEXT NOT NULL,
   memo TEXT NOT NULL DEFAULT '', photo INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'photo', error TEXT NOT NULL DEFAULT '', art TEXT,
   draws INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, house_id TEXT NOT NULL REFERENCES houses(id) ON DELETE CASCADE, name TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL);
@@ -26,6 +26,8 @@ export function db(): DatabaseSync {
     const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
     const d = new DatabaseSync(path.join(DATA_DIR, 'jipdeuri.db'));
     d.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;' + SCHEMA);
+    /* 현관문 칸이 생기기 전에 만든 데이터 */
+    if (!d.prepare('PRAGMA table_info(rooms)').all().some(c => c.name === 'kind')) d.exec("ALTER TABLE rooms ADD COLUMN kind TEXT NOT NULL DEFAULT 'room'");
     g.__jipdb = d;
   }
   return g.__jipdb;

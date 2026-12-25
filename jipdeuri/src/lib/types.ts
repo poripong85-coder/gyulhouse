@@ -1,9 +1,12 @@
+export type Rect = [number, number, number, number];
 export type Fx = 'look' | 'light' | 'steam' | 'water' | 'chime' | 'eat' | 'open' | 'rest';
-export type Spot = { name: string; r: [number, number, number, number]; say: string; fx: Fx };
+export type Spot = { name: string; r: Rect; say: string; fx: Fx };
 export type Scene = { type: 'ops'; draw: string } | { type: 'pixels'; palette: string[]; data: string };
-export type RoomArt = { where: string; line: string; hint: string; alt: string; tags: string[]; stand: number; spots: Spot[]; scene: Scene };
+export type RoomArt = { where: string; line: string; hint: string; alt: string; tags: string[]; stand: number; spots: Spot[]; scene: Scene; leaf?: Rect; hinge?: 'left' | 'right'; color?: string };
+/* 사진에 맞춘 현관문. leaf는 그림 속 문짝 자리예요. */
+export type Door = { scene: Scene; leaf: Rect; hinge: 'left' | 'right'; color?: string };
 export type Guide = { kind: string; name: string; color: string };
-export type HouseConfig = { sub: string; door: string; home: string; guide: Guide; ending: string };
-export type House = { name: string; sub: string; door: string; home: string; guide: Guide; ending: string; rooms: (RoomArt & { id: string; name: string })[] };
+export type HouseConfig = { sub: string; door: 'plain' | 'photo'; home: string; guide: Guide; ending: string };
+export type House = { name: string; sub: string; door: Door | null; home: string; guide: Guide; ending: string; rooms: (RoomArt & { id: string; name: string })[] };
 export type RoomView = { id: string; name: string; memo: string; status: 'photo' | 'drawing' | 'done' | 'failed'; error: string; hasPhoto: boolean; draws: number; art: RoomArt | null };
-export type HouseView = { id: string; slug: string; name: string; status: 'draft' | 'open'; roomsMax: number; expires: number; config: HouseConfig; rooms: RoomView[] };
+export type HouseView = { id: string; slug: string; name: string; status: 'draft' | 'open'; roomsMax: number; expires: number; config: HouseConfig; rooms: RoomView[]; door: RoomView | null };

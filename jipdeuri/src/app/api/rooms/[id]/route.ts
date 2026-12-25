@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { FX, H, W } from '@/engine/scene.js';
 import { run } from '@/lib/db';
+import { cleanLeaf } from '@/lib/draw';
 import { ownRoom, photoPath } from '@/lib/houses';
 import { api, body, needUser, Oops, text } from '@/lib/http';
 import type { Fx, RoomArt, Spot } from '@/lib/types';
@@ -17,6 +18,8 @@ export const PATCH = api<P>(async (req, p) => {
     a.spots = b.spots.slice(0, 10).map((s): Spot => { const q = (s || {}) as Record<string, unknown>, r = Array.isArray(q.r) ? q.r : [], x = n(r[0], 0, W - 6), y = n(r[1], 0, H - 6); return { name: text(q.name, 20) || '물건', say: text(q.say, 160), fx: Object.hasOwn(FX, String(q.fx)) ? q.fx as Fx : 'look', r: [x, y, n(r[2], 6, W - x), n(r[3], 6, H - y)] }; });
     art = JSON.stringify(a);
   }
+  /* 현관문: 열리는 문짝 자리와 경첩 쪽 */
+  if (art && room.kind === 'door' && Array.isArray(b.leaf)) art = JSON.stringify({ ...JSON.parse(art) as RoomArt, leaf: cleanLeaf(b.leaf), hinge: b.hinge === 'right' ? 'right' : 'left' });
   run('UPDATE rooms SET name=?, memo=?, art=? WHERE id=?', name, memo, art, room.id);
 });
 export const DELETE = api<P>(async (_req, p) => {

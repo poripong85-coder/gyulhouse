@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DOORS, GUIDES, HOMES, painter } from '@/engine/house.js';
+import { GUIDES, HOMES, painter, PLAIN_DOOR } from '@/engine/house.js';
 import { FX } from '@/engine/scene.js';
 import type { Fx, House, HouseConfig, HouseView, RoomView, Spot } from '@/lib/types';
+import { doorOf } from '@/lib/door';
 import { call, say } from './client';
 import { HouseStage } from './HouseStage';
 
@@ -82,24 +83,56 @@ function RoomCard({ r, ai, max, reload, fail, keep }: { r: RoomView; ai: boolean
   );
 }
 
-function Decor({ h, save, next }: { h: HouseView; save: (d: object) => Promise<boolean>; next: () => void }) {
+/* 안내 친구 얼굴 */
+function Friend({ kind, color }: { kind: string; color: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { const x = ref.current!.getContext('2d')!; x.clearRect(0, 0, 15, 17); painter(x, true).guide({ x: 7, y: 16, scale: 1 }, 0, { kind, color }); }, [kind, color]);
+  return <canvas ref={ref} width={15} height={17} aria-hidden="true" />;
+}
+
+function DoorCard({ h, ai, max, reload, fail }: { h: HouseView; ai: boolean; max: number; reload: () => Promise<void>; fail: (s: string) => void }) {
+  const d = h.door, [busy, setBusy] = useState(false), drawing = d?.status === 'drawing', left = max - (d?.draws || 0), leaf = d?.art?.leaf, hinge = d?.art?.hinge || 'left';
+  const go = async (fn: () => Promise<unknown>) => { setBusy(true); fail(''); try { await fn(); await reload(); } catch (x) { fail(say(x)); } setBusy(false); };
+  const upload = (f?: File) => { if (f) void go(async () => {
+    const b = new FormData(); b.set('photo', await shrink(f), 'photo.jpg'); b.set('kind', 'door');
+    const id = d ? d.id : (await call<{ id: string }>(`/api/houses/${h.id}/rooms`, 'POST', b)).id; if (d) await call(`/api/rooms/${id}/photo`, 'POST', b);
+    if (!ai) await call(`/api/rooms/${id}/draw`, 'POST', { mode: 'pixel' });
+  }); };
+  const set = (p: object) => go(() => call('/api/rooms/' + d!.id, 'PATCH', { leaf, hinge, ...p }));
+  return (
+    <div className="room door-card">
+      <label className="drop"><b>{busy ? '잠시만요' : d ? '문 사진 바꾸기' : '현관문 사진 올리기'}</b><span>문 전체가 보이게 정면에서 찍어 주세요. 호수나 비밀번호 숫자는 안 보이게요.</span><input type="file" className="sr" accept="image/*" disabled={busy || drawing} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
+      {drawing && <p className="note" role="status">문을 그리는 중이에요. 몇 분 걸릴 수 있고, 화면을 닫아도 계속 그려요.</p>}
+      {d?.error && !drawing && <p className="err">{d.error}</p>}
+      {d?.hasPhoto && !drawing && <div className="row">{ai && left > 0 && <button type="button" className={'btn small' + (d.art ? ' ghost' : '')} disabled={busy} onClick={() => go(() => call(`/api/rooms/${d.id}/draw`, 'POST', { mode: 'ai' }))}>{d.art ? `다시 그리기 (${left}번 남음)` : '문 그리기'}</button>}{ai && d.art?.scene.type !== 'ops' && <button type="button" className="btn ghost small" disabled={busy} onClick={() => go(() => call(`/api/rooms/${d.id}/draw`, 'POST', { mode: 'pixel' }))}>사진 그대로 도트로</button>}</div>}
+      {d?.art && leaf && !drawing && <>
+        <p className="soft">주황 네모가 열리는 문짝이에요. 어긋나면 그림 위를 끌어서 다시 그려 주세요.</p>
+        <Paint room={d} spots={[{ name: '문짝', say: '', fx: 'open', r: leaf }]} sel={0} onDraw={r => set({ leaf: r })} />
+        <fieldset className="f"><legend>손잡이 쪽</legend><div className="pick"><label><input type="radio" name="hinge" checked={hinge === 'right'} disabled={busy} onChange={() => set({ hinge: 'right' })} />왼쪽</label><label><input type="radio" name="hinge" checked={hinge === 'left'} disabled={busy} onChange={() => set({ hinge: 'left' })} />오른쪽</label></div></fieldset>
+      </>}
+    </div>
+  );
+}
+
+function Decor({ h, save, next, ai, max, reload, fail }: { h: HouseView; ai: boolean; max: number; reload: () => Promise<void>; fail: (s: string) => void; save: (d: object) => Promise<boolean>; next: () => void }) {
   const [name, setName] = useState(h.name), [c, setC] = useState<HouseConfig>(h.config), [busy, setBusy] = useState(false), dirty = useRef(false), last = useRef<() => void>(() => {});
   const flush = async () => { if (!dirty.current || !name.trim()) return true; dirty.current = false; const ok = await save({ name, ...c }); if (!ok) dirty.current = true; return ok; };
   /* 저장을 안 누르고 다른 칸으로 가도 고른 것이 남아요. */
   useEffect(() => { last.current = () => { void flush(); }; });
   useEffect(() => () => last.current(), []);
   const set = (p: Partial<HouseConfig>) => { setC({ ...c, ...p }); dirty.current = true; }, G = GUIDES as Record<string, { name: string; colors: string[] }>;
-  const preview: House = { name, ...c, rooms: [] };
+  const preview: House = { name, ...c, door: doorOf({ config: c, door: h.door }), rooms: [] };
   return (
     <div className="narrow">
       <DoorPreview house={preview} />
       <div className="card">
         <label className="f">집 이름<input value={name} maxLength={20} onChange={e => { setName(e.target.value); dirty.current = true; }} /></label>
         <label className="f">한 줄 소개<input value={c.sub} maxLength={40} placeholder="예: 동글동글 알록달록, 우리의 첫 집" onChange={e => set({ sub: e.target.value })} /></label>
-        <fieldset className="f"><legend>안내 친구</legend><div className="pick">{Object.entries(G).map(([k, g]) => <label key={k}><input type="radio" name="kind" checked={c.guide.kind === k} onChange={() => set({ guide: { kind: k, color: g.colors[0], name: Object.values(G).some(x => x.name === c.guide.name) ? g.name : c.guide.name } })} />{g.name}</label>)}</div></fieldset>
-        <fieldset className="f"><legend>친구 색</legend><div className="pick">{G[c.guide.kind].colors.map((x, i) => <label key={x}><input type="radio" name="color" aria-label={`색 ${i + 1}`} checked={c.guide.color === x} onChange={() => set({ guide: { ...c.guide, color: x } })} /><span className="swatch" style={{ background: x }} /></label>)}</div></fieldset>
+        <fieldset className="f"><legend>안내 친구</legend><div className="pick friends">{Object.entries(G).map(([k, g]) => <label key={k}><input type="radio" className="sr" name="kind" checked={c.guide.kind === k} onChange={() => set({ guide: { kind: k, color: g.colors[0], name: Object.values(G).some(x => x.name === c.guide.name) ? g.name : c.guide.name } })} /><Friend kind={k} color={c.guide.kind === k ? c.guide.color : g.colors[0]} />{g.name}</label>)}</div></fieldset>
+        <fieldset className="f"><legend>친구 색</legend><div className="pick">{(G[c.guide.kind] || G.cat).colors.map((x, i) => <label key={x}><input type="radio" name="color" aria-label={`색 ${i + 1}`} checked={c.guide.color === x} onChange={() => set({ guide: { ...c.guide, color: x } })} /><span className="swatch" style={{ background: x }} /></label>)}</div></fieldset>
         <label className="f">친구 이름<input value={c.guide.name} maxLength={8} onChange={e => set({ guide: { ...c.guide, name: e.target.value } })} /></label>
-        <fieldset className="f"><legend>현관문</legend><div className="pick">{Object.entries(DOORS).map(([k, d]) => <label key={k}><input type="radio" name="door" checked={c.door === k} onChange={() => set({ door: k })} /><span className="swatch" style={{ background: d.wood }} />{d.name}</label>)}</div></fieldset>
+        <fieldset className="f"><legend>현관문</legend><div className="pick"><label><input type="radio" name="door" checked={c.door === 'plain'} onChange={() => set({ door: 'plain' })} />일반 문</label><label><input type="radio" name="door" checked={c.door === 'photo'} onChange={() => set({ door: 'photo' })} />우리 집 문 사진에 맞추기</label></div></fieldset>
+        {c.door === 'photo' && <DoorCard h={h} ai={ai} max={max} reload={reload} fail={fail} />}
         <fieldset className="f"><legend>집 모양</legend><div className="pick">{Object.entries(HOMES).map(([k, n]) => <label key={k}><input type="radio" name="home" checked={c.home === k} onChange={() => set({ home: k })} />{n}</label>)}</div></fieldset>
         <label className="f">헤어질 때 하는 말<textarea value={c.ending} maxLength={160} placeholder="비워 두면 방명록을 부탁하는 인사를 해요" onChange={e => set({ ending: e.target.value })} /></label>
         <button className="btn" disabled={busy || !name.trim()} onClick={async () => { setBusy(true); if (await flush()) next(); else setBusy(false); }}>저장하고 다음으로</button>
@@ -110,7 +143,7 @@ function Decor({ h, save, next }: { h: HouseView; save: (d: object) => Promise<b
 function DoorPreview({ house }: { house: House }) {
   const ref = useRef<HTMLCanvasElement>(null), out = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const p = painter(ref.current!.getContext('2d')!, true), look = house.guide; p.door(1, { open: 1, sil: 0, shake: 0 }, house.door, look, null); p.guide({ x: 86, y: 113 }, 0, look);
+    const p = painter(ref.current!.getContext('2d')!, true), look = house.guide; p.door(1, { open: 1, sil: 0, shake: 0 }, house.door, look, null); p.guide({ x: (house.door?.leaf || PLAIN_DOOR.leaf).reduce((v, n, i) => (i === 0 ? n : i === 2 ? v + n / 2 : v), 0) + 8, y: 113 }, 0, look);
     const q = painter(out.current!.getContext('2d')!, true); q.outside(1, house.home, look, house.door, true, false);
   });
   return <div className="pair"><canvas ref={ref} width={160} height={120} className="paint" role="img" aria-label="현관문 미리보기" /><canvas ref={out} width={160} height={120} className="paint" role="img" aria-label="집 바깥 미리보기" /></div>;
@@ -119,7 +152,7 @@ function DoorPreview({ house }: { house: House }) {
 export function Maker({ first, ai, base, draws }: { first: HouseView; ai: boolean; base: string; draws: number }) {
   const [h, setH] = useState(first), [tab, setTab] = useState(0), [err, setErr] = useState(''), [up, setUp] = useState(''), [copied, setCopied] = useState(false);
   const reload = useCallback(async () => setH(await call<HouseView>('/api/houses/' + first.id)), [first.id]);
-  const drawing = h.rooms.some(r => r.status === 'drawing'), done = h.rooms.filter(r => r.art).length;
+  const drawing = [...h.rooms, h.door].some(r => r?.status === 'drawing'), done = h.rooms.filter(r => r.art).length;
   useEffect(() => { if (!drawing) return; const t = setInterval(() => reload().catch(() => {}), 2500); return () => clearInterval(t); }, [drawing, reload]);
   const save = async (d: object) => { setErr(''); try { setH(await call<HouseView>('/api/houses/' + h.id, 'PATCH', d)); return true; } catch (x) { setErr(say(x)); return false; } };
   const pending = useRef<Promise<unknown>>(Promise.resolve()), keep = (p: Promise<unknown>) => (pending.current = Promise.all([pending.current, p]));
@@ -130,7 +163,7 @@ export function Maker({ first, ai, base, draws }: { first: HouseView; ai: boolea
   }
   const todo = h.rooms.filter(r => !r.art && r.hasPhoto && r.status !== 'drawing'), link = `${base}/h/${h.slug}`;
   const drawAll = async () => { setErr(''); await pending.current; for (const r of todo) try { await call(`/api/rooms/${r.id}/draw`, 'POST', { mode: ai ? 'ai' : 'pixel' }); } catch (x) { setErr(say(x)); } await reload().catch(() => {}); };
-  const house: House = { name: h.name, ...h.config, rooms: h.rooms.filter(r => r.art).map(r => ({ ...r.art!, id: r.id, name: r.name })) };
+  const house: House = { name: h.name, ...h.config, door: doorOf(h), rooms: h.rooms.filter(r => r.art).map(r => ({ ...r.art!, id: r.id, name: r.name })) };
   return (
     <div className="narrow">
       <h1>{h.name}</h1>
@@ -143,7 +176,7 @@ export function Maker({ first, ai, base, draws }: { first: HouseView; ai: boolea
         {h.rooms.map(r => <RoomCard key={r.id} r={r} ai={ai} max={draws} reload={reload} fail={setErr} keep={keep} />)}
         {done > 0 && !drawing && <button className="btn" onClick={() => setTab(1)}>다음: 꾸미기</button>}
       </>}
-      {tab === 1 && <Decor h={h} save={save} next={() => setTab(2)} />}
+      {tab === 1 && <Decor h={h} save={save} next={() => setTab(2)} ai={ai} max={draws} reload={reload} fail={setErr} />}
       {tab === 2 && (done === 0 ? <div className="card"><h2>아직 그린 방이 없어요</h2><p>방 사진을 올리고 하나 이상 그리면 집들이를 열 수 있어요.</p><button className="btn" onClick={() => setTab(0)}>방 사진 올리러 가기</button></div> : <>
         <div className="card peel">
           {h.status === 'open' ? <><h2>집들이가 열렸어요!</h2><p>링크를 아는 사람만 들어올 수 있고, 검색에는 나오지 않아요. {new Date(h.expires).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' })}까지 열려 있어요.</p><input readOnly value={link} aria-label="집 주소" onFocus={e => e.target.select()} />

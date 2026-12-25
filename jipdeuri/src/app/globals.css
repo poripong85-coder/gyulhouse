@@ -144,3 +144,5 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
 details{border-top:2px dashed var(--ink-soft);padding:12px 0}summary{cursor:pointer;font-family:var(--display);font-size:18px}details p{margin-top:8px}
 @media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps li:nth-child(3){border-left:0}.steps li:nth-child(n+3){border-top:3px solid var(--ink)}}
+.pick.friends{display:grid;grid-template-columns:repeat(5,minmax(0,84px));gap:6px}.friends label{flex-direction:column;justify-content:center;gap:4px;padding:8px 2px;font-size:14px;white-space:nowrap}.friends canvas{width:45px;height:51px;image-rendering:pixelated}
+.door-card{border:2px dashed var(--ink-soft);padding:12px}

@@ -7,7 +7,7 @@ export const PLANS: Record<PlanId, { name: string; price: number; rooms: number;
 export const DRAWS_PER_ROOM = 3;      // 방마다 AI가 그려 주는 횟수
 export const ATTEMPTS_PER_ROOM = 6;   // 실패까지 합친 상한
 export const OPEN_DAYS = 365;
-export const CONTACT = 'poripong85@gmail.com';
+export const CONTACT = process.env.CONTACT_EMAIL || '(문의 이메일 준비 중)';
 
 /* 유료로 열기 전에 꼭 채워 주세요. 비어 있으면 화면 아래에 '준비 중'으로 나와요. */
 export const BUSINESS = { company: '', owner: '', bizNo: '', salesNo: '', address: '', phone: '' };

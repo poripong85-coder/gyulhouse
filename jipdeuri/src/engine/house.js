@@ -6,20 +6,59 @@ const BODY = {
   gyul: ["......kk.....",".....kgGk....","...kkkkkkk...","..klloooook..",".klleoooeook.",".klloooooook.",".klppomoppok.",".kllooMooook.","..klooooook..","...kkkkkkk..."],
   cat:  ["..kk.....kk..","..kok...kok..","..koskkksok..","..klloooook..",".klleoooeook.",".klloooooook.","kklppomoppokk",".kllooMooook.","..klooooook..","...kkkkkkk..."],
   dog:  [".............","..kkkkkkkkk..",".ksllooooosk.","kssllooooossk","kssleoooeossk","kssloooooossk",".kkppomoppkk.",".kllooMooook.","..klooooook..","...kkkkkkk..."],
-  bunny:["..kopk.kpok..","..kopk.kpok..","..kookkkook..","..klloooook..",".klleoooeook.",".klloooooook.",".klppomoppok.",".kllooMooook.","..klooooook..","...kkkkkkk..."]
+  bunny:["..kopk.kpok..","..kopk.kpok..","..kookkkook..","..klloooook..",".klleoooeook.",".klloooooook.",".klppomoppok.",".kllooMooook.","..klooooook..","...kkkkkkk..."],
+  bear: [".kkk.....kkk.",".koskkkkksok.","..klloooook..",".klloooooook.",".klleoooeook.",".kllowkwoook.",".klppwmwppok.",".kllooMooook.","..klooooook..","...kkkkkkk..."],
+  chick:["......kk.....",".....kk......","...kkkkkkk...","..klloooook..",".klleoooeook.",".kllobbboook.",".klppoboppok.","kkllooMooookk","..klooooook..","...kkkkkkk..."]
 };
 const EARS = { bunny:["...kk...kk...","..kook.kook..","..kopk.kpok..","..kopk.kpok.."] };
+/* 손님을 맞는 안내 친구. 귤 하우스의 귤(gyul)은 귤 하우스 전용이라 고르는 목록에는 없어요. */
 export const GUIDES = {
-  gyul:{ name:'귤', colors:['#F98A1C','#FFC93C','#8CC152'] }, cat:{ name:'고양이', colors:['#F2A65A','#8E8A84','#FFFFFF','#4A4340'] },
-  dog:{ name:'강아지', colors:['#E8C48A','#FFFFFF','#A5713F','#6B5A4D'] }, bunny:{ name:'토끼', colors:['#FFFFFF','#F7C6D0','#C9B7A2','#8E8A84'] }
+  cat:{ name:'고양이', colors:['#F2A65A','#8E8A84','#FFFFFF','#4A4340'] }, dog:{ name:'강아지', colors:['#E8C48A','#FFFFFF','#A5713F','#6B5A4D'] },
+  bear:{ name:'곰돌이', colors:['#B98354','#F3E3C8','#8A5A3C','#F5CDB6'] }, chick:{ name:'병아리', colors:['#FFD84A','#FFF1B8','#FFB65C','#FFFFFF'] },
+  bunny:{ name:'토끼', colors:['#FFFFFF','#F7C6D0','#C9B7A2','#8E8A84'] }
 };
-export const DOORS = {
-  cherry:{ name:'체리나무', wood:'#8E4B30', dark:'#6A3420', light:'#A0583A', grain:'#98523A' },
-  oak:{ name:'참나무', wood:'#D3A56C', dark:'#9C7040', light:'#E2BC88', grain:'#C8985C' },
-  white:{ name:'하얀 문', wood:'#F4F1EA', dark:'#B9B1A3', light:'#FFFFFF', grain:'#E6E1D6' },
-  green:{ name:'초록 문', wood:'#4F7F5B', dark:'#2F5239', light:'#669A73', grain:'#467352' },
-  navy:{ name:'남색 문', wood:'#3E5478', dark:'#26364F', light:'#54709C', grain:'#374B6C' }
-};
+/* 문 사진이 없을 때 쓰는 평범한 문. leaf는 열리는 문짝 자리, hinge는 경첩이 달린 쪽이에요. */
+export const PLAIN_DOOR = { leaf:[54,16,52,84], hinge:'left', color:'#C89B6C', scene:{ type:'ops', draw:`r 0 0 160 100 #F1ECE2
+r 0 0 160 3 #E3DCCF
+r 0 95 160 5 #FFFFFF
+r 0 94 160 1 #DDD5C7
+r 0 100 160 20 #D6CFC3
+r 0 100 160 1 #B9B0A2
+g 0 101 160 19 20 #C7BFB2
+r 48 10 64 90 #3B2416
+r 49 11 62 89 #FBF8F1
+r 53 15 54 85 #3B2416
+r 54 16 52 84 #C89B6C
+r 54 16 52 1 #DDB68B
+s 58 18 46 80 9 #BE9061 v
+r 60 23 40 30 #A87C50
+r 61 24 38 28 #D2A777
+r 61 24 38 1 #E3BE93
+r 60 60 40 33 #A87C50
+r 61 61 38 31 #D2A777
+r 61 61 38 1 #E3BE93
+r 98 52 6 9 #3B2416
+r 99 53 4 7 #D9D5CC
+r 92 55 9 3 #3B2416
+r 93 56 8 1 #F4F2EC
+e 80 32 1 1 #3B2416
+r 116 44 7 11 #3B2416
+r 117 45 5 9 #FFFFFF
+e 119 48 1 1 #8E8A84
+r 56 105 48 8 #3B2416
+r 57 106 46 6 #B9A37E
+s 59 106 43 6 3 #A8916B v
+r 128 86 16 17 #3B2416
+r 129 87 14 15 #F7F2E8
+r 129 87 14 2 #E4DCCB
+l 136 87 130 68 #3F7A44
+l 136 87 136 62 #3F7A44
+l 136 87 143 70 #3F7A44
+e 130 67 4 4 #4E9A56
+e 136 60 4 5 #5AA65A
+e 143 69 4 4 #4E9A56
+e 135 74 4 3 #6DB466` } };
+const doorOf = d => (d && typeof d === 'object' && d.scene && Array.isArray(d.leaf)) ? d : PLAIN_DOOR;
 export const HOMES = { apt:'아파트', house:'단독주택' };
 
 const mix = (hex, to, k) => { const p = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)); const a = p(hex), b = p(to); return '#' + a.map((v,i) => Math.round(v+(b[i]-v)*k).toString(16).padStart(2,'0')).join(''); };
@@ -99,7 +138,7 @@ export function painter(ctx, still){
 
   function guide(g, t, look){
     const base = look?.color || '#F98A1C', kind = BODY[look?.kind] ? look.kind : 'gyul', k = g.scale || 2;
-    const C = {k:INK, o:base, l:mix(base,'#FFFFFF',.32), p:'#FF7B7B', g:'#2F6E37', G:'#5AA65A', s:mix(base,INK,.35), e:INK, m:INK, M:'#A33A22'};
+    const C = {k:INK, o:base, l:mix(base,'#FFFFFF',.32), p:'#FF7B7B', g:'#2F6E37', G:'#5AA65A', s:mix(base,INK,.35), w:mix(base,'#FFFFFF',.7), b:'#F07F1F', e:INK, m:INK, M:'#A33A22'};
     const lift = g.lift || 0, ox = Math.round(g.x - 6.5*k), feet = Math.round(g.y - lift);
     const walk = g.moving ? Math.floor(t*8)%2 : 0, breathe = (!g.moving && !lift && !still && !g.sit) ? Math.floor(t*1.5)%2 : 0, up = walk || breathe;
     const oy = feet - (g.sit ? 16 : 17)*k - up*k, S = (cx,cy,col) => R(ox+cx*k, oy+cy*k, k, k, col);
@@ -116,39 +155,28 @@ export function painter(ctx, still){
     if (g.wave){ if (Math.floor(t*4)%4 < 2) sparkle(ox-3, oy+8*k, '#FFD23F'); else sparkle(ox+13*k+2, oy+10*k, '#FFD23F'); }
   }
 
-  function frosted(x,y,w,h){ R(x,y,w,h,'#DDE5E6'); for (let k=0;k<w;k+=2) R(x+k,y,1,h,'#C8D3D6'); R(x,y,w,1,'#F1F5F5'); }
-  function door(t, st, color, look, behind){
-    const D = DOORS[color] || DOORS.cherry;
-    R(0,0,W,100,'#EFECE6'); R(0,0,W,3,'#E3DFD7');
-    R(0,100,W,20,'#D6D1C7'); R(0,100,W,1,'#BDB6A9'); R(0,110,W,1,'#C7C1B5'); for (let x=10;x<W;x+=20) R(x,101,1,19,'#C7C1B5');
-    // 왼쪽: 우산꽂이와 벽 타일
-    R(0,62,38,38,'#F8F7F2'); for (let x=5;x<38;x+=6) R(x,62,1,38,'#D5D0C6'); for (let y=67;y<100;y+=6) R(0,y,38,1,'#D5D0C6'); R(0,61,38,1,'#CFC9BE');
-    line(17,66,20,92,'#3D7CC9'); line(18,66,21,92,'#3D7CC9'); line(26,68,23,92,look.color); line(27,68,24,92,look.color);
-    R(14,88,16,17,INK); R(15,89,14,15,'#A7B7A0'); R(15,89,14,2,'#C2D0BB');
-    // 오른쪽: 화분
-    R(134,88,18,17,INK); R(135,89,16,15,'#D98B6A'); R(135,89,16,3,'#E8A585');
-    for (const [x1,y1] of [[128,58],[136,48],[146,46],[155,60],[131,72],[154,74]]){ line(143,88,x1,y1,'#3F7A44'); ell(x1,y1,5,4,'#4E9A56'); ell(x1-1,y1-1,2,1,'#88C463'); }
-    ell(143,70,6,6,'#5AA65A'); ell(141,68,2,2,'#88C463');
-    const fx = 42 + (st.shake>0 ? (Math.floor(t*50)%2 ? 1 : -1) : 0), ix = fx+3, iy = 15;
-    R(fx,12,77,89,D.dark); R(fx+1,13,75,1,D.light);
-    R(ix,iy,71,85,'#FFE6B0'); R(ix+12,iy+20,32,46,'#FFD98E'); R(ix+14,iy+17,28,3,'#FFD98E'); R(ix+18,iy+15,20,2,'#FFD98E');
-    R(ix,iy+66,71,19,'#E2C08F'); R(ix,iy+66,71,1,'#CFA877'); R(ix,iy+73,71,1,'#D4B183');
-    alpha(.5+.1*Math.sin(t*2), () => ell(ix+52,iy+10,5,4,'#FFF6D6'));
+  /* 문 그림에서 문짝만 떼어 경첩 쪽으로 접으면 어떤 문이든 열려요. */
+  let cut = null;
+  function door(t, st, spec, look, behind){
+    const D = doorOf(spec), [x,y,w,h] = D.leaf, right = D.hinge === 'right', o = st.open, shake = st.shake>0 && !still ? (Math.floor(t*50)%2 ? 1 : -1) : 0;
+    scene(D.scene, t); tint(.8);
+    if (st.sil>.01 && o===0) alpha(st.sil*.9, () => { R(x+1,y+h-1,w-2,1,'#FFE08A'); R(x-2,y+h,w+4,1,'#FFF1C4'); });   // 문틈으로 새는 불빛
+    if (o<=0 && !shake) return behind?.();
+    cut = cut || document.createElement('canvas'); cut.width = w; cut.height = h; cut.getContext('2d').drawImage(ctx.canvas,x,y,w,h,0,0,w,h);
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    if (o<=0){ ctx.drawImage(cut,x+shake,y); ctx.restore(); return; }
+    ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+    const fl = Math.round(h*.78), cx = x+w/2;
+    R(x,y,w,h,'#FFE6B0'); ell(cx,y+h*.42,w*.3,h*.26,'#FFD98E'); R(cx-w*.3,y+h*.42,w*.6+1,fl-h*.42,'#FFD98E'); R(x,y+fl,w,h-fl,'#E2C08F'); R(x,y+fl,w,1,'#CFA877'); R(x,y+fl+7,w,1,'#D4B183');
+    alpha(.5+.1*Math.sin(t*2), () => ell(cx+w*.28,y+11,5,4,'#FFF6D6')); ctx.restore();
     behind?.();
-    const rx = ix+49; R(rx,iy,22,85,D.wood); R(rx,iy,1,85,D.dark); R(rx+19,iy+2,1,81,D.grain);
-    R(rx+4,iy+5,14,62,D.dark); frosted(rx+5,iy+6,12,60); R(rx+4,iy+70,14,12,D.dark); frosted(rx+5,iy+71,12,10);
-    const o = st.open, w = Math.max(5, Math.round(49*(1-.86*o))), s = w/49;
-    R(ix,iy,w,85,D.wood); for (const g of [3,17,30,44]) if (g*s<w-2) R(ix+Math.round(g*s),iy+2,1,81,D.grain);
-    const gx = ix+Math.round(6*s), gw = Math.max(1,Math.round(37*s));
-    R(gx-1,iy+6,gw+2,60,D.dark); frosted(gx,iy+7,gw,58); alpha(.18, () => R(gx,iy+7,gw,58,'#FFE6B0'));
-    if (st.sil>.01 && o<.3){ alpha(st.sil*.85*(1-o*3), () => ell(gx+gw/2,iy+57,8,6,look.color)); alpha(st.sil*.5, () => { for (let k=0;k<gw;k+=2) R(gx+k,iy+7,1,58,'#C8D3D6'); }); }
-    R(gx-1,iy+70,gw+2,13,D.dark); R(gx,iy+71,gw,11,D.light);
-    if (o<.5){ const hx = ix+w-6; R(hx,iy+40,2,10,'#CFCAC0'); R(hx-6,iy+43,7,2,'#A9A398'); R(hx-6,iy+42,6,1,'#E2DED6'); }
-    R(ix+w-1,iy,1,85,D.dark); if (o>0) alpha(o*.35, () => R(ix,iy,w,85,'#000')); R(fx,100,77,2,'#B5AFA4');
+    const n = Math.max(5,Math.round(w*(1-.86*o))), lx = right ? x+w-n : x;
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(cut,0,0,w,h,lx,y,n,h); ctx.restore();
+    alpha(o*.35, () => R(lx,y,n,h,'#000')); R(right ? lx : lx+n-1,y,1,h,INK);
   }
 
-  function outside(t, home, look, doorColor, lit, party){
-    const night = SKY===SKIES.night, col = look.color, D = DOORS[doorColor] || DOORS.cherry, warm = lit || night, pane = night ? '#3E4A6A' : '#A9CFE6';
+  function outside(t, home, look, spec, lit, party){
+    const night = SKY===SKIES.night, col = look.color, wood = doorOf(spec).color || PLAIN_DOOR.color, warm = lit || night, pane = night ? '#3E4A6A' : '#A9CFE6';
     R(0,0,W,H, SKY===SKIES.day ? '#DCEFF3' : SKY.sky); stars(60,0,100,50,12,t);
     if (night){ ell(104,16,4,4,'#FFF4C4'); ell(106,14,3,3,SKY.sky); }
     for (const [cx0,cy,sp] of [[20,12,3],[110,8,2],[150,24,4]]){ const cx = ((cx0+(still?0:t*sp))%190)-15; ell(cx,cy,7,2,'#FFFFFF'); ell(cx-4,cy-2,3,2,'#FFFFFF'); ell(cx+3,cy-2,4,2,'#FFFFFF'); }
@@ -164,11 +192,11 @@ export function painter(ctx, still){
       if (warm) alpha(.32+(still?0:.08*Math.sin(t*2)), () => ell(66,68,14,11,'#FFE08A'));
       R(58,60,16,15,INK); R(59,61,14,13,warm?'#FFC870':col); R(65,61,1,13,INK); R(59,67,14,1,INK);
       ell(50,38,5,5,INK); ell(50,38,4,4,night?'#FFE3A0':'#BFD9E6');
-      R(27,66,18,30,INK); R(28,67,16,29,D.wood); R(30,70,12,11,'#DDE5E6'); P(41,85,'#FFE08A'); ex = 36;
+      R(27,66,18,30,INK); R(28,67,16,29,wood); R(30,70,12,11,'#DDE5E6'); P(41,85,'#FFE08A'); ex = 36;
     } else {
       R(21,0,56,96,INK); R(22,0,54,96,'#F4EFE6'); R(70,0,6,96,'#E2DACB');
       const r = rng(97); for (let y=2;y<80;y+=7) for (let c=0;c<4;c++){ const x=26+c*12, l=r()<.4; R(x,y,9,4,SKY.win&&l?SKY.win:pane); R(x-1,y+4,11,1,'#D6CCBA'); }
-      R(ex-9,81,18,2,'#8E8A84'); R(ex-6,83,12,13,INK); R(ex-5,84,10,12,night?'#FFE3A0':D.wood); R(ex,84,1,12,INK);
+      R(ex-9,81,18,2,'#8E8A84'); R(ex-6,83,12,13,INK); R(ex-5,84,10,12,night?'#FFE3A0':wood); R(ex,84,1,12,INK);
       if (warm) alpha(.32+(still?0:.08*Math.sin(t*2)), () => ell(54,39,9,6,'#FFE08A'));
       R(50,37,9,4,warm?'#FFC870':col); R(54,37,1,4,mix(col,'#FFFFFF',.4));
     }
@@ -251,13 +279,14 @@ export function mountHouse(root, house, opts = {}){
     say('문 앞에 도착했어요. 문을 두 번 두드려 보세요. 누군가 열어 줄 거예요.', true);
     actEl.replaceChildren(button('똑똑', knockKnock));
   }
-  const knock = n => { door.shake=.18; tok(); pop('똑!',56+n*16,34+(n%2)*6); door.silTarget = n===1?.55:1; };
+  const DOOR = doorOf(house.door), DX = Math.max(20,Math.min(136,DOOR.leaf[0]+DOOR.leaf[2]/2)), DY = DOOR.leaf[1]+DOOR.leaf[3];
+  const knock = n => { door.shake=.18; tok(); pop('똑!',DX-24+n*16,34+(n%2)*6); door.silTarget = n===1?.55:1; };
   function knockKnock(){
     if (mode!=='door' || door.phase!=='closed' || door.busy) return; door.busy=true;
     const b=actEl.querySelector('button'); if (b) b.disabled=true;
     const still = fn => () => { if (mode==='door') fn(); };
     knock(1); later(still(() => knock(2)),360); later(still(() => { pop('누구세요?',80,22,'voice'); say('…누구세요?'); }),1000);
-    later(still(() => { door.phase='opening'; Object.assign(guide,{visible:true,x:78,y:100,tx:78,ty:100,lift:0,hop:0,wave:false,sit:false,sleep:false}); }),1900);
+    later(still(() => { door.phase='opening'; Object.assign(guide,{visible:true,x:DX,y:DY,tx:DX,ty:DY,lift:0,hop:0,wave:false,sit:false,sleep:false}); }),1900);
   }
   function greet(){
     if (mode!=='door') return;
@@ -353,7 +382,7 @@ export function mountHouse(root, house, opts = {}){
     if (guide.wave&&!guide.moving&&guide.hop===0&&!RM){ guide.hopWait-=dt; if (guide.hopWait<=0){ guide.hop=guide.hopDur; guide.hopWait=1.4; } }
     if (rest.on&&!guide.sleep&&Date.now()-rest.lastAct>8000) guide.sleep=true;
     fade=Math.max(0,fade-dt/.4); for (const f of state[idx].fx){ f.wob=Math.max(0,f.wob-dt/1.2); f.t=Math.max(0,f.t-dt); } if (hl&&(hl.t-=dt)<=0) hl=null;
-    if (mode==='door'){ door.shake=Math.max(0,door.shake-dt); door.sil+=(door.silTarget-door.sil)*Math.min(1,dt*5); if (door.phase==='opening'){ door.open=Math.min(1,door.open+dt/(RM?.01:.9)); if (door.open>=1){ door.phase='out'; boing(); guide.hop=RM?0:guide.hopDur; guide.tx=86; guide.ty=113; arrive=null; later(greet,RM?0:650); } } }
+    if (mode==='door'){ door.shake=Math.max(0,door.shake-dt); door.sil+=(door.silTarget-door.sil)*Math.min(1,dt*5); if (door.phase==='opening'){ door.open=Math.min(1,door.open+dt/(RM?.01:.9)); if (door.open>=1){ door.phase='out'; boing(); guide.hop=RM?0:guide.hopDur; guide.tx=DX+8; guide.ty=113; arrive=null; later(greet,RM?0:650); } } }
   }
   function render(t){
     if (mode==='door'){ const b=door.phase==='opening'||(door.phase==='out'&&guide.y<104); pen.door(t,door,house.door,look,b&&guide.visible?() => pen.guide(guide,t,look):null); if (!b&&guide.visible) pen.guide(guide,t,look); }

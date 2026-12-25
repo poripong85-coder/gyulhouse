@@ -1,4 +1,4 @@
-import { DOORS, GUIDES, HOMES } from '@/engine/house.js';
+import { GUIDES, HOMES } from '@/engine/house.js';
 import { all, run } from '@/lib/db';
 import { dropPhoto, houseView, ownHouse } from '@/lib/houses';
 import { api, body, needUser, Oops, text } from '@/lib/http';
@@ -9,16 +9,16 @@ export const GET = api<P>(async (_req, p) => houseView(ownHouse(p.id, (await nee
 export const PATCH = api<P>(async (req, p) => {
   const h = ownHouse(p.id, (await needUser()).id), b = await body(req);
   if ('name' in b) {
-    const g = (b.guide || {}) as Record<string, unknown>, name = text(b.name, 20), kind = Object.hasOwn(GUIDES, String(g.kind)) ? String(g.kind) : 'gyul';
+    const g = (b.guide || {}) as Record<string, unknown>, name = text(b.name, 20), kind = Object.hasOwn(GUIDES, String(g.kind)) ? String(g.kind) : 'cat';
     if (!name) throw new Oops(400, '집 이름을 적어 주세요.');
-    const c: HouseConfig = { sub: text(b.sub, 40), door: Object.hasOwn(DOORS, String(b.door)) ? String(b.door) : 'cherry', home: Object.hasOwn(HOMES, String(b.home)) ? String(b.home) : 'apt', ending: text(b.ending, 160),
-      guide: { kind, name: text(g.name, 8) || GUIDES[kind as keyof typeof GUIDES].name, color: /^#[0-9a-fA-F]{6}$/.test(String(g.color)) ? String(g.color) : '#F98A1C' } };
+    const c: HouseConfig = { sub: text(b.sub, 40), door: b.door === 'photo' ? 'photo' : 'plain', home: Object.hasOwn(HOMES, String(b.home)) ? String(b.home) : 'apt', ending: text(b.ending, 160),
+      guide: { kind, name: text(g.name, 8) || GUIDES[kind as keyof typeof GUIDES].name, color: /^#[0-9a-fA-F]{6}$/.test(String(g.color)) ? String(g.color) : GUIDES[kind as keyof typeof GUIDES].colors[0] } };
     run('UPDATE houses SET name=?, config=? WHERE id=?', name, JSON.stringify(c), h.id);
   }
   if (b.status === 'open') {
-    const rooms = all<{ id: string; status: string; art: string | null }>('SELECT id,status,art FROM rooms WHERE house_id=?', h.id);
+    const rooms = all<{ id: string; kind: string; status: string; art: string | null }>('SELECT id,kind,status,art FROM rooms WHERE house_id=?', h.id);
     if (rooms.some(r => r.status === 'drawing')) throw new Oops(409, '아직 그리는 방이 있어요. 다 그리면 열어 주세요.');
-    if (!rooms.some(r => r.art)) throw new Oops(409, '방을 하나 이상 그려야 열 수 있어요.');
+    if (!rooms.some(r => r.art && r.kind === 'room')) throw new Oops(409, '방을 하나 이상 그려야 열 수 있어요.');
     run("UPDATE houses SET status='open' WHERE id=?", h.id);
     /* 집이 완성되면 원본 사진은 남기지 않아요. */
     for (const r of rooms) if (r.art) await dropPhoto(r.id);
