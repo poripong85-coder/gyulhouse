@@ -21,7 +21,7 @@ export default function Home() {
         <ol className="steps"><li><b>가입</b>이메일로 간단하게</li><li><b>{tossReady() ? '결제' : '이용권 넣기'}</b>한 번만 사면 매달 내는 돈은 없어요</li><li><b>집 사진</b>방마다 한 장씩 올리고 이야기를 적어요</li><li><b>온라인 집 완성</b>초대 링크를 친구들에게 보내요</li></ol>
       </section>
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>집 크기를 골라 주세요</h2>
-        <div className="cards">{Object.entries(PLANS).map(([k, p]) => <article className="card" key={k}><h3>{p.name}</h3><p className="price">{won(p.price)}</p><p className="soft">{p.note}</p><ul className="plain"><li>방 {p.rooms}개까지</li><li>방마다 {DRAWS_PER_ROOM}번까지 그리기</li><li>안내 친구 고르기, 우리 집 문 맞추기</li><li>방명록과 초대 링크</li><li>1년 동안 열어 두기</li></ul><a className="btn" href={'/buy?plan=' + k}>{p.name} 짓기</a></article>)}</div>
+        <div className="cards">{Object.entries(PLANS).map(([k, p]) => <article className="card" key={k}><h3>{p.name}</h3><p className="price">{won(p.price)}</p><p className="soft">{p.note}</p><ul className="plain"><li>방 {p.rooms}개까지</li><li>방마다 {DRAWS_PER_ROOM}번까지 그리기</li><li>안내 친구 고르기, 우리 집 문 맞추기</li><li>방명록과 초대 링크</li><li>서비스 운영 기간 동안 계속 열어 두기</li></ul><a className="btn" href={'/buy?plan=' + k}>{p.name} 짓기</a></article>)}</div>
       </section>
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>궁금한 점</h2><div>
         <details><summary>우리 집이 인터넷에 공개되나요?</summary><p>초대 링크를 아는 사람만 들어올 수 있고 검색에는 나오지 않아요. 주소는 어디에도 적지 않고, 언제든 문을 닫을 수 있어요.</p></details>

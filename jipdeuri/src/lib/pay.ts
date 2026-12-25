@@ -2,7 +2,7 @@ import { all, one, run, tx } from './db';
 import { dropPhoto } from './houses';
 import { newId } from './auth';
 import { Oops } from './http';
-import { OPEN_DAYS, PLANS, type PlanId } from './site';
+import { PLANS, type PlanId } from './site';
 import type { HouseConfig } from './types';
 
 export type Order = { id: string; user_id: string; plan: PlanId; amount: number; status: 'pending' | 'paid' | 'canceling' | 'canceled'; payment_key: string | null; method: string | null; house_id: string | null; created: number; paid_at: number | null };
@@ -28,7 +28,7 @@ export function build(orderId: string, paymentKey: string, method: string): stri
   const id = newId(), now = Date.now();
   const user = one<{ name: string }>('SELECT name FROM users WHERE id=?', o.user_id)!, owner = user.name.slice(0, 12);
   const config: HouseConfig = { owner, sub: '', door: 'plain', home: 'apt', guide: { kind: 'cat', name: '고양이', color: '#F2A65A' }, ending: '' };
-  run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), PLANS[o.plan].rooms, now, now + OPEN_DAYS * 864e5);
+  run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), PLANS[o.plan].rooms, now, 0);   // expires: 예전 1년 제한 칸. 이제 쓰지 않아요
   run("UPDATE orders SET status='paid', payment_key=?, method=?, house_id=?, paid_at=? WHERE id=?", paymentKey, method, id, now, o.id);
   return id;
 }

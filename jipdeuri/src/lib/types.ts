@@ -9,4 +9,4 @@ export type Guide = { kind: string; name: string; color: string };
 export type HouseConfig = { owner?: string; sub: string; door: 'plain' | 'photo'; home: string; guide: Guide; ending: string };
 export type House = { name: string; owner?: string; sub: string; door: Door | null; home: string; guide: Guide; ending: string; rooms: (RoomArt & { id: string; name: string })[] };
 export type RoomView = { id: string; name: string; memo: string; status: 'photo' | 'drawing' | 'done' | 'failed'; error: string; hasPhoto: boolean; draws: number; art: RoomArt | null };
-export type HouseView = { id: string; slug: string; name: string; status: 'draft' | 'open'; roomsMax: number; expires: number; config: HouseConfig; rooms: RoomView[]; door: RoomView | null };
+export type HouseView = { id: string; slug: string; name: string; status: 'draft' | 'open'; roomsMax: number; config: HouseConfig; rooms: RoomView[]; door: RoomView | null };
