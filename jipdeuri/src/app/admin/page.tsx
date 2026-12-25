@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN houses h ON h.id=o.house_id WHERE o.status<>'pending' AND (?='' OR instr(u.email,lower(?))>0 OR o.id=?) ORDER BY o.paid_at DESC LIMIT ? OFFSET ?`, q, q, q, PER + 1, page * PER);
   const checks: [boolean, string, string][] = [
     [siteUrl().startsWith('https'), '서비스 주소', 'SITE_URL에 https로 시작하는 주소를 넣어요'],
-    [key.startsWith('live_') && (process.env.TOSS_SECRET_KEY || '').startsWith('live_'), '진짜 결제', key ? '지금은 시험 키라서 돈이 들어오지 않아요. live_ 키로 바꿔요' : testPay() ? '지금은 누구나 돈을 내지 않고 집을 지을 수 있어요. 토스 키를 넣고 ALLOW_TEST_PAY를 빼요' : '토스 키가 없어서 결제 버튼이 꺼져 있어요'],
+    [key.startsWith('live_') && (process.env.TOSS_SECRET_KEY || '').startsWith('live_'), '진짜 결제', key ? '지금은 시험 키라서 돈이 들어오지 않아요. live_ 키로 바꿔요' : testPay() ? '지금은 누구나 돈을 내지 않고 집을 지을 수 있어요. 토스 키를 넣고 ALLOW_TEST_PAY를 빼요' : '고객에게는 결제 버튼이 꺼져 있어요. 관리자로 들어온 이 브라우저에서만 돈 없이 지어 볼 수 있어요'],
     [aiReady(), 'AI 그림', 'ANTHROPIC_API_KEY가 없어서 사진을 도트로 바꾸기만 해요'],
     [Object.values(BUSINESS).every(Boolean), '사업자 정보', 'BIZ_로 시작하는 여섯 칸을 모두 채워요'],
     [!!process.env.CONTACT_EMAIL, '문의 이메일', 'CONTACT_EMAIL을 채워요']
@@ -29,6 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <div className="row between"><h1>관리</h1><AdminOut /></div>
     <section className="card"><h2>매출</h2><p>이번 달 <b>{won(sum.mwon)}</b> · {sum.mn}건</p><p>모두 <b>{won(sum.won)}</b> · {sum.n}건</p><p className="soft">환불한 주문과 앱의 시험 결제는 뺐어요. 토스 시험 키로 낸 주문은 들어 있어요. 수수료와 부가세를 빼기 전 금액이에요.</p></section>
     {checks.some(c => !c[0]) && <section className="card"><h2>문 열기 전에 채울 것</h2><ul className="plain">{checks.map(([ok, n, how]) => <li key={n}><b>{ok ? '됐어요' : '아직'}</b> {n}{!ok && <span className="soft">: {how}</span>}</li>)}</ul></section>}
+    {!key && <a className="btn" href="/buy">시험으로 집 지어 보기</a>}
     <h2>주문</h2>
     <form className="row"><input name="q" defaultValue={q} aria-label="이메일이나 주문 번호로 찾기" placeholder="이메일이나 주문 번호" /><button className="btn small">찾기</button></form>
     {rows.length === 0 && <p className="soft">{q ? '찾는 주문이 없어요.' : '아직 주문이 없어요.'}</p>}
