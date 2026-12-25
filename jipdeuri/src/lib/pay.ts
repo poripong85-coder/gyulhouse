@@ -25,9 +25,9 @@ export function settle(orderId: string, paymentKey: string, method: string): str
     const o = one<Order>('SELECT * FROM orders WHERE id=?', orderId)!;
     if (o.house_id) return o.house_id;
     const id = newId(), now = Date.now();
-    const config: HouseConfig = { sub: '', door: 'plain', home: 'apt', guide: { kind: 'cat', name: '고양이', color: '#F2A65A' }, ending: '' };
-    const user = one<{ name: string }>('SELECT name FROM users WHERE id=?', o.user_id)!;
-    run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, user.name.slice(0, 12) + '네 집', JSON.stringify(config), PLANS[o.plan].rooms, now, now + OPEN_DAYS * 864e5);
+    const user = one<{ name: string }>('SELECT name FROM users WHERE id=?', o.user_id)!, owner = user.name.slice(0, 12);
+    const config: HouseConfig = { owner, sub: '', door: 'plain', home: 'apt', guide: { kind: 'cat', name: '고양이', color: '#F2A65A' }, ending: '' };
+    run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), PLANS[o.plan].rooms, now, now + OPEN_DAYS * 864e5);
     run("UPDATE orders SET status='paid', payment_key=?, method=?, house_id=?, paid_at=? WHERE id=?", paymentKey, method, id, now, o.id);
     return id;
   });

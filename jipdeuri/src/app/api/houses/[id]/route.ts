@@ -11,7 +11,7 @@ export const PATCH = api<P>(async (req, p) => {
   if ('name' in b) {
     const g = (b.guide || {}) as Record<string, unknown>, name = text(b.name, 20), kind = Object.hasOwn(GUIDES, String(g.kind)) ? String(g.kind) : 'cat';
     if (!name) throw new Oops(400, '집 이름을 적어 주세요.');
-    const c: HouseConfig = { sub: text(b.sub, 40), door: b.door === 'photo' ? 'photo' : 'plain', home: Object.hasOwn(HOMES, String(b.home)) ? String(b.home) : 'apt', ending: text(b.ending, 160),
+    const c: HouseConfig = { owner: text(b.owner, 12), sub: text(b.sub, 40), door: b.door === 'photo' ? 'photo' : 'plain', home: Object.hasOwn(HOMES, String(b.home)) ? String(b.home) : 'apt', ending: text(b.ending, 160),
       guide: { kind, name: text(g.name, 8) || GUIDES[kind as keyof typeof GUIDES].name, color: /^#[0-9a-fA-F]{6}$/.test(String(g.color)) ? String(g.color) : GUIDES[kind as keyof typeof GUIDES].colors[0] } };
     run('UPDATE houses SET name=?, config=? WHERE id=?', name, JSON.stringify(c), h.id);
   }

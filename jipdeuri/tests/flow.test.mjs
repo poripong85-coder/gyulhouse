@@ -55,8 +55,8 @@ test('가입, 결제, 사진, 그리기, 집들이, 방명록까지 이어진다
   const raw = Buffer.from(await (await fetch(BASE + `/api/rooms/${room}/photo`)).arrayBuffer()); assert.ok(!raw.includes('JFIF'), '로그인 없이는 사진을 못 본다');
   const { readFileSync } = await import('node:fs'); assert.ok(!readFileSync(path.join(dir, 'photos', room + '.jpg')).includes('SECRET-PLACE'), '숨은 정보가 지워진다');
   const r = await a.draw(id, room); assert.equal(r.status, 'done'); assert.equal(r.art.scene.type, 'pixels');
-  let h = (await a('/api/houses/' + id, 'PATCH', { name: '모카네', sub: '첫 집', door: 'nope', home: 'house', guide: { kind: 'cat', name: '모카', color: 'red' }, ending: '' })).j;
-  assert.equal(h.config.door, 'plain'); assert.equal(h.config.guide.color, '#F2A65A'); assert.equal((await a('/api/houses/' + id, 'PATCH', { name: '모카네', guide: { kind: 'gyul' } })).j.config.guide.kind, 'cat', '귤은 고를 수 없다');
+  let h = (await a('/api/houses/' + id, 'PATCH', { name: '모카네', owner: '세모와 네모'.repeat(4), sub: '첫 집', door: 'nope', home: 'house', guide: { kind: 'cat', name: '모카', color: 'red' }, ending: '' })).j;
+  assert.equal(h.config.door, 'plain'); assert.equal(h.config.owner, '세모와 네모'.repeat(4).slice(0, 12)); assert.equal(h.config.guide.color, '#F2A65A'); assert.equal((await a('/api/houses/' + id, 'PATCH', { name: '모카네', guide: { kind: 'gyul' } })).j.config.guide.kind, 'cat', '귤은 고를 수 없다');
   await a('/api/rooms/' + room, 'PATCH', { line: '어서 와', hint: '눌러 봐', spots: [{ name: '<b>소파', say: '폭신', fx: '__proto__', r: [-5, 5, 900, 20] }] });
   const guest = person(); assert.equal((await guest('/h/' + h.slug)).s, 404, '열기 전엔 손님이 못 본다'); assert.equal((await a('/h/' + h.slug)).s, 200, '주인은 미리 본다');
   assert.equal((await guest('/api/notes', 'POST', { slug: h.slug, name: '감', body: '안녕' })).s, 404);

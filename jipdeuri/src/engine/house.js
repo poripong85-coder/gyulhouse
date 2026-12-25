@@ -292,7 +292,7 @@ export function mountHouse(root, house, opts = {}){
     if (mode!=='door') return;
     door.phase='greet'; guide.wave=true; guide.hopWait=.6; boing(); faceEl.hidden=false; whoEl.textContent=gName; whereEl.textContent='이 집 안내 담당';
     view.setAttribute('aria-label',`문이 열리고 ${gName}${josa(gName,'이','가')} 나와 폴짝폴짝 인사한다`);
-    say(house.greeting || `아, 집들이 왔구나! 어서 와. 나는 이 집 안내를 맡은 ${gName}${josa(gName,'이야','야')}. 한 바퀴 구경시켜 줄까, 아니면 편하게 둘러볼래?`);
+    say(house.greeting || `아, 집들이 왔구나! 어서 와. ${house.owner ? `여기는 ${house.owner}네 집이고, 나는` : '나는 이 집'} 안내를 맡은 ${gName}${josa(gName,'이야','야')}. 한 바퀴 구경시켜 줄까, 아니면 편하게 둘러볼래?`);
     actEl.replaceChildren(button('구경 시작',() => go(0,1)), button('혼자 둘러볼게',() => enter(0,1),true));
     if (root.contains(document.activeElement)) actEl.firstChild.focus({preventScroll:true});
   }

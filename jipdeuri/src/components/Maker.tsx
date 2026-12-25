@@ -127,10 +127,11 @@ function Decor({ h, save, next, ai, max, reload, fail }: { h: HouseView; ai: boo
       <DoorPreview house={preview} />
       <div className="card">
         <label className="f">집 이름<input value={name} maxLength={20} onChange={e => { setName(e.target.value); dirty.current = true; }} /></label>
+        <label className="f">집주인 이름<input value={c.owner || ''} maxLength={12} placeholder="예: 세모, 세모와 네모" onChange={e => { const v = e.target.value; if (name === (c.owner || '') + '네 집') setName((v || '우리') + '네 집'); set({ owner: v }); }} /></label>
         <label className="f">한 줄 소개<input value={c.sub} maxLength={40} placeholder="예: 동글동글 알록달록, 우리의 첫 집" onChange={e => set({ sub: e.target.value })} /></label>
         <fieldset className="f"><legend>안내 친구</legend><div className="pick friends">{Object.entries(G).map(([k, g]) => <label key={k}><input type="radio" className="sr" name="kind" checked={c.guide.kind === k} onChange={() => set({ guide: { kind: k, color: g.colors[0], name: Object.values(G).some(x => x.name === c.guide.name) ? g.name : c.guide.name } })} /><Friend kind={k} color={c.guide.kind === k ? c.guide.color : g.colors[0]} />{g.name}</label>)}</div></fieldset>
         <fieldset className="f"><legend>친구 색</legend><div className="pick">{(G[c.guide.kind] || G.cat).colors.map((x, i) => <label key={x}><input type="radio" name="color" aria-label={`색 ${i + 1}`} checked={c.guide.color === x} onChange={() => set({ guide: { ...c.guide, color: x } })} /><span className="swatch" style={{ background: x }} /></label>)}</div></fieldset>
-        <label className="f">친구 이름<input value={c.guide.name} maxLength={8} onChange={e => set({ guide: { ...c.guide, name: e.target.value } })} /></label>
+        <label className="f">안내 친구 이름<input value={c.guide.name} maxLength={8} onChange={e => set({ guide: { ...c.guide, name: e.target.value } })} /></label>
         <fieldset className="f"><legend>현관문</legend><div className="pick"><label><input type="radio" name="door" checked={c.door === 'plain'} onChange={() => set({ door: 'plain' })} />일반 문</label><label><input type="radio" name="door" checked={c.door === 'photo'} onChange={() => set({ door: 'photo' })} />우리 집 문 사진에 맞추기</label></div></fieldset>
         {c.door === 'photo' && <DoorCard h={h} ai={ai} max={max} reload={reload} fail={fail} />}
         <fieldset className="f"><legend>집 모양</legend><div className="pick">{Object.entries(HOMES).map(([k, n]) => <label key={k}><input type="radio" name="home" checked={c.home === k} onChange={() => set({ home: k })} />{n}</label>)}</div></fieldset>

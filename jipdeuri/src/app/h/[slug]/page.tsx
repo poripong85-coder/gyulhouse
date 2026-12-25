@@ -17,7 +17,7 @@ export default async function Page({ params }: P) {
   return (
     <main className="wrap">
       {f.owner && f.house.status !== 'open' && <p className="note">아직 닫힌 집이에요. 나에게만 보여요.</p>}
-      <header><p className="eyebrow">온라인 집들이</p><h1>{house.name}<span className="dot">.</span></h1>{house.sub && <p className="sub">{house.sub}</p>}</header>
+      <header><p className="eyebrow">{house.owner ? `집주인 ${house.owner}` : '온라인 집들이'}</p><h1>{house.name}<span className="dot">.</span></h1>{house.sub && <p className="sub">{house.sub}</p>}</header>
       <HouseStage house={house} storageKey={'jip-found-' + slug} />
       <GuestBook slug={slug} first={notes} owner={f.owner} />
       <p className="hint">집 사진을 바탕으로 {f.house.rooms.some(r => r.art?.scene.type === 'ops') ? 'AI가 그린' : '만든'} 그림이에요. <a href="/">우리 집도 짓기</a></p>
