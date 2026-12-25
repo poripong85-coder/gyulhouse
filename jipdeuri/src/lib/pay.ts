@@ -1,4 +1,5 @@
-import { one, run, tx } from './db';
+import { all, one, run, tx } from './db';
+import { dropPhoto } from './houses';
 import { newId } from './auth';
 import { Oops } from './http';
 import { OPEN_DAYS, PLANS, type PlanId } from './site';
@@ -45,18 +46,22 @@ export async function confirm(orderId: string, paymentKey: string, amount: numbe
   return settle(o.id, p.paymentKey, p.method || '');
 }
 
-export async function cancel(orderId: string, userId: string) {
-  const o = one<Order>('SELECT * FROM orders WHERE id=? AND user_id=?', orderId, userId);
+/* 고객은 그리기 전에만, 관리자(admin)는 언제든 전액 돌려줄 수 있어요. */
+export async function cancel(orderId: string, by: { user: string } | { admin: string }) {
+  const admin = 'admin' in by, o = one<Order>('SELECT * FROM orders WHERE id=?', orderId);
+  if (o && !admin && o.user_id !== by.user) throw new Oops(404, '주문을 찾지 못했어요.');
   if (!o || !o.house_id) throw new Oops(404, '주문을 찾지 못했어요.');
   if (o.status === 'canceled') return;
-  const n = tx(() => one('SELECT id FROM rooms WHERE house_id=? AND (attempts>0 OR art IS NOT NULL)', o.house_id) ? -1 : run("UPDATE orders SET status='canceling' WHERE id=? AND status='paid'", o.id));
+  const n = tx(() => !admin && one('SELECT id FROM rooms WHERE house_id=? AND (attempts>0 OR art IS NOT NULL)', o.house_id) ? -1 : run("UPDATE orders SET status='canceling' WHERE id=? AND status IN ('paid',?)", o.id, admin ? 'canceling' : 'paid'));
   if (n === -1) throw new Oops(409, '방을 그리기 시작한 집은 바로 취소할 수 없어요. 문의해 주시면 살펴볼게요.');
   if (!n) throw new Oops(409, '취소를 처리하고 있어요.');
   let ok = o.method === 'test';
   if (!ok) {
-    try { ok = (await toss(`/v1/payments/${encodeURIComponent(o.payment_key!)}/cancel`, { cancelReason: '제작 시작 전 고객 취소' }, 'cancel-' + o.id)).ok; } catch { /* 아래에서 확인 */ }
+    try { ok = (await toss(`/v1/payments/${encodeURIComponent(o.payment_key!)}/cancel`, { cancelReason: admin ? by.admin : '제작 시작 전 고객 취소' }, (admin ? 'refund-' : 'cancel-') + o.id)).ok; } catch { /* 아래에서 확인 */ }
     if (!ok) ok = (await lookup(o.id))?.status === 'CANCELED';
   }
   if (!ok) { run("UPDATE orders SET status='paid' WHERE id=?", o.id); throw new Oops(502, '취소하지 못했어요. 잠시 뒤 다시 하거나 문의해 주세요.'); }
   run("UPDATE orders SET status='canceled', canceled_at=? WHERE id=?", Date.now(), o.id);
+  /* 취소한 집의 사진은 남기지 않아요. */
+  for (const r of all<{ id: string }>('SELECT id FROM rooms WHERE house_id=?', o.house_id)) await dropPhoto(r.id);
 }

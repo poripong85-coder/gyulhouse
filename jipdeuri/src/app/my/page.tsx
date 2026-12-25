@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { Foot, Top } from '@/components/Chrome';
-import { CancelOrder } from '@/components/forms';
+import { Install } from '@/components/Install';
+import { CancelOrder, Leave } from '@/components/forms';
 import { me } from '@/lib/auth';
 import { all } from '@/lib/db';
 import { PLANS, won, type PlanId } from '@/lib/site';
@@ -18,5 +19,6 @@ export default async function Page() {
       {r.status === 'paid' && !r.started && <CancelOrder id={r.id} />}
     </article>)}
     {rows.length > 0 && <a className="btn ghost" href="/buy">집 한 채 더 짓기</a>}
+    <Install /><Leave />
   </main><Foot /></>;
 }

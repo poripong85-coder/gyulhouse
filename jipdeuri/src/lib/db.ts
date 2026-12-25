@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 export const DATA_DIR = path.resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || './data');
@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY, house_id TEXT NOT NULL REF
   memo TEXT NOT NULL DEFAULT '', photo INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'photo', error TEXT NOT NULL DEFAULT '', art TEXT,
   draws INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, house_id TEXT NOT NULL REFERENCES houses(id) ON DELETE CASCADE, name TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS resets(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS rooms_house ON rooms(house_id, pos);
 CREATE INDEX IF NOT EXISTS notes_house ON notes(house_id, created);`;
 
@@ -28,9 +29,21 @@ export function db(): DatabaseSync {
     d.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;' + SCHEMA);
     /* 현관문 칸이 생기기 전에 만든 데이터 */
     if (!d.prepare('PRAGMA table_info(rooms)').all().some(c => c.name === 'kind')) d.exec("ALTER TABLE rooms ADD COLUMN kind TEXT NOT NULL DEFAULT 'room'");
-    g.__jipdb = d;
+    g.__jipdb = d; backup(); setInterval(() => backup(), 36e5).unref();
   }
   return g.__jipdb;
+}
+/* 하루 한 번 데이터베이스를 통째로 복사해 최근 7일치를 남겨요. 서버 디스크 사본은 쓰는 도중에 찍히면 깨질 수 있어서 따로 만들어요. */
+export const BACKUP_DIR = path.join(DATA_DIR, 'backup');
+export function backup(force = false) {
+  try {
+    mkdirSync(BACKUP_DIR, { recursive: true });
+    const f = path.join(BACKUP_DIR, new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10) + '.db'), old = readdirSync(BACKUP_DIR).filter(n => /^\d{4}-\d\d-\d\d\.db$/.test(n)).sort();
+    if (!force && old.includes(path.basename(f))) return f;
+    rmSync(f + '.tmp', { force: true }); g.__jipdb!.prepare('VACUUM INTO ?').run(f + '.tmp'); renameSync(f + '.tmp', f);
+    for (const n of [...new Set([...old, path.basename(f)])].slice(0, -7)) rmSync(path.join(BACKUP_DIR, n), { force: true });
+    return f;
+  } catch (e) { console.error('backup failed', e); return null; }
 }
 type V = string | number | null;
 export const one = <T>(sql: string, ...a: V[]) => db().prepare(sql).get(...a) as T | undefined;

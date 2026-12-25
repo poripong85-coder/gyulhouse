@@ -25,7 +25,7 @@ before(async () => {
     if (q.url.endsWith('/cancel')) { if (!cancelOk) return send(500, { message: 'x' }); const p = [...paid.values()].find(p => q.url.includes(p.paymentKey)); p.status = 'CANCELED'; return send(200, p); }
     const p = paid.get(q.url.split('/').pop()); return p ? send(200, p) : send(404, { message: '없음' });
   }).listen(PORT + 1);
-  next = spawn('node_modules/.bin/next', ['start', '-p', PORT], { env: { ...process.env, NODE_ENV: 'production', DATA_DIR: dir, SITE_URL: BASE, TOSS_CLIENT_KEY: 'test_ck_x', TOSS_SECRET_KEY: 'test_sk_x', TOSS_API_BASE: `http://localhost:${PORT + 1}`, ANTHROPIC_API_KEY: '' }, stdio: 'ignore' });
+  next = spawn('node_modules/.bin/next', ['start', '-p', PORT], { env: { ...process.env, NODE_ENV: 'production', DATA_DIR: dir, SITE_URL: BASE, TOSS_CLIENT_KEY: 'test_ck_x', TOSS_SECRET_KEY: 'test_sk_x', TOSS_API_BASE: `http://localhost:${PORT + 1}`, ANTHROPIC_API_KEY: '', ADMIN_PASSWORD: 'admin-pass-123', CONTACT_EMAIL: 'help@example.com' }, stdio: 'ignore' });
   for (let i = 0; i < 80; i++) { try { if ((await fetch(BASE)).ok) return; } catch { /* 아직 */ } await new Promise(r => setTimeout(r, 250)); }
   throw new Error('서버가 켜지지 않았어요');
 });
@@ -107,6 +107,30 @@ test('현관문 사진은 방 개수에 들지 않고, 문짝 자리를 고칠 �
   assert.equal(h.rooms.length, 0); assert.equal(h.door.art.scene.type, 'pixels'); assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' })).s, 409, '문만으로는 열 수 없다');
   await a('/api/rooms/' + door, 'PATCH', { leaf: [-9, 5, 999, 999], hinge: 'right' }); h = (await a('/api/houses/' + id)).j; assert.deepEqual(h.door.art.leaf, [0, 5, 160, 107]); assert.equal(h.door.art.hinge, 'right');
   for (let i = 0; i < 4; i++) assert.equal((await a.photo(id)).s, 200); assert.equal((await a.photo(id)).s, 409);
+});
+test('관리 화면: 비밀번호로만 들어가고, 그린 집도 전액 환불한다', async () => {
+  const a = await person().join(), { o, id } = await a.buy(), room = (await a.photo(id)).j.id; await a.draw(id, room); assert.equal((await a(`/api/orders/${o.orderId}/cancel`, 'POST')).s, 409);
+  const m = person(), adm = d => m('/api/admin', 'POST', d);
+  assert.equal((await adm({ do: 'refund', order: o.orderId, reason: 'x' })).s, 401); assert.equal((await m('/api/admin/backup')).s, 401); assert.equal((await adm({ do: 'login', password: 'wrong' })).s, 401);
+  assert.ok(!(await m('/admin')).j.includes('매출')); assert.equal((await a('/api/admin', 'POST', { do: 'refund', order: o.orderId, reason: 'x' })).s, 401, '회원은 관리자가 아니다');
+  assert.equal((await adm({ do: 'login', password: 'admin-pass-123' })).s, 200); assert.match((await m('/admin')).j, /매출/); assert.ok((await m('/admin?q=' + o.orderId)).j.includes(o.orderId)); assert.ok(!(await m('/admin?q=nobody')).j.includes(o.orderId));
+  assert.equal((await adm({ do: 'refund', order: o.orderId })).s, 400);
+  cancelOk = false; assert.equal((await adm({ do: 'refund', order: o.orderId, reason: '그림 불만족' })).s, 502); cancelOk = true; assert.equal((await a('/api/houses/' + id)).s, 200, '실패하면 집은 그대로');
+  const n = photos(); assert.equal((await adm({ do: 'refund', order: o.orderId, reason: '그림 불만족' })).s, 200); assert.equal(calls.at(-1).b.cancelReason, '그림 불만족'); assert.equal((await a('/api/houses/' + id)).s, 404); assert.equal(photos(), n - 1);
+  const b = await m('/api/admin/backup'); assert.equal(b.s, 200); assert.ok(b.j.startsWith('SQLite format 3'));
+  const link = (await adm({ do: 'reset', order: o.orderId })).j.link, token = link.split('/').pop(), p = person();
+  assert.equal((await p('/api/auth/reset', 'POST', { token: 'nope', password: 'brand-new-1' })).s, 410); assert.equal((await p('/api/auth/reset', 'POST', { token, password: 'brand-new-1' })).s, 200); assert.equal((await p('/api/auth/reset', 'POST', { token, password: 'brand-new-2' })).s, 410);
+  assert.equal((await a('/api/houses/' + id)).s, 401, '예전 로그인은 끊긴다');
+});
+test('탈퇴하면 집과 사진, 이메일이 사라지고 결제 기록만 남는다', async () => {
+  const a = await person().join(), email = `t${n}@example.com`, { o, id } = await a.buy(); await a.photo(id); const k = photos();
+  assert.equal((await a('/api/auth/leave', 'POST', { password: 'no' })).s, 401); assert.equal((await a('/api/auth/leave', 'POST', { password: 'pass-word-1' })).s, 200);
+  assert.equal(photos(), k - 1); assert.equal((await a('/api/houses/' + id)).s, 401); assert.equal((await person()('/api/auth/login', 'POST', { email, password: 'pass-word-1' })).s, 401);
+  const m = person(); await m('/api/admin', 'POST', { do: 'login', password: 'admin-pass-123' }); const t = (await m('/admin?q=' + o.orderId)).j; assert.ok(t.includes('탈퇴한 회원') && t.includes(o.orderId) && !t.includes(email));
+  assert.equal((await person()('/api/auth/join', 'POST', { email, name: '새', password: 'pass-word-1', agree: true }, { 'x-forwarded-for': '10.9.9.9' })).s, 200, '같은 이메일로 다시 가입');
+});
+test('설치와 서버 점검', async () => {
+  const p = person(), m = await p('/manifest.webmanifest'); assert.equal(m.s, 200); for (const i of m.j.icons) assert.equal((await p(i.src)).s, 200); for (const u of ['/sw.js', '/offline.html', '/apple-icon.png', '/api/health']) assert.equal((await p(u)).s, 200, u);
 });
 test('비밀번호와 돌아갈 주소', async () => {
   const p = person(); assert.equal((await p('/api/auth/join', 'POST', { email: 'q@example.com', name: 'q', password: 'short', agree: true })).s, 400);

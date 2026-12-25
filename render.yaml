@@ -1,0 +1,40 @@
+# 온라인 집들이(jipdeuri 폴더)를 Render에 올리는 설정. 비밀 값은 여기 적지 않고 Render 화면에서 채워요.
+services:
+  - type: web
+    name: jipdeuri
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: ./jipdeuri/Dockerfile
+    dockerContext: ./jipdeuri
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    disk:
+      name: jipdeuri-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: TOSS_CLIENT_KEY
+        sync: false
+      - key: TOSS_SECRET_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: BIZ_COMPANY
+        sync: false
+      - key: BIZ_OWNER
+        sync: false
+      - key: BIZ_NO
+        sync: false
+      - key: BIZ_SALES_NO
+        sync: false
+      - key: BIZ_ADDRESS
+        sync: false
+      - key: BIZ_PHONE
+        sync: false

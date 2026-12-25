@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { me, type User } from './auth';
+import { isAdmin, me, type User } from './auth';
 
 export class Oops extends Error { constructor(public status: number, message: string) { super(message); } }
 type Ctx<P> = { params: Promise<P> };
@@ -20,6 +20,7 @@ export function api<P = object>(fn: (req: Request, p: P) => Promise<unknown>) {
   };
 }
 export async function needUser(): Promise<User> { const u = await me(); if (!u) throw new Oops(401, '로그인이 필요해요.'); return u; }
+export async function needAdmin() { if (!(await isAdmin())) throw new Oops(401, '관리자 로그인이 필요해요.'); }
 export async function body(req: Request): Promise<Record<string, unknown>> { const b = await req.json().catch(() => null); if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Oops(400, '내용을 읽지 못했어요.'); return b; }
 export const text = (v: unknown, max: number) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, max);
 

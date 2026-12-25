@@ -1,0 +1,44 @@
+import type { Metadata } from 'next';
+import { AdminLogin, AdminOut, OrderTools, ResetByEmail } from '@/components/Admin';
+import { isAdmin } from '@/lib/auth';
+import { all, one } from '@/lib/db';
+import { aiReady, BUSINESS, PLANS, siteUrl, testPay, won, type PlanId } from '@/lib/site';
+
+export const metadata: Metadata = { title: '관리 · 온라인 집들이', robots: { index: false, follow: false } };
+type Row = { id: string; plan: PlanId; amount: number; status: string; method: string | null; paid_at: number; email: string; user: string; open: string | null; rooms: number; draws: number; failed: number };
+const LABEL: Record<string, string> = { paid: '결제됨', canceling: '취소 처리 중', canceled: '환불됨' }, PER = 50;
+const day = (t: number) => new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' });
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  if (!(await isAdmin())) return <main className="narrow"><h1>관리</h1><AdminLogin /></main>;
+  const s = await searchParams, q = String(s.q ?? '').trim().slice(0, 100), page = Math.max(0, Math.floor(Number(s.p)) || 0), key = process.env.TOSS_CLIENT_KEY || '';
+  const start = new Date(Date.now() + 9 * 36e5); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0); const since = +start - 9 * 36e5;
+  const sum = one<{ n: number; won: number; mn: number; mwon: number }>("SELECT count(*) n, coalesce(sum(amount),0) won, coalesce(sum(paid_at>=?),0) mn, coalesce(sum(CASE WHEN paid_at>=? THEN amount END),0) mwon FROM orders WHERE status='paid' AND method<>'test'", since, since)!;
+  const rows = all<Row>(`SELECT o.id,o.plan,o.amount,o.status,o.method,o.paid_at,u.email,u.name AS user,h.status AS open,
+    (SELECT count(*) FROM rooms r WHERE r.house_id=h.id) rooms,(SELECT coalesce(sum(attempts),0) FROM rooms r WHERE r.house_id=h.id) draws,(SELECT count(*) FROM rooms r WHERE r.house_id=h.id AND r.status='failed') failed
+    FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN houses h ON h.id=o.house_id WHERE o.status<>'pending' AND (?='' OR instr(u.email,lower(?))>0 OR o.id=?) ORDER BY o.paid_at DESC LIMIT ? OFFSET ?`, q, q, q, PER + 1, page * PER);
+  const checks: [boolean, string, string][] = [
+    [siteUrl().startsWith('https'), '서비스 주소', 'SITE_URL에 https로 시작하는 주소를 넣어요'],
+    [key.startsWith('live_') && (process.env.TOSS_SECRET_KEY || '').startsWith('live_'), '진짜 결제', key ? '지금은 시험 키라서 돈이 들어오지 않아요. live_ 키로 바꿔요' : testPay() ? '지금은 누구나 돈을 내지 않고 집을 지을 수 있어요. 토스 키를 넣고 ALLOW_TEST_PAY를 빼요' : '토스 키가 없어서 결제 버튼이 꺼져 있어요'],
+    [aiReady(), 'AI 그림', 'ANTHROPIC_API_KEY가 없어서 사진을 도트로 바꾸기만 해요'],
+    [Object.values(BUSINESS).every(Boolean), '사업자 정보', 'BIZ_로 시작하는 여섯 칸을 모두 채워요'],
+    [!!process.env.CONTACT_EMAIL, '문의 이메일', 'CONTACT_EMAIL을 채워요']
+  ];
+  const link = (p: number) => `/admin?p=${p}&q=${encodeURIComponent(q)}`;
+  return <main className="narrow">
+    <div className="row between"><h1>관리</h1><AdminOut /></div>
+    <section className="card"><h2>매출</h2><p>이번 달 <b>{won(sum.mwon)}</b> · {sum.mn}건</p><p>모두 <b>{won(sum.won)}</b> · {sum.n}건</p><p className="soft">환불한 주문과 앱의 시험 결제는 뺐어요. 토스 시험 키로 낸 주문은 들어 있어요. 수수료와 부가세를 빼기 전 금액이에요.</p></section>
+    {checks.some(c => !c[0]) && <section className="card"><h2>문 열기 전에 채울 것</h2><ul className="plain">{checks.map(([ok, n, how]) => <li key={n}><b>{ok ? '됐어요' : '아직'}</b> {n}{!ok && <span className="soft">: {how}</span>}</li>)}</ul></section>}
+    <h2>주문</h2>
+    <form className="row"><input name="q" defaultValue={q} aria-label="이메일이나 주문 번호로 찾기" placeholder="이메일이나 주문 번호" /><button className="btn small">찾기</button></form>
+    {rows.length === 0 && <p className="soft">{q ? '찾는 주문이 없어요.' : '아직 주문이 없어요.'}</p>}
+    {rows.slice(0, PER).map(r => { const n = won(r.amount); return <article className="card" key={r.id}>
+      <div className="row between"><h3>{r.user}</h3><span className="badge">{LABEL[r.status]}</span></div>
+      <p style={{ overflowWrap: 'anywhere' }}>{r.email}<br />{PLANS[r.plan].name} · {n} · {r.method === 'test' ? '시험 결제' : r.method}<br />{day(r.paid_at)}<br /><span className="soft">{r.id}</span></p>
+      <p className="soft">{r.open === null ? '집을 지웠어요' : `${r.open === 'open' ? '집들이 중' : '짓는 중'} · 방과 문 ${r.rooms}장 · AI 그림 ${r.draws}번`}{r.failed > 0 && ` · 실패한 그림 ${r.failed}장`}</p>
+      {r.status !== 'canceled' && <OrderTools id={r.id} price={n} />}</article>; })}
+    {(page > 0 || rows.length > PER) && <div className="row between">{page > 0 ? <a href={link(page - 1)}>최근 주문</a> : <span />}{rows.length > PER && <a href={link(page + 1)}>지난 주문</a>}</div>}
+    <ResetByEmail />
+    <section className="card"><h3>데이터 백업</h3><p>서버가 날마다 복사해 7일치를 갖고 있어요. 서버가 고장 날 때를 대비해 가끔 받아 두세요. 고객 정보가 들어 있으니 안전한 곳에 두세요.</p><a className="btn ghost small" href="/api/admin/backup" download>지금 백업 받기</a></section>
+  </main>;
+}

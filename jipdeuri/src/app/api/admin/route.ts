@@ -1,0 +1,27 @@
+import { adminLogin, adminLogout, adminReady, makeReset } from '@/lib/auth';
+import { one } from '@/lib/db';
+import { api, body, limit, needAdmin, Oops, text } from '@/lib/http';
+import { cancel } from '@/lib/pay';
+import { siteUrl } from '@/lib/site';
+
+export const POST = api(async req => {
+  const b = await body(req);
+  if (b.do === 'login') {
+    limit('admin', 20, 15 * 60e3);
+    if (!adminReady()) throw new Oops(503, '서버 설정에 ADMIN_PASSWORD를 12자 이상으로 넣어 주세요.');
+    if (!(await adminLogin(typeof b.password === 'string' ? b.password : ''))) throw new Oops(401, '비밀번호가 맞지 않아요.');
+    return;
+  }
+  await needAdmin();
+  if (b.do === 'logout') return adminLogout();
+  if (b.do === 'refund') {
+    const reason = text(b.reason, 100); if (!reason) throw new Oops(400, '환불하는 까닭을 적어 주세요.');
+    await cancel(String(b.order), { admin: reason }); return;
+  }
+  if (b.do === 'reset') {
+    const u = one<{ id: string }>('SELECT u.id FROM users u JOIN orders o ON o.user_id=u.id WHERE o.id=?', String(b.order)) ?? one<{ id: string }>('SELECT id FROM users WHERE email=?', text(b.email, 200).toLowerCase());
+    if (!u) throw new Oops(404, '그 이메일로 가입한 분이 없어요.');
+    return { link: siteUrl() + '/reset/' + makeReset(u.id) };
+  }
+  throw new Oops(400, '잘못된 요청이에요.');
+});

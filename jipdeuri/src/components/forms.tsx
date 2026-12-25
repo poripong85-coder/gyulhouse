@@ -65,3 +65,18 @@ export function CancelOrder({ id }: { id: string }) {
   if (!ask) return <button className="link" onClick={() => setAsk(true)}>결제 취소</button>;
   return <div className="note"><p>집과 올린 사진이 사라지고 전액 취소돼요. 취소할까요?</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); try { await call(`/api/orders/${id}/cancel`, 'POST'); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>결제 취소하기</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></div></div>;
 }
+
+export function ResetForm({ token }: { token: string }) {
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  return <form className="card" onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); try { await call('/api/auth/reset', 'POST', { token, password: new FormData(e.currentTarget).get('password') }); location.href = '/my'; } catch (x) { setErr(say(x)); setBusy(false); } }}>
+    <label className="f">새 비밀번호<input name="password" type="password" required minLength={8} autoComplete="new-password" placeholder="8자 이상" /></label>{err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={busy}>이 비밀번호로 바꾸기</button></form>;
+}
+
+export function Leave() {
+  const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  if (!ask) return <button className="link" onClick={() => setAsk(true)}>탈퇴하기</button>;
+  return <form className="note" onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); try { await call('/api/auth/leave', 'POST', { password: new FormData(e.currentTarget).get('password') }); location.href = '/'; } catch (x) { setErr(say(x)); setBusy(false); } }}>
+    <p>지은 집과 방명록, 사진이 모두 사라지고 되돌릴 수 없어요. 탈퇴해도 환불되지 않으니, 취소할 주문이 있으면 먼저 취소해 주세요. 결제 기록은 법에 따라 5년 보관해요.</p>
+    <label className="f">비밀번호<input name="password" type="password" required autoComplete="current-password" /></label>{err && <p className="err" role="alert">{err}</p>}
+    <div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy}>탈퇴하기</button><button type="button" className="btn ghost small" onClick={() => setAsk(false)}>그만두기</button></div></form>;
+}

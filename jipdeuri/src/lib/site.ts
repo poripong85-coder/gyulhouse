@@ -1,4 +1,4 @@
-/* 상품과 사업자 정보. 값을 바꿀 땐 이 파일만 고치면 돼요. */
+/* 상품과 가격. 값을 바꿀 땐 이 파일만 고치면 돼요. */
 export type PlanId = 'small' | 'big';
 export const PLANS: Record<PlanId, { name: string; price: number; rooms: number; note: string }> = {
   small: { name: '작은 집', price: 29000, rooms: 4, note: '원룸, 투룸, 작업실에 딱 맞아요' },
@@ -9,11 +9,12 @@ export const ATTEMPTS_PER_ROOM = 6;   // 실패까지 합친 상한
 export const OPEN_DAYS = 365;
 export const CONTACT = process.env.CONTACT_EMAIL || '(문의 이메일 준비 중)';
 
-/* 유료로 열기 전에 꼭 채워 주세요. 비어 있으면 화면 아래에 '준비 중'으로 나와요. */
-export const BUSINESS = { company: '', owner: '', bizNo: '', salesNo: '', address: '', phone: '' };
+/* 사업자 정보는 공개 저장소에 남지 않게 서버 설정값(BIZ_*)에서 읽어요. 비어 있으면 화면 아래에 '준비 중'으로 나와요. */
+const E = process.env;
+export const BUSINESS = { company: E.BIZ_COMPANY || '', owner: E.BIZ_OWNER || '', bizNo: E.BIZ_NO || '', salesNo: E.BIZ_SALES_NO || '', address: E.BIZ_ADDRESS || '', phone: E.BIZ_PHONE || '' };
 
 export const won = (n: number) => n.toLocaleString('ko-KR') + '원';
-export const siteUrl = () => (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+export const siteUrl = () => (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000').replace(/\/$/, '');
 export const tossReady = () => !!(process.env.TOSS_CLIENT_KEY && process.env.TOSS_SECRET_KEY);
 export const testPay = () => !tossReady() && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAY === '1');
 export const aiReady = () => !!process.env.ANTHROPIC_API_KEY;
