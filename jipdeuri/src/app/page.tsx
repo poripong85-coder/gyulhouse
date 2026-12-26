@@ -27,7 +27,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <div className="cards">{Object.entries(PLANS).map(([k, p]) => <article className="card plan" key={k}>
           <h3>{p.name}{k === 'big' && <span className="tag">공간 두 배</span>}</h3><p className="soft">{p.note}</p>
           <ul className="plain"><li><b>공간 {p.rooms}개까지</b></li><li>공간마다 다시 그리기 {DRAWS_PER_ROOM - 1}번</li><li>보여 줄 공간 고르기</li><li>안내 친구 {Object.keys(GUIDES).length}가지</li><li>현관문 {Object.keys(DOORS).length}가지, 또는 우리 집 문 사진</li><li>방명록과 초대 링크</li></ul>
-          <p className="cost">{won(p.price)} · 1년 동안 열려요</p><a className="btn" href={'/buy?plan=' + k}>{p.name} 짓기</a></article>)}</div>
+          <p className="cost">{won(p.price)} · 1년 이용권</p><a className="btn" href={'/buy?plan=' + k}>{p.name} 짓기</a></article>)}</div>
       </section>
       <Install />
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>궁금한 점</h2><div>
