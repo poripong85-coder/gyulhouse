@@ -88,6 +88,8 @@ export const josa = (word, a, b) => { const c = String(word).trim().slice(-1).ch
 
 /* 직접 그린 집(gyulhouse.js)이 여기에 화가를 맡겨 둬요. */
 export const OWN = { make:null };
+/* 바깥 모습을 따로 그린 집은 여기에 이름과 그림을 맡겨 둬요 (cyan.js). */
+export const OUTSIDE = {};
 
 /* ---------- 도트 화가: 방 그림 한 장을 그려요 (집 화면과 꾸미기 화면이 같이 써요) ---------- */
 export function painter(ctx, still){
@@ -195,6 +197,7 @@ export function painter(ctx, still){
 
   function outside(t, home, look, spec, lit, party){
     if (home==='gyul') return own().outside(t, sky(), lit, party);
+    if (OUTSIDE[home]) return OUTSIDE[home](brush, ctx, t, { sky:SKY===SKIES.day ? '#A9D0EC' : SKY.sky, night:SKY===SKIES.night, lit, still, tint });
     const night = SKY===SKIES.night, col = look.color, wood = doorOf(spec).color || PLAIN_DOOR.color, warm = lit || night, pane = night ? '#3E4A6A' : '#A9CFE6';
     R(0,0,W,H, SKY===SKIES.day ? '#DCEFF3' : SKY.sky); stars(60,0,100,50,12,t);
     if (night){ ell(104,16,4,4,'#FFF4C4'); ell(106,14,3,3,SKY.sky); }
@@ -255,7 +258,7 @@ export function mountHouse(root, house, opts = {}){
     line:house.ending || `${house.name}, 어땠어? 아래 방명록에 한마디 남겨 주면 정말 기쁠 거야!`, hint:'바깥이야. 불빛이 켜진 창이 우리 집이야. 잔디에서 쉬어도 되고, 현관을 누르면 다시 들어가.',
     spots: (house.home === 'house'
       ? [{name:'현관',r:[27,66,18,30],fx:'home'},{name:'창문',r:[57,59,18,17],fx:'light',say:'우리 집 창문이야.'}]
-      : [{name:'현관',r:[40,80,18,16],fx:'home'},{name:'창문',r:[46,33,17,12],fx:'light',say:'저 창이 우리 집이야.'}]).concat({name:'잔디',r:[0,96,160,24],fx:'rest',say:'잔디에 앉았어. 구름이 천천히 지나가.'}) };
+      : [{name:'현관',r:[40,80,18,16],fx:'home'},{name:'창문',r:[46,33,17,12],fx:'light',say:'저 창이 우리 집이야.'}]).concat({name:'잔디',r:[0,96,160,24],fx:'rest',say:'잔디에 앉았어. 구름이 천천히 지나가.'}), ...house.end };
   const STOPS = [...house.rooms, END], N = STOPS.length, state = STOPS.map(s => ({ on:true, dim:false, fx:(s.spots||[]).map(() => ({ wob:0, t:0 })) })); state[N-1].on = false;
   const TOTAL = STOPS.reduce((n,s) => n+(s.spots||[]).length, 0), key = opts.storageKey || null;
   const FLOOR = s => s.end ? 114 : s.floor ?? 117;

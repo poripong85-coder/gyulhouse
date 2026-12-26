@@ -20,7 +20,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <p>집 사진을 올리면 온라인에서 문을 두드리고, 공간을 구경하고, 소파에서 쉬어 갈 수 있는 작은 도트 집을 지어 드려요.</p>
           {taste ? <div className="row"><a className="btn" href="/taste">무료로 맛보기</a><a className="btn ghost" href="/buy">우리 집 짓기</a></div> : <a className="btn" href="/buy">우리 집 짓기</a>}
         </div>
-        <div className="show"><p>예시인 귤 하우스예요. 문을 두드려 보세요.</p><Sample /></div>
+        <div className="show"><p>예시인 귤 하우스예요. 문을 두드려 보세요.</p><Sample /><p>다른 집도 궁금하다면 <a href="/cyan">시안 북스테이 온라인 집들이</a></p></div>
       </section>
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>네 걸음이면 집들이 준비 끝</h2>
         <ol className="steps"><li><b>가입</b>이메일로 간단하게</li><li><b>{tossReady() ? '결제' : bankAccount() ? '신청하고 입금' : '이용권 넣기'}</b>집 크기를 골라요</li><li><b>집 사진</b>공간마다 한 장씩 올리고 이야기를 적어요</li><li><b>온라인 집 완성</b>초대 링크를 친구들에게 보내요</li></ol>
