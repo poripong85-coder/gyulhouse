@@ -33,10 +33,10 @@ const WEAR = {
   cone:   { c:{k:K,p:'#FF9FB0',y:'#FFD23F',b:'#6FB6D9'}, m:["......y......",".....kyk.....",".....kpk.....","....kpppk....","....kbbbk....","...kpppppk...","...kyyyyyk..."] },
   crown:  { c:{k:K,y:'#FFD23F',Y:'#FFE99A',r:'#E5533D',b:'#5B8FD0'}, m:["..k...k...k..","..yk.kyk.ky..","..yyyyyyyyy..","..YybyrybyY..","..kkkkkkkkk.."] }
 };
-const TOP = { avocado:3, chestnut:8, bunny:9, tomato:9, cat:8, dog:8, apple:9 }, NECK = { avocado:11, chestnut:13 };
+const TOP = { corn:3, sweetpotato:4, chestnut:8, bunny:9, tomato:9, cat:8, dog:8, apple:9 }, NECK = { corn:11, sweetpotato:11, chestnut:13 };
 /* S(col,row,색)은 guide가 넘겨주는 한 칸 찍기 */
 export function dress(S, kind, wear){
-  const neck = NECK[kind] ?? 14, wide = kind==='avocado' || kind==='tomato';
+  const neck = NECK[kind] ?? 14, wide = kind==='sweetpotato' || kind==='tomato';
   if (wear?.neck === 'scarf'){ const a = wide ? 1 : 2, b = 12-a; for (let c=a;c<=b;c++) S(c,neck,c%3===2?'#F06A55':'#D9372C'); S(8,neck+1,'#D9372C'); S(9,neck+1,'#F06A55'); S(8,neck+2,'#D9372C'); S(9,neck+2,'#D9372C'); }
   if (wear?.neck === 'bowtie'){ for (const c of [3,4,8,9]) S(c,neck,'#5B8FD0'); for (const c of [3,9]) S(c,neck+1,'#5B8FD0'); for (const c of [5,7]) S(c,neck,'#3F6FAF'); S(6,neck,'#FFD23F'); }
   const h = WEAR[wear?.hat]; if (!h) return;

@@ -11,20 +11,22 @@ const BODY = {
   bunny:["..kopk.kpok..","..kopk.kpok..","..kookkkook..","..klloooook..",".klleoooeook.",".klloooooook.",".klppomoppok.",".kllooMooook.","..klooooook..","...kkkkkkk..."],
   bear: [".kkk.....kkk.",".koskkkkksok.","..klloooook..",".klloooooook.",".klleoooeook.",".kllowkwoook.",".klppwmwppok.",".kllooMooook.","..klooooook..","...kkkkkkk..."],
   chick:["......kk.....",".....kk......","...kkkkkkk...","..klloooook..",".klleoooeook.",".kllobbboook.",".klppoboppok.","kkllooMooookk","..klooooook..","...kkkkkkk..."],
-  avocado:[".kxloooooxxk.",".kxleoooeoxk.",".kxlooooooxk.",".kxppomoppxk.","kxllooMooooxk","kxloonnnoooxk","kxlonNnnnooxk","kxxonnnnnoxxk",".kxxonnnoxxk.","..kkkkkkkkk.."],
+  corn:["..kldododok..","..kleoooeok..","..kldododok..","..kppomoppk..","kGklooMoookGk","kGGkldodokGGk","kGxGklodkGxGk",".kGxGkokGxGk.",".kGGxGkGxGGk.","..kkkkkkkkk.."],
+  sweetpotato:["..klloooook..",".klleoooeook.",".klloooooook.",".klppomoppok.",".kllooMooook.",".klloooossok.",".kllsooooook.","..kllooosok..","..klloooook..","...kkkkkkk..."],
   chestnut:["......k......",".....kok.....","...kklookk...","..klloooook..",".klleoooeook.",".klloooooook.",".klppomoppok.",".kllooMooook.",".kccccccccck.","..kkkkkkkkk.."],
   apple:["......kkGGk..","..kkk.kGkkk..",".klllkkkoook.",".klloooooook.",".klleoooeook.",".klloooooook.",".klppomoppok.",".kllooMooook.","..klooooook..","...kkkkkkk..."],
   tomato:["......k......","...kkGgGkk...","..kGgGGGgGk..",".kllgoGogook.","kllleoooeoook","klllooooooook","kllppomoppook","klllooMoooook",".klloooooook.","..kkkkkkkkk.."]
 };
-const EARS = { bunny:["...kk...kk...","..kook.kook..","..kopk.kpok..","..kopk.kpok.."], avocado:["....kkkkk....","...kxxxxxk...","..kxllooxxk..","..kxloooxxk.."] };
+const EARS = { bunny:["...kk...kk...","..kook.kook..","..kopk.kpok..","..kopk.kpok.."], corn:["....kkkkk....","...kldodok...","..kldododok..","..klooooook.."], sweetpotato:["......kkk....","....kkYyyk...","...kYyyyyok..","..klyoyyook.."] };
 /* 손님을 맞는 안내 친구. 처음 색은 colors의 첫 번째예요. */
 export const GUIDES = {
   cat:{ name:'고양이', colors:['#F2A65A','#8E8A84','#FFFFFF','#4A4340'] }, dog:{ name:'강아지', colors:['#E8C48A','#FFFFFF','#A5713F','#6B5A4D'] },
   bear:{ name:'곰돌이', colors:['#B98354','#F3E3C8','#8A5A3C','#F5CDB6'] }, chick:{ name:'병아리', colors:['#FFD84A','#FFF1B8','#FFB65C','#FFFFFF'] },
   bunny:{ name:'토끼', colors:['#FFFFFF','#F7C6D0','#C9B7A2','#8E8A84'] },
-  gyul:{ name:'귤', group:'과일', colors:['#F98A1C','#FFB23E','#F2683C','#8DBB4F'] }, avocado:{ name:'아보카도', group:'과일', colors:['#DDE88C','#F3E9A2','#BFD86B','#F7D98B'] },
-  chestnut:{ name:'알밤', group:'과일', colors:['#C07A45','#9C6240','#DDA366','#B5654A'] }, apple:{ name:'사과', group:'과일', colors:['#F0605A','#A9D066','#F5CE57','#F7A3AE'] },
-  tomato:{ name:'토마토', group:'과일', colors:['#F4603A','#FF9442','#F7CB3C','#9CC45C'] }
+  gyul:{ name:'귤', group:'과일과 채소', colors:['#F98A1C','#FFB23E','#F2683C','#8DBB4F'] }, corn:{ name:'옥수수', group:'과일과 채소', colors:['#FFD23F','#FFF0B0','#F7A83C','#C9A0DC'] },
+  sweetpotato:{ name:'고구마', group:'과일과 채소', colors:['#B4527A','#C9705A','#8C5A9E','#D99A4E'] },
+  chestnut:{ name:'알밤', group:'과일과 채소', colors:['#C07A45','#9C6240','#DDA366','#B5654A'] }, apple:{ name:'사과', group:'과일과 채소', colors:['#F0605A','#A9D066','#F5CE57','#F7A3AE'] },
+  tomato:{ name:'토마토', group:'과일과 채소', colors:['#F4603A','#FF9442','#F7CB3C','#9CC45C'] }
 };
 /* 문 사진이 없을 때 쓰는 평범한 문. leaf는 열리는 문짝 자리, hinge는 경첩이 달린 쪽이에요. */
 export const PLAIN_DOOR = { leaf:[54,16,52,84], hinge:'left', color:'#C89B6C', scene:{ type:'ops', draw:`r 0 0 160 100 #F1ECE2
@@ -152,7 +154,7 @@ export function painter(ctx, still){
 
   function guide(g, t, look){
     const base = look?.color || '#F98A1C', kind = BODY[look?.kind] ? look.kind : 'gyul', k = g.scale || 2;
-    const C = {k:INK, o:base, l:mix(base,'#FFFFFF',.32), p:'#FF7B7B', g:'#2F6E37', G:'#5AA65A', s:mix(base,INK,.35), w:mix(base,'#FFFFFF',.7), b:'#F07F1F', e:INK, m:INK, M:'#A33A22', x:'#4F7F3C', n:'#8A5A34', N:'#C08A58', c:'#F0D3A4'};
+    const C = {k:INK, o:base, l:mix(base,'#FFFFFF',.32), p:'#FF7B7B', g:'#2F6E37', G:'#5AA65A', s:mix(base,INK,.35), w:mix(base,'#FFFFFF',.7), b:'#F07F1F', e:INK, m:INK, M:'#A33A22', x:'#4F7F3C', n:'#8A5A34', N:'#C08A58', c:'#F0D3A4', d:mix(base,INK,.14), y:'#FFD668', Y:'#FFE9A0'};
     const lift = g.lift || 0, ox = Math.round(g.x - 6.5*k), feet = Math.round(g.y - lift);
     const walk = g.moving ? Math.floor(t*8)%2 : 0, breathe = (!g.moving && !lift && !still && !g.sit) ? Math.floor(t*1.5)%2 : 0, up = walk || breathe;
     const oy = feet - (g.sit ? 16 : 17)*k - up*k, S = (cx,cy,col) => R(ox+cx*k, oy+cy*k, k, k, col);

@@ -46,6 +46,8 @@ test('충전하고 사고 단다', async () => {
     assert.equal((await put({ neck: 'scarf' })).s, 409, '안 산 물건은 못 단다'); assert.equal((await put({ neck: 'crown' })).s, 400, '자리가 다르다'); assert.equal((await put({ hat: '__proto__' })).s, 400);
     assert.deepEqual((await put({ hat: 'crown', top: 'flags' })).j.config.wear, { top: 'flags', hat: 'crown' }); assert.deepEqual((await put()).j.config.wear, { top: 'flags', hat: 'crown' }, '안 보내면 그대로');
     await put({}); assert.equal((await shop({ do: 'return', item: 'crown' })).s, 409, '단 물건은 못 무른다'); assert.match((await go('/make/' + h + '?tab=1')).t, /장식과 옷/);
+    /* 이제 없는 친구를 골랐던 집 */
+    db.prepare("UPDATE houses SET config=json_set(config,'$.guide.kind','avocado','$.guide.name','아보카도') WHERE id=?").run(h); assert.deepEqual((await go('/api/houses/' + h)).j.config.guide, { kind: 'gyul', name: '귤', color: '#F98A1C' });
     /* 남은 돈 환불과 탈퇴 */
     const c2 = (await shop({ do: 'charge', amount: 3000, payer: '김세모', agree: true })).j.id; jar.adm = badmin; await adm({ do: 'charge-paid', order: c2 });
     assert.equal((await go('/api/auth/leave', { password: 'pass-word-1' })).s, 409, '돈이 남으면 알려 준다');

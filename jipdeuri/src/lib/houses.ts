@@ -1,6 +1,6 @@
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
-import { DOORS } from '@/engine/doors.js';
+import { DOORS, GUIDES } from '@/engine/house.js';
 import { all, one, PHOTO_DIR, run } from './db';
 import { Oops } from './http';
 import { doorOf } from './door';
@@ -19,7 +19,10 @@ export const roomsOf = (id: string) => {
   return all<RoomRow>('SELECT * FROM rooms WHERE house_id=? ORDER BY pos', id);
 };
 /* 문을 고르기 전에 만든 집('plain')은 아파트 문으로 */
-const configOf = (s: string) => { const c = JSON.parse(s) as HouseConfig; return Object.hasOwn(DOORS, c.door) || c.door === 'photo' ? c : { ...c, door: 'apt' as const }; };
+const configOf = (s: string) => { const c = JSON.parse(s) as HouseConfig;
+  /* 이제 없는 친구(아보카도)를 골랐던 집은 귤이 맞아요. 직접 지은 이름은 그대로 둬요. */
+  if (!Object.hasOwn(GUIDES, c.guide.kind)) c.guide = { kind: 'gyul', name: c.guide.name === '아보카도' ? '귤' : c.guide.name, color: GUIDES.gyul.colors[0] };
+  return Object.hasOwn(DOORS, c.door) || c.door === 'photo' ? c : { ...c, door: 'apt' as const }; };
 export function houseView(h: HouseRow): HouseView {
   const all = roomsOf(h.id).map(r => ({ kind: r.kind, v: { id: r.id, name: r.name, memo: r.memo, status: r.status, error: r.error, hasPhoto: !!r.photo, draws: r.draws, hidden: !!r.hidden, art: r.art ? JSON.parse(r.art) as RoomArt : null } }));
   return { id: h.id, slug: h.slug, name: h.name, status: h.status, roomsMax: h.rooms_max, expires: h.expires, config: configOf(h.config),
