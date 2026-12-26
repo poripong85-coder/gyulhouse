@@ -2,12 +2,14 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DOORS, GUIDES, HOMES, painter } from '@/engine/house.js';
+import { ITEMS, SLOTS } from '@/engine/decor.js';
 import { FX } from '@/engine/scene.js';
-import type { Fx, House, HouseConfig, HouseView, RoomView, Spot } from '@/lib/types';
+import type { Fx, House, HouseConfig, HouseView, RoomView, Spot, Wear } from '@/lib/types';
 import { doorOf } from '@/lib/door';
 import { dayText } from '@/lib/site';
 import { call, say } from './client';
 import { HouseStage } from './HouseStage';
+import { ItemPic, type ItemId } from './ItemPic';
 
 /* 폰 사진은 커서, 올리기 전에 줄여요. 못 줄이면 원본을 그대로 보내요. */
 async function shrink(f: File): Promise<Blob> {
@@ -131,7 +133,7 @@ function DoorCard({ h, ai, max, reload, fail }: { h: HouseView; ai: boolean; max
   );
 }
 
-function Decor({ h, save, next, ai, max, reload, fail }: { h: HouseView; ai: boolean; max: number; reload: () => Promise<void>; fail: (s: string) => void; save: (d: object) => Promise<boolean>; next: () => void }) {
+function Decor({ mine, h, save, next, ai, max, reload, fail }: { mine: string[]; h: HouseView; ai: boolean; max: number; reload: () => Promise<void>; fail: (s: string) => void; save: (d: object) => Promise<boolean>; next: () => void }) {
   const [name, setName] = useState(h.name), [c, setC] = useState<HouseConfig>(h.config), [busy, setBusy] = useState(false), dirty = useRef(false), last = useRef<() => void>(() => {});
   const flush = async () => { if (!dirty.current || !name.trim()) return true; dirty.current = false; const ok = await save({ name, ...c }); if (!ok) dirty.current = true; return ok; };
   /* 저장을 안 누르고 다른 칸으로 가도 고른 것이 남아요. */
@@ -152,6 +154,7 @@ function Decor({ h, save, next, ai, max, reload, fail }: { h: HouseView; ai: boo
         <fieldset className="f"><legend>현관문</legend><div className="pick doors">{(Object.keys(DOORS) as (keyof typeof DOORS)[]).map(k => <label key={k}><input type="radio" className="sr" name="door" checked={c.door === k} onChange={() => set({ door: k, home: DOORS[k].home })} /><DoorPic k={k} />{DOORS[k].name}</label>)}<label className="mine"><input type="radio" className="sr" name="door" checked={c.door === 'photo'} onChange={() => set({ door: 'photo' })} />우리 집 문 사진 올리기</label></div></fieldset>
         {c.door === 'photo' && <DoorCard h={h} ai={ai} max={max} reload={reload} fail={fail} />}
         <fieldset className="f"><legend>집 모양</legend><div className="pick">{Object.entries(HOMES).map(([k, n]) => <label key={k}><input type="radio" name="home" checked={c.home === k} onChange={() => set({ home: k })} />{n}</label>)}</div></fieldset>
+        <fieldset className="f"><legend>장식과 옷</legend>{(Object.keys(SLOTS) as (keyof Wear)[]).map(s => { const have = mine.filter(k => ITEMS[k as ItemId].slot === s) as ItemId[]; return have.length > 0 && <div key={s}><p className="soft">{SLOTS[s]}</p><div className="pick wear"><label><input type="radio" className="sr" name={'wear-' + s} checked={!c.wear?.[s]} onChange={() => set({ wear: { ...c.wear, [s]: undefined } })} />없음</label>{have.map(k => <label key={k}><input type="radio" className="sr" name={'wear-' + s} checked={c.wear?.[s] === k} onChange={() => set({ wear: { ...c.wear, [s]: k } })} /><ItemPic id={k} />{ITEMS[k].name}</label>)}</div></div>; })}<p className="soft">{mine.length ? '더 필요하면 ' : '리스, 트리, 모자와 목도리는 '}<Link href="/shop">꾸미기 상점</Link>에 있어요.</p></fieldset>
         <label className="f">헤어질 때 하는 말<textarea value={c.ending} maxLength={160} placeholder="비워 두면 방명록을 부탁하는 인사를 해요" onChange={e => set({ ending: e.target.value })} /></label>
         <button className="btn" disabled={busy || !name.trim()} onClick={async () => { setBusy(true); if (await flush()) next(); else setBusy(false); }}>저장하고 다음으로</button>
       </div>
@@ -161,14 +164,14 @@ function Decor({ h, save, next, ai, max, reload, fail }: { h: HouseView; ai: boo
 function DoorPreview({ house }: { house: House }) {
   const ref = useRef<HTMLCanvasElement>(null), out = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const p = painter(ref.current!.getContext('2d')!, true), look = house.guide; p.door(1, { open: 1, sil: 0, shake: 0 }, house.door, look, null); p.guide({ x: house.door!.leaf.reduce((v, n, i) => (i === 0 ? n : i === 2 ? v + n / 2 : v), 0) + 8, y: 113 }, 0, look);
+    const p = painter(ref.current!.getContext('2d')!, true), look = { ...house.guide, wear: house.wear }; p.door(1, { open: house.wear?.wreath ? 0 : 1, sil: 0, shake: 0 }, house.door, look, null); p.guide({ x: house.door!.leaf.reduce((v, n, i) => (i === 0 ? n : i === 2 ? v + n / 2 : v), 0) + 8, y: 113 }, 0, look);
     const q = painter(out.current!.getContext('2d')!, true); q.outside(1, house.home, look, house.door, true, false);
   });
   return <div className="pair"><canvas ref={ref} width={160} height={120} className="paint" role="img" aria-label="현관문 미리보기" /><canvas ref={out} width={160} height={120} className="paint" role="img" aria-label="집 바깥 미리보기" /></div>;
 }
 
-export function Maker({ first, ai, base, draws }: { first: HouseView; ai: boolean; base: string; draws: number }) {
-  const [h, setH] = useState(first), [tab, setTab] = useState(0), [err, setErr] = useState(''), [up, setUp] = useState(''), [copied, setCopied] = useState(false);
+export function Maker({ first, ai, base, draws, mine, start }: { first: HouseView; ai: boolean; base: string; draws: number; mine: string[]; start: number }) {
+  const [h, setH] = useState(first), [tab, setTab] = useState(start), [err, setErr] = useState(''), [up, setUp] = useState(''), [copied, setCopied] = useState(false);
   const reload = useCallback(async () => setH(await call<HouseView>('/api/houses/' + first.id)), [first.id]);
   const drawing = [...h.rooms, h.door].some(r => r?.status === 'drawing'), drawn = h.rooms.filter(r => r.art), done = drawn.length, shown = drawn.filter(r => !r.hidden);
   useEffect(() => { if (!drawing) return; const t = setInterval(() => reload().catch(() => {}), 2500); return () => clearInterval(t); }, [drawing, reload]);
@@ -194,7 +197,7 @@ export function Maker({ first, ai, base, draws }: { first: HouseView; ai: boolea
         {h.rooms.map(r => <RoomCard key={r.id} r={r} ai={ai} max={draws} reload={reload} fail={setErr} keep={keep} />)}
         {done > 0 && !drawing && <button className="btn" onClick={() => setTab(1)}>다음: 꾸미기</button>}
       </>}
-      {tab === 1 && <Decor h={h} save={save} next={() => setTab(2)} ai={ai} max={draws} reload={reload} fail={setErr} />}
+      {tab === 1 && <Decor mine={mine} h={h} save={save} next={() => setTab(2)} ai={ai} max={draws} reload={reload} fail={setErr} />}
       {tab === 2 && (done === 0 ? <div className="card"><h2>아직 그린 공간이 없어요</h2><p>공간 사진을 올리고 하나 이상 그리면 집들이를 열 수 있어요.</p><button className="btn" onClick={() => setTab(0)}>공간 사진 올리러 가기</button></div> : <>
         <div className="card"><h2>보여 줄 공간</h2><p className="soft">체크한 공간만 손님이 볼 수 있어요. 집들이를 연 뒤에도 바꿀 수 있어요.</p>{drawn.map(r => <Show key={r.id} r={r} named reload={reload} fail={setErr} />)}</div>
         <div className="card peel">

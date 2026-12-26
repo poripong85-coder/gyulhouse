@@ -1,5 +1,6 @@
 /* 온라인 집들이 엔진. 귤 하우스(gyulhouse.com)의 화면과 움직임을 그대로 옮기고, 집마다 다른 부분만 데이터로 뺐어요. */
 import { W, H, parseDraw, decodePixels } from './scene.js';
+import { decorate, dress } from './decor.js';
 export { DOORS } from './doors.js';
 
 /* ---------- 안내 친구 ---------- 13 x 16칸. e 눈, m 입, o/l 몸 색, p 볼, k 테두리, s 줄무늬 */
@@ -89,7 +90,7 @@ export const OWN = { make:null };
 /* ---------- 도트 화가: 방 그림 한 장을 그려요 (집 화면과 꾸미기 화면이 같이 써요) ---------- */
 export function painter(ctx, still){
   let SKY = SKIES.day, mine = null;
-  const own = () => (mine = mine || OWN.make(ctx, still, (g,t) => guide(g,t,{kind:'chick',color:'#FFD84A'}))), sky = () => Object.keys(SKIES).find(k => SKIES[k]===SKY);
+  const own = () => (mine = mine || OWN.make(ctx, still, (g,t) => guide(g,t,{kind:'gyul',color:'#F98A1C'}))), sky = () => Object.keys(SKIES).find(k => SKIES[k]===SKY);
   const R = (x,y,w,h,col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); };
   const P = (x,y,col) => R(x,y,1,1,col);
   function ell(cx,cy,rx,ry,col){
@@ -163,6 +164,7 @@ export function painter(ctx, still){
       if (ch==='e' && g.sleep){ S(col,r,C.o); R(ox+col*k, oy+r*k+k-1, k, 1, INK); continue; }
       S(col, r, ch==='M' ? (open ? C.M : C.o) : (C[ch] || C.o));
     }
+    if (look?.wear) dress(S, kind, look.wear);
     if (!g.sit){ for (const col of [3,4]){ S(col,16+up,INK); if (up) S(col,16,INK); } for (const col of [8,9]){ if (!walk) S(col,16+up,INK); if (up) S(col,16,INK); } }
     if (g.sleep && !still) for (let i=0;i<3;i++){ const p = (t*.45 + i/3)%1; alpha(Math.sin(p*Math.PI), () => { const x=Math.round(ox+13*k+p*8), y=Math.round(oy+7*k-p*16); R(x,y,3,1,INK); P(x+1,y+1,INK); R(x,y+2,3,1,INK); }); }
     if (g.wave){ if (Math.floor(t*4)%4 < 2) sparkle(ox-3, oy+8*k, '#FFD23F'); else sparkle(ox+13*k+2, oy+10*k, '#FFD23F'); }
@@ -173,7 +175,7 @@ export function painter(ctx, still){
   function door(t, st, spec, look, behind){
     if (spec?.scene?.type==='home') return own().door(t, st, sky(), behind);
     const D = doorOf(spec), [x,y,w,h] = D.leaf, right = D.hinge === 'right', o = st.open, shake = st.shake>0 && !still ? (Math.floor(t*50)%2 ? 1 : -1) : 0;
-    scene(D.scene, t); tint(.8);
+    scene(D.scene, t); if (spec?.wear) decorate(brush, D.leaf, spec.wear, t, still); tint(.8);
     if (st.sil>.01 && o===0) alpha(st.sil*.9, () => { R(x+1,y+h-1,w-2,1,'#FFE08A'); R(x-2,y+h,w+4,1,'#FFF1C4'); });   // 문틈으로 새는 불빛
     if (o<=0 && !shake) return behind?.();
     cut = cut || document.createElement('canvas'); cut.width = w; cut.height = h; cut.getContext('2d').drawImage(ctx.canvas,x,y,w,h,0,0,w,h);
@@ -224,6 +226,7 @@ export function painter(ctx, still){
     if (party){ const q = rng(53), cs = [col,'#FFD23F','#5AA65A','#FF9FB0','#FFFFFF']; for (let i=0;i<26;i++){ const sx=q()*W, sy=q()*H, sp=6+q()*10, y=still?sy:(sy+t*sp)%H; if (y<92) R(sx+(still?0:Math.sin(t*2+i)*2),y,i%2?1:2,i%2?2:1,cs[i%5]); } }
   }
   function p(col,...v){ poly(v,col,0); }
+  const brush = { R, P, ell, alpha };
   return { R, P, ell, alpha, sparkle, scene, tint, guide, door, outside, sky:s => { SKY = SKIES[s] || SKIES.day; }, get skyNow(){ return SKY; } };
 }
 
@@ -245,7 +248,7 @@ export function mountHouse(root, house, opts = {}){
   const fit = () => { const r = view.getBoundingClientRect(), k = Math.max(1, Math.ceil(r.width*(devicePixelRatio||1)/W)); if (view.width !== W*k){ view.width = W*k; view.height = H*k; } };
   const ro = new ResizeObserver(fit); ro.observe(view); fit();
 
-  const look = { kind:house.guide?.kind || 'gyul', color:house.guide?.color || '#F98A1C' }, gName = house.guide?.name || GUIDES[look.kind]?.name || '귤';
+  const look = { kind:house.guide?.kind || 'gyul', color:house.guide?.color || '#F98A1C', wear:house.wear }, gName = house.guide?.name || GUIDES[look.kind]?.name || '귤';
   const END = { id:'end', name:'바깥', where:'집들이 끝', end:true, tags:[house.name], alt:`${house.name}의 바깥 모습`,
     line:house.ending || `${house.name}, 어땠어? 아래 방명록에 한마디 남겨 주면 정말 기쁠 거야!`, hint:'바깥이야. 불빛이 켜진 창이 우리 집이야. 잔디에서 쉬어도 되고, 현관을 누르면 다시 들어가.',
     spots: (house.home === 'house'

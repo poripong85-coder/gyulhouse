@@ -1,4 +1,4 @@
-/* 첫 화면의 견본: 귤 하우스를 그대로 옮기고 안내 친구만 병아리로 바꿨어요. 이 파일을 불러오면 화가(painter)가 'home' 그림을 그릴 수 있어요. */
+/* 첫 화면의 견본: 귤 하우스를 그대로 옮기고 안내 친구도 그대로 귤이에요. 이 파일을 불러오면 화가(painter)가 'home' 그림을 그릴 수 있어요. */
 import { OWN } from './house.js';
 
 OWN.make = (c, RM, drawGuide) => {
@@ -119,7 +119,7 @@ function sceneDoor(t, st, guideBehind){
   R(gx-1,iy+6,gw+2,60,WOODD); frosted(gx,iy+7,gw,58);
   alpha(.18, () => R(gx,iy+7,gw,58,'#FFE6B0'));
   if (st.sil > 0.01 && open < .3){
-    alpha(st.sil*.85*(1-open*3), () => { ell(gx+gw/2, iy+57, 8, 6, '#FFD84A'); R(gx+gw/2, iy+49, 2, 2, '#D9A514'); });
+    alpha(st.sil*.85*(1-open*3), () => { ell(gx+gw/2, iy+57, 8, 6, '#F98A1C'); R(gx+gw/2, iy+49, 2, 2, '#5AA65A'); });
     alpha(st.sil*.5, () => { for (let k=0; k<gw; k+=2) R(gx+k,iy+7,1,58,GLS); });
   }
   R(gx-1,iy+70,gw+2,13,WOODD); R(gx,iy+71,gw,11,WOODL);
@@ -365,7 +365,7 @@ function sceneEnd(t){
   // entrance, with a little tangerine over the canopy
   const ex = bx+bw/2;
   R(ex-9,bh-15,18,2,'#8E8A84');
-  ell(ex, bh-19, 3, 3, INK); ell(ex, bh-19, 2, 2, '#FFD84A');
+  ell(ex, bh-19, 3, 3, INK); ell(ex, bh-19, 2, 2, O); R(ex, bh-23, 1, 2, STEM); P(ex+1, bh-23, LEAF);
   R(ex-6,bh-13,12,13,INK); R(ex-5,bh-12,10,12, night ? '#FFE3A0' : '#BFD9E6'); R(ex,bh-12,1,12,INK);
   // ground, path, trees, flowers
   R(0,94,W,26,'#A6D681'); R(0,94,W,1,'#88C463');
@@ -406,7 +406,7 @@ return {
 
 const at = id => ({ type:'home', id });
 export const GYUL = {
-  name:'귤 하우스', sub:'동글동글 알록달록한 첫 집', home:'gyul', guide:{ kind:'chick', name:'병아리', color:'#FFD84A' },
+  name:'귤 하우스', sub:'동글동글 알록달록한 첫 집', home:'gyul', guide:{ kind:'gyul', name:'귤', color:'#F98A1C' },
   door:{ scene:at('door'), leaf:[45,15,71,85], hinge:'left', color:'#8E4B30' },
   ending:'동글동글 알록달록한 첫 집, 어땠어? 이제 네 집도 보여 줘!',
   rooms:[

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AdminLogin, AdminOut, BankTools, OrderTools, Remind, ResetByEmail } from '@/components/Admin';
+import { AdminLogin, AdminOut, BankTools, OrderTools, Remind, ResetByEmail, WalletRefund } from '@/components/Admin';
 import { isAdmin } from '@/lib/auth';
 import { all, one } from '@/lib/db';
 import { aiReady, bankAccount, BUSINESS, dayText, itemName, siteUrl, testPay, won, tossReady, type Item } from '@/lib/site';
@@ -19,6 +19,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN houses h ON h.id=o.house_id WHERE o.status<>'pending' AND (?='' OR instr(u.email,lower(?))>0 OR o.id=?) ORDER BY o.paid_at DESC LIMIT ? OFFSET ?`, q, q, q, PER + 1, page * PER);
   const soon = all<{ id: string; name: string; email: string; expires: number }>("SELECT h.id,h.name,u.email,h.expires FROM houses h JOIN orders o ON o.id=h.order_id JOIN users u ON u.id=h.user_id WHERE o.status='paid' AND h.expires BETWEEN ? AND ? ORDER BY h.expires LIMIT 100", Date.now() - 30 * 864e5, Date.now() + 30 * 864e5);
   const waits = all<{ id: string; plan: Item; amount: number; payer: string; email: string; user: string; created: number }>("SELECT o.id,o.plan,o.amount,o.payment_key AS payer,o.created,u.email,u.name AS user FROM orders o JOIN users u ON u.id=o.user_id WHERE o.status='pending' AND o.method='bank' ORDER BY o.created DESC LIMIT 100");
+  const charges = all<{ id: string; amount: number; payer: string; email: string; user: string; created: number }>("SELECT c.id,c.amount,c.payer,c.created,u.email,u.name AS user FROM charges c JOIN users u ON u.id=c.user_id WHERE c.status='pending' ORDER BY c.created DESC LIMIT 100");
+  const purse = one<{ won: number; mwon: number }>("SELECT coalesce(sum(amount),0) won, coalesce(sum(CASE WHEN paid_at>=? THEN amount END),0) mwon FROM charges WHERE status='paid' AND method='bank'", since)!;
+  /* 시험 충전만 한 사람은 돌려줄 돈이 없어서 빼요. */
+  const wallets = all<{ id: string; name: string; email: string; n: number }>("SELECT u.id,u.name,u.email,sum(w.delta) n FROM wallet w JOIN users u ON u.id=w.user_id WHERE EXISTS(SELECT 1 FROM charges c WHERE c.user_id=u.id AND c.status='paid' AND c.method='bank') GROUP BY u.id HAVING n>0 ORDER BY u.email LIMIT 200");
   const checks: [boolean, string, string][] = [
     [siteUrl().startsWith('https'), '서비스 주소', 'SITE_URL에 https로 시작하는 주소를 넣어요'],
     [key ? key.startsWith('live_') && (process.env.TOSS_SECRET_KEY || '').startsWith('live_') : !testPay(), key ? '진짜 결제' : '이용권으로 팔기', key ? '지금은 시험 키라서 돈이 들어오지 않아요. live_ 키로 바꿔요' : '지금은 누구나 돈을 내지 않고 집을 지을 수 있어요. ALLOW_TEST_PAY를 빼요'],
@@ -30,11 +34,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const link = (p: number) => `/admin?p=${p}&q=${encodeURIComponent(q)}`;
   return <main className="narrow">
     <div className="row between"><h1>관리</h1><AdminOut /></div>
-    <section className="card"><h2>매출</h2><p>이번 달 <b>{won(sum.mwon)}</b> · {sum.mn}건</p><p>모두 <b>{won(sum.won)}</b> · {sum.n}건</p><p className="soft">환불한 주문과 앱의 시험 결제는 뺐어요. 토스 시험 키로 낸 주문은 들어 있어요. 이용권은 고객이 쓴 날 매출에 들어가요. 수수료와 부가세를 빼기 전 금액이에요.</p></section>
+    <section className="card"><h2>매출</h2><p>이번 달 <b>{won(sum.mwon)}</b> · {sum.mn}건</p><p>모두 <b>{won(sum.won)}</b> · {sum.n}건</p><p className="soft">환불한 주문과 앱의 시험 결제는 뺐어요. 토스 시험 키로 낸 주문은 들어 있어요. 이용권은 고객이 쓴 날 매출에 들어가요. 수수료와 부가세를 빼기 전 금액이에요.</p><p>꾸미기 상점 충전: 이번 달 <b>{won(purse.mwon)}</b> · 모두 <b>{won(purse.won)}</b></p><p className="soft">충전으로 받은 돈은 위 매출에 더하지 않았어요. 나중에 돌려준 돈은 빼지 않은 금액이에요.</p></section>
     {checks.some(c => !c[0]) && <section className="card"><h2>문 열기 전에 채울 것</h2><ul className="plain">{checks.map(([ok, n, how]) => <li key={n}><b>{ok ? '됐어요' : '아직'}</b> {n}{!ok && <span className="soft">: {how}</span>}</li>)}</ul></section>}
     {waits.length > 0 && <section className="card peel"><h2>입금을 기다리는 신청 {waits.length}건</h2><p>통장에 들어온 이름과 금액이 맞으면 눌러 주세요. 고객 화면에서 바로 집 짓기가 열려요.</p>{waits.map(w => <div key={w.id} className="card"><h3>{w.payer} · {won(w.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>{itemName(w.plan)} · {day(w.created)} 신청{w.created < Date.now() - 3 * 864e5 && ' (3일 지남)'}<br />{w.user} · {w.email}</p><BankTools id={w.id} payer={w.payer} price={won(w.amount)} /></div>)}</section>}
+    {charges.length > 0 && <section className="card peel"><h2>충전을 기다리는 신청 {charges.length}건</h2>{charges.map(w => <div key={w.id} className="card"><h3>{w.payer} · {won(w.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>상점 충전 · {day(w.created)} 신청{w.created < Date.now() - 3 * 864e5 && ' (3일 지남)'}<br />{w.user} · {w.email}</p><BankTools charge id={w.id} payer={w.payer} price={won(w.amount)} /></div>)}</section>}
     <a className="btn" href="/admin/codes">이용권 만들기</a>
     {!tossReady() && <a className="btn ghost" href="/buy">시험으로 집 지어 보기</a>}
+    {!tossReady() && <a className="btn ghost" href="/shop">시험으로 상점 써 보기</a>}
     {soon.length > 0 && <section className="card"><h2>연장을 안내할 집 {soon.length}채</h2><p className="soft">곧 끝나거나 끝난 지 30일이 안 된 집이에요. 안내를 복사해 이메일로 보내 주세요.</p>{soon.map(h => <div className="row between" key={h.id}><span style={{ overflowWrap: 'anywhere' }}><b>{h.name}</b> · {dayText(h.expires)}{h.expires < Date.now() && ' (끝남)'}<br />{h.email}</span><Remind name={h.name} expires={h.expires} base={siteUrl()} /></div>)}</section>}
     <h2>주문</h2>
     <form className="row"><input name="q" defaultValue={q} aria-label="이메일이나 주문 번호로 찾기" placeholder="이메일이나 주문 번호" /><button className="btn small">찾기</button></form>
@@ -45,6 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <p className="soft">{r.open === null ? '집을 지웠어요' : `${r.open === 'open' ? '집들이 중' : '짓는 중'} · 공간과 문 ${r.rooms}장 · AI 그림 ${r.draws}번`}{r.failed > 0 && ` · 실패한 그림 ${r.failed}장`}</p>
       {r.status !== 'canceled' && <OrderTools id={r.id} price={n} code={r.method === 'code'} renew={r.plan === 'renew'} bank={r.method === 'bank'} />}</article>; })}
     {(page > 0 || rows.length > PER) && <div className="row between">{page > 0 ? <a href={link(page - 1)}>최근 주문</a> : <span />}{rows.length > PER && <a href={link(page + 1)}>지난 주문</a>}</div>}
+    {wallets.length > 0 && <details><summary>충전금이 남은 고객 {wallets.length}명</summary>{wallets.map(w => <div className="card" key={w.id} style={{ marginTop: 10 }}><p style={{ overflowWrap: 'anywhere' }}><b>{w.name}</b> · {won(w.n)}<br />{w.email}</p><WalletRefund user={w.id} amount={w.n} price={won(w.n)} /></div>)}</details>}
     <ResetByEmail />
     <section className="card"><h3>데이터 백업</h3><p>서버가 날마다 복사해 7일치를 갖고 있어요. 서버가 고장 날 때를 대비해 가끔 받아 두세요. 고객 정보가 들어 있으니 안전한 곳에 두세요.</p><a className="btn ghost small" href="/api/admin/backup" download>지금 백업 받기</a></section>
   </main>;

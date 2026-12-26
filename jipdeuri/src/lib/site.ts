@@ -7,6 +7,8 @@ export const PLANS: Record<PlanId, { name: string; price: number; rooms: number;
 /* 처음 산 이용권에 들어 있는 기간과, 그 뒤에 한 번 연장할 때의 값과 기간 */
 export const OPEN_DAYS = 365;
 export const RENEW = { name: '1년 연장', price: 9900, days: 365 };
+/* 꾸미기 상점에서 한 번에 충전할 수 있는 금액. 물건 값은 src/engine/decor.js에 있어요. */
+export const CHARGES = [3000, 5000, 10000];
 export type Item = PlanId | 'renew';
 export const itemName = (k: Item) => (k === 'renew' ? RENEW.name : PLANS[k].name);
 export const dayText = (t: number) => new Date(t).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' });
@@ -26,6 +28,7 @@ export const shopUrl = () => (/^https:\/\/\S+$/.test(process.env.SHOP_URL || '')
 export const testPay = () => !tossReady() && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAY === '1');
 /* 계좌이체로 신청받을 계좌. '은행 계좌번호 예금주'를 그대로 적어요. 비어 있으면 신청 칸이 나오지 않아요. */
 /* 입금을 사람이 확인해서, 언제쯤 열리는지 신청 전후로 알려 줘요. */
-export const BANK_WHEN = '입금은 사람이 직접 확인해요. 보통 저녁 8시 전에 보내면 그날, 그 뒤에 보내면 다음 날 집 짓기가 열려요.';
+export const bankWhen = (what: string) => `입금은 사람이 직접 확인해요. 보통 저녁 8시 전에 보내면 그날, 그 뒤에 보내면 다음 날 ${what}.`;
+export const BANK_WHEN = bankWhen('집 짓기가 열려요');
 export const bankAccount = () => (process.env.BANK_ACCOUNT || '').trim();
 export const aiReady = () => !!process.env.ANTHROPIC_API_KEY;

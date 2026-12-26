@@ -5,7 +5,7 @@ import { Logout } from './forms';
 
 export async function Top() {
   const u = await me();
-  return <header className="top"><Link href="/" className="logo">온라인 집들이</Link><nav>{u ? <><Link href="/my">내 집</Link><Logout /></> : <Link href="/login">로그인</Link>}</nav></header>;
+  return <header className="top"><Link href="/" className="logo">온라인 집들이</Link><nav><Link href="/shop">상점</Link>{u ? <><Link href="/my">내 집</Link><Logout /></> : <Link href="/login">로그인</Link>}</nav></header>;
 }
 export function Foot() {
   /* 채운 칸만 보여 줘요. 사업자번호는 숫자만 적어도 000-00-00000 모양으로 바꿔요. */

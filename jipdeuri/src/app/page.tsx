@@ -17,18 +17,19 @@ export default function Home() {
         <Sample />
       </section>
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>네 걸음이면 집들이 준비 끝</h2>
-        <ol className="steps"><li><b>가입</b>이메일로 간단하게</li><li><b>{tossReady() ? '결제' : bankAccount() ? '신청하고 입금' : '이용권 넣기'}</b>매달 내는 돈은 없어요</li><li><b>집 사진</b>공간마다 한 장씩 올리고 이야기를 적어요</li><li><b>온라인 집 완성</b>초대 링크를 친구들에게 보내요</li></ol>
+        <ol className="steps"><li><b>가입</b>이메일로 간단하게</li><li><b>{tossReady() ? '결제' : bankAccount() ? '신청하고 입금' : '이용권 넣기'}</b>집 크기를 골라요</li><li><b>집 사진</b>공간마다 한 장씩 올리고 이야기를 적어요</li><li><b>온라인 집 완성</b>초대 링크를 친구들에게 보내요</li></ol>
       </section>
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>집 크기를 골라 주세요</h2>
         <div className="cards">{Object.entries(PLANS).map(([k, p]) => <article className="card plan" key={k}>
           <h3>{p.name}{k === 'big' && <span className="tag">공간 두 배</span>}</h3><p className="soft">{p.note}</p>
           <ul className="plain"><li><b>공간 {p.rooms}개까지</b></li><li>공간마다 다시 그리기 {DRAWS_PER_ROOM - 1}번</li><li>보여 줄 공간 고르기</li><li>안내 친구 {Object.keys(GUIDES).length}가지</li><li>현관문 {Object.keys(DOORS).length}가지, 또는 우리 집 문 사진</li><li>방명록과 초대 링크</li></ul>
-          <p className="price">{won(p.price)}</p><p className="once">한 번만 내면 1년 동안 열려요</p><a className="btn" href={'/buy?plan=' + k}>{p.name} 짓기</a></article>)}</div>
+          <p className="cost">{won(p.price)} · 1년 동안 열려요</p><a className="btn" href={'/buy?plan=' + k}>{p.name} 짓기</a></article>)}</div>
       </section>
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>궁금한 점</h2><div>
         <details><summary>우리 집이 인터넷에 공개되나요?</summary><p>초대 링크를 아는 사람만 들어올 수 있고 검색에는 나오지 않아요. 주소는 어디에도 적지 않고, 언제든 문을 닫을 수 있어요.</p></details>
         <details><summary>올린 사진은 어떻게 되나요?</summary><p>그림을 그리는 데만 써요. 집들이를 열면 완성한 공간의 원본 사진을 서버에서 지워요.</p></details>
         <details><summary>그림이 마음에 안 들면요?</summary><p>공간마다 다시 그리기 {DRAWS_PER_ROOM - 1}번이 들어 있어요. 그래도 아쉬운 공간은 손님에게 안 보이게 숨길 수 있어요. 안내 친구의 말과 눌러 볼 물건은 횟수 제한 없이 고칠 수 있어요.</p></details>
+        <details><summary>따로 사는 것도 있나요?</summary><p>집은 기본 문과 안내 친구만으로 완성돼요. 크리스마스 리스나 산타 모자 같은 장식은 원할 때만 <a href="/shop">꾸미기 상점</a>에서 살 수 있어요.</p></details>
         <details><summary>1년이 지나면요?</summary><p>원하면 {won(RENEW.price)}에 1년씩 연장할 수 있어요. 저절로 결제되지 않아요. 연장하지 않으면 손님은 들어올 수 없지만 집은 지워지지 않고, 나중에 연장하면 다시 열려요.</p></details>
         <details><summary>환불할 수 있나요?</summary><p>공간을 그리기 전에는 &lsquo;내 집&rsquo;에서 바로 취소할 수 있어요. 낸 돈은 전액 돌려 드리고, 이용권은 다시 쓸 수 있게 돌아와요. 쓰지 않은 이용권은 산 곳에서 환불받아요.</p></details>
       </div></section>

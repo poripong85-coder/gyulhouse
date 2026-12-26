@@ -124,11 +124,12 @@ export function ResetForm({ token }: { token: string }) {
     <label className="f">새 비밀번호<input name="password" type="password" required minLength={8} autoComplete="new-password" placeholder="8자 이상" /></label>{err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={busy}>이 비밀번호로 바꾸기</button></form>;
 }
 
-export function Leave() {
+export function Leave({ left, contact }: { left: number; contact: string }) {
   const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   if (!ask) return <button className="link" onClick={() => setAsk(true)}>탈퇴하기</button>;
-  return <form className="note" onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); try { await call('/api/auth/leave', 'POST', { password: new FormData(e.currentTarget).get('password') }); location.href = '/'; } catch (x) { setErr(say(x)); setBusy(false); } }}>
-    <p>지은 집과 방명록, 사진이 모두 사라지고 되돌릴 수 없어요. 탈퇴해도 환불되지 않으니, 취소할 주문이 있으면 먼저 취소해 주세요. 결제 기록은 법에 따라 5년 보관해요.</p>
+  return <form className="note" onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); try { await call('/api/auth/leave', 'POST', { password: new FormData(e.currentTarget).get('password'), giveUp: new FormData(e.currentTarget).get('giveUp') === 'on' }); location.href = '/'; } catch (x) { setErr(say(x)); setBusy(false); } }}>
+    {left > 0 && <><p><b>충전금 {won(left)}이 남아 있어요.</b> 돌려받으려면 탈퇴하기 전에 {contact}로 계좌를 알려 주세요.</p><label className="check"><input type="checkbox" name="giveUp" required /><span>남은 충전금은 돌려받지 않을게요</span></label></>}
+    <p>지은 집과 방명록, 상점에서 산 물건, 사진이 모두 사라지고 되돌릴 수 없어요. 탈퇴해도 환불되지 않으니, 취소할 주문이 있으면 먼저 취소해 주세요. 결제 기록은 법에 따라 5년 보관해요.</p>
     <label className="f">비밀번호<input name="password" type="password" required autoComplete="current-password" /></label>{err && <p className="err" role="alert">{err}</p>}
     <div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy}>탈퇴하기</button><button type="button" className="btn ghost small" onClick={() => setAsk(false)}>그만두기</button></div></form>;
 }

@@ -1,8 +1,9 @@
 import { DOORS, GUIDES, HOMES } from '@/engine/house.js';
-import { all, run } from '@/lib/db';
+import { all, run, tx } from '@/lib/db';
 import { dropPhoto, houseView, ownHouse } from '@/lib/houses';
 import { api, body, needUser, Oops, text } from '@/lib/http';
 import type { HouseConfig } from '@/lib/types';
+import { putOn } from '@/lib/wallet';
 
 type P = { id: string };
 export const GET = api<P>(async (_req, p) => houseView(ownHouse(p.id, (await needUser()).id)));
@@ -13,7 +14,7 @@ export const PATCH = api<P>(async (req, p) => {
     if (!name) throw new Oops(400, '집 이름을 적어 주세요.');
     const c: HouseConfig = { owner: text(b.owner, 12), sub: text(b.sub, 40), door: b.door === 'photo' || Object.hasOwn(DOORS, String(b.door)) ? b.door as HouseConfig['door'] : 'apt', home: Object.hasOwn(HOMES, String(b.home)) ? String(b.home) : 'apt', ending: text(b.ending, 160),
       guide: { kind, name: text(g.name, 8) || GUIDES[kind as keyof typeof GUIDES].name, color: /^#[0-9a-fA-F]{6}$/.test(String(g.color)) ? String(g.color) : GUIDES[kind as keyof typeof GUIDES].colors[0] } };
-    run('UPDATE houses SET name=?, config=? WHERE id=?', name, JSON.stringify(c), h.id);
+    tx(() => { c.wear = 'wear' in b ? putOn(h.user_id, b.wear) : (JSON.parse(h.config) as HouseConfig).wear; run('UPDATE houses SET name=?, config=? WHERE id=?', name, JSON.stringify(c), h.id); });
   }
   if (b.status === 'open') {
     const rooms = all<{ id: string; kind: string; status: string; art: string | null; hidden: number }>('SELECT id,kind,status,art,hidden FROM rooms WHERE house_id=?', h.id);
