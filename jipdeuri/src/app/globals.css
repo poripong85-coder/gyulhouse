@@ -148,3 +148,4 @@ details{border-top:2px dashed var(--ink-soft);padding:12px 0}summary{cursor:poin
 .door-card{border:2px dashed var(--ink-soft);padding:12px}
 
 .doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.pick.doors label{flex-direction:column;justify-content:center;gap:6px;padding:6px 4px;font-size:15px;text-align:center}.doors canvas{width:100%;max-width:160px;aspect-ratio:4/3;image-rendering:pixelated;border:2px solid var(--ink)}.pick.doors .mine{grid-column:1/-1}
+.plan{display:flex;flex-direction:column}.plan .price{margin-top:auto;padding-top:14px}.plan h3{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.plan .tag{font-size:15px;background:var(--peel);border:2px solid var(--ink);padding:2px 9px;font-weight:400}.plan .once{margin-top:2px}
