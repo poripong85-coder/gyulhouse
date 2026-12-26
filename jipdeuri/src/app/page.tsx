@@ -17,9 +17,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <h1>우리 집으로<br />놀러 와</h1>
           <p>집 사진을 올리면 온라인에서 문을 두드리고, 공간을 구경하고, 소파에서 쉬어 갈 수 있는 작은 도트 집을 지어 드려요.</p>
           <a className="btn" href="/buy">우리 집 짓기</a>
-          <p className="soft">만든 사람이 직접 사는 귤 하우스예요. 문을 두드려 보세요. 손으로 다듬은 견본이라, 우리 집 그림은 사진에 따라 더 단순할 수 있어요.</p>
         </div>
-        <Sample />
+        <div className="show"><p>예시인 귤 하우스예요. 문을 두드려 보세요.</p><Sample /></div>
       </section>
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>네 걸음이면 집들이 준비 끝</h2>
         <ol className="steps"><li><b>가입</b>이메일로 간단하게</li><li><b>{tossReady() ? '결제' : bankAccount() ? '신청하고 입금' : '이용권 넣기'}</b>집 크기를 골라요</li><li><b>집 사진</b>공간마다 한 장씩 올리고 이야기를 적어요</li><li><b>온라인 집 완성</b>초대 링크를 친구들에게 보내요</li></ol>
@@ -31,7 +30,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <p className="cost">{won(p.price)} · 1년 동안 열려요</p><a className="btn" href={'/buy?plan=' + k}>{p.name} 짓기</a></article>)}</div>
       </section>
       <Install />
-      <section className="narrow" style={{ maxWidth: 'none' }}><h2>궁금한 점</h2><div>
+      <section className="narrow" style={{ maxWidth: 'none' }}><h2>서비스 안내</h2><div>
+        <details><summary>우리 집도 귤 하우스처럼 나오나요?</summary><p>귤 하우스는 손으로 다듬은 예시예요. 우리 집은 AI가 사진을 보고 그려서, 사진에 따라 느낌이 다르거나 더 단순할 수 있어요.</p></details>
         <details><summary>우리 집이 인터넷에 공개되나요?</summary><p>초대 링크를 아는 사람만 들어올 수 있고 검색에는 나오지 않아요. 주소는 어디에도 적지 않고, 언제든 문을 닫을 수 있어요.</p></details>
         <details><summary>올린 사진은 어떻게 되나요?</summary><p>그림을 그리는 데만 써요. 집들이를 열면 완성한 공간의 원본 사진을 서버에서 지워요.</p></details>
         <details><summary>그림이 마음에 안 들면요?</summary><p>공간마다 다시 그리기 {DRAWS_PER_ROOM - 1}번이 들어 있어요. 그래도 아쉬운 공간은 손님에게 안 보이게 숨길 수 있어요. 안내 친구의 말과 눌러 볼 물건은 횟수 제한 없이 고칠 수 있어요.</p></details>
