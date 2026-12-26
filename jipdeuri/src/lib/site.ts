@@ -25,5 +25,7 @@ export const tossReady = () => !!(process.env.TOSS_CLIENT_KEY && process.env.TOS
 export const shopUrl = () => (/^https:\/\/\S+$/.test(process.env.SHOP_URL || '') ? process.env.SHOP_URL! : '');
 export const testPay = () => !tossReady() && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAY === '1');
 /* 계좌이체로 신청받을 계좌. '은행 계좌번호 예금주'를 그대로 적어요. 비어 있으면 신청 칸이 나오지 않아요. */
+/* 입금을 사람이 확인해서, 언제쯤 열리는지 신청 전후로 알려 줘요. */
+export const BANK_WHEN = '입금은 사람이 직접 확인해요. 보통 저녁 8시 전에 보내면 그날, 그 뒤에 보내면 다음 날 집 짓기가 열려요.';
 export const bankAccount = () => (process.env.BANK_ACCOUNT || '').trim();
 export const aiReady = () => !!process.env.ANTHROPIC_API_KEY;

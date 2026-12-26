@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { call, say } from './client';
-import { PLANS, RENEW, won, type PlanId } from '@/lib/site';
+import { BANK_WHEN, PLANS, RENEW, won, type PlanId } from '@/lib/site';
 
 export function Logout() { return <button className="link" onClick={async () => { await call('/api/auth/logout', 'POST').catch(() => {}); location.href = '/'; }}>로그아웃</button>; }
 
@@ -67,6 +67,7 @@ export function BankForm({ first, name }: { first: PlanId; name: string }) {
     <h2>계좌이체로 신청하기</h2>
     <fieldset className="f"><legend>집 크기</legend><div className="pick">{(Object.keys(PLANS) as PlanId[]).map(k => <label key={k}><input type="radio" name="plan" checked={plan === k} onChange={() => setPlan(k)} />{PLANS[k].name} · 방 {PLANS[k].rooms}개까지 · {won(PLANS[k].price)}</label>)}</div></fieldset>
     <label className="f">입금하는 분 이름<input value={payer} required maxLength={20} autoComplete="name" onChange={e => setPayer(e.target.value)} /></label>
+    <p>{BANK_WHEN}</p>
     <p className="soft">통장에 찍히는 이름과 똑같이 적어 주세요. 부가세가 포함된 금액이고, 저절로 결제되는 돈은 없어요. 입금이 확인된 날부터 1년 동안 집을 열어 둘 수 있고, 그 뒤에는 원할 때만 {won(RENEW.price)}에 1년씩 연장해요.</p>
     <p className="note">방을 그리기 전에는 &lsquo;내 집&rsquo;에서 취소할 수 있고 전액 돌려 드려요. 첫 방을 그리기 시작하면 맞춤 제작이 시작되어 단순 변심으로는 환불되지 않아요. 결과물이 안내와 다르면 언제든 문의해 주세요.</p>
     <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>신청 내용과 취소, 환불 안내를 확인했어요</span></label>
@@ -80,7 +81,8 @@ export function BankWait({ id, plan, amount, payer, account, contact }: { id: st
   return <section className="card"><h2>입금을 기다리고 있어요</h2>
     <p>{PLANS[plan].name} · 방 {PLANS[plan].rooms}개까지</p><p className="price">{won(amount)}</p>
     <div className="note"><p style={{ overflowWrap: 'anywhere' }}><b>{account}</b><br />입금하는 분: <b>{payer}</b></p><button type="button" className="btn small" onClick={async () => { try { await navigator.clipboard.writeText(account); setCopied(true); } catch { setErr('계좌를 길게 눌러 복사해 주세요.'); } }}>{copied ? '복사했어요' : '계좌 복사'}</button></div>
-    <p>위 금액 그대로 3일 안에 보내 주세요. 입금이 확인되면 집 짓기가 열려요. 이 화면을 닫아도 괜찮아요. 나중에 로그인해서 &lsquo;내 집&rsquo;을 눌러 보세요.</p>
+    <p>위 금액 그대로 3일 안에 보내 주세요. {BANK_WHEN}</p>
+    <p>이 화면을 닫아도 괜찮아요. 나중에 로그인해서 &lsquo;내 집&rsquo;을 눌러 보세요.</p>
     <p className="soft">다른 이름이나 금액으로 보냈거나 현금영수증이 필요하면 {contact}로 알려 주세요.</p>
     {err && <p className="err" role="alert">{err}</p>}
     {ask ? <div className="note"><p>신청을 지울까요? 이미 입금했다면 지우지 말고 기다려 주세요.</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" onClick={async () => { try { await call('/api/orders', 'POST', { do: 'drop', id }); location.reload(); } catch (x) { setErr(say(x)); } }}>신청 지우기</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></div></div> : <button className="link" onClick={() => setAsk(true)}>신청 지우고 다시 하기</button>}
