@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { AdminLogin, AdminOut, OrderTools, Remind, ResetByEmail } from '@/components/Admin';
+import { AdminLogin, AdminOut, BankTools, OrderTools, Remind, ResetByEmail } from '@/components/Admin';
 import { isAdmin } from '@/lib/auth';
 import { all, one } from '@/lib/db';
-import { aiReady, BUSINESS, dayText, itemName, siteUrl, testPay, won, tossReady, type Item } from '@/lib/site';
+import { aiReady, bankAccount, BUSINESS, dayText, itemName, siteUrl, testPay, won, tossReady, type Item } from '@/lib/site';
 
 export const metadata: Metadata = { title: '관리 · 온라인 집들이', robots: { index: false, follow: false } };
 type Row = { id: string; plan: Item; amount: number; status: string; method: string | null; paid_at: number; email: string; user: string; open: string | null; rooms: number; draws: number; failed: number };
@@ -18,9 +18,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     (SELECT count(*) FROM rooms r WHERE r.house_id=h.id) rooms,(SELECT coalesce(sum(attempts),0) FROM rooms r WHERE r.house_id=h.id) draws,(SELECT count(*) FROM rooms r WHERE r.house_id=h.id AND r.status='failed') failed
     FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN houses h ON h.id=o.house_id WHERE o.status<>'pending' AND (?='' OR instr(u.email,lower(?))>0 OR o.id=?) ORDER BY o.paid_at DESC LIMIT ? OFFSET ?`, q, q, q, PER + 1, page * PER);
   const soon = all<{ id: string; name: string; email: string; expires: number }>("SELECT h.id,h.name,u.email,h.expires FROM houses h JOIN orders o ON o.id=h.order_id JOIN users u ON u.id=h.user_id WHERE o.status='paid' AND h.expires BETWEEN ? AND ? ORDER BY h.expires LIMIT 100", Date.now() - 30 * 864e5, Date.now() + 30 * 864e5);
+  const waits = all<{ id: string; plan: Item; amount: number; payer: string; email: string; user: string; created: number }>("SELECT o.id,o.plan,o.amount,o.payment_key AS payer,o.created,u.email,u.name AS user FROM orders o JOIN users u ON u.id=o.user_id WHERE o.status='pending' AND o.method='bank' ORDER BY o.created DESC LIMIT 100");
   const checks: [boolean, string, string][] = [
     [siteUrl().startsWith('https'), '서비스 주소', 'SITE_URL에 https로 시작하는 주소를 넣어요'],
     [key ? key.startsWith('live_') && (process.env.TOSS_SECRET_KEY || '').startsWith('live_') : !testPay(), key ? '진짜 결제' : '이용권으로 팔기', key ? '지금은 시험 키라서 돈이 들어오지 않아요. live_ 키로 바꿔요' : '지금은 누구나 돈을 내지 않고 집을 지을 수 있어요. ALLOW_TEST_PAY를 빼요'],
+    [!!bankAccount() || !!key, '입금받을 계좌', 'BANK_ACCOUNT에 은행, 계좌번호, 예금주를 적으면 신청을 받을 수 있어요'],
     [aiReady(), 'AI 그림', 'ANTHROPIC_API_KEY가 없어서 사진을 도트로 바꾸기만 해요'],
     [Object.values(BUSINESS).every(Boolean), '사업자 정보', 'BIZ_로 시작하는 여섯 칸을 모두 채워요'],
     [!!process.env.CONTACT_EMAIL, '문의 이메일', 'CONTACT_EMAIL을 채워요']
@@ -30,6 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <div className="row between"><h1>관리</h1><AdminOut /></div>
     <section className="card"><h2>매출</h2><p>이번 달 <b>{won(sum.mwon)}</b> · {sum.mn}건</p><p>모두 <b>{won(sum.won)}</b> · {sum.n}건</p><p className="soft">환불한 주문과 앱의 시험 결제는 뺐어요. 토스 시험 키로 낸 주문은 들어 있어요. 이용권은 고객이 쓴 날 매출에 들어가요. 수수료와 부가세를 빼기 전 금액이에요.</p></section>
     {checks.some(c => !c[0]) && <section className="card"><h2>문 열기 전에 채울 것</h2><ul className="plain">{checks.map(([ok, n, how]) => <li key={n}><b>{ok ? '됐어요' : '아직'}</b> {n}{!ok && <span className="soft">: {how}</span>}</li>)}</ul></section>}
+    {waits.length > 0 && <section className="card peel"><h2>입금을 기다리는 신청 {waits.length}건</h2><p>통장에 들어온 이름과 금액이 맞으면 눌러 주세요. 고객 화면에서 바로 집 짓기가 열려요.</p>{waits.map(w => <div key={w.id} className="card"><h3>{w.payer} · {won(w.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>{itemName(w.plan)} · {day(w.created)} 신청{w.created < Date.now() - 3 * 864e5 && ' (3일 지남)'}<br />{w.user} · {w.email}</p><BankTools id={w.id} payer={w.payer} price={won(w.amount)} /></div>)}</section>}
     <a className="btn" href="/admin/codes">이용권 만들기</a>
     {!tossReady() && <a className="btn ghost" href="/buy">시험으로 집 지어 보기</a>}
     {soon.length > 0 && <section className="card"><h2>연장을 안내할 집 {soon.length}채</h2><p className="soft">곧 끝나거나 끝난 지 30일이 안 된 집이에요. 안내를 복사해 이메일로 보내 주세요.</p>{soon.map(h => <div className="row between" key={h.id}><span style={{ overflowWrap: 'anywhere' }}><b>{h.name}</b> · {dayText(h.expires)}{h.expires < Date.now() && ' (끝남)'}<br />{h.email}</span><Remind name={h.name} expires={h.expires} base={siteUrl()} /></div>)}</section>}
@@ -38,9 +41,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     {rows.length === 0 && <p className="soft">{q ? '찾는 주문이 없어요.' : '아직 주문이 없어요.'}</p>}
     {rows.slice(0, PER).map(r => { const n = won(r.amount); return <article className="card" key={r.id}>
       <div className="row between"><h3>{r.user}</h3><span className="badge">{LABEL[r.status]}</span></div>
-      <p style={{ overflowWrap: 'anywhere' }}>{r.email}<br />{itemName(r.plan)} · {n} · {r.method === 'test' ? '시험 결제' : r.method === 'code' ? '이용권' : r.method}<br />{day(r.paid_at)}<br /><span className="soft">{r.id}</span></p>
+      <p style={{ overflowWrap: 'anywhere' }}>{r.email}<br />{itemName(r.plan)} · {n} · {r.method === 'test' ? '시험 결제' : r.method === 'code' ? '이용권' : r.method === 'bank' ? '계좌이체' : r.method}<br />{day(r.paid_at)}<br /><span className="soft">{r.id}</span></p>
       <p className="soft">{r.open === null ? '집을 지웠어요' : `${r.open === 'open' ? '집들이 중' : '짓는 중'} · 방과 문 ${r.rooms}장 · AI 그림 ${r.draws}번`}{r.failed > 0 && ` · 실패한 그림 ${r.failed}장`}</p>
-      {r.status !== 'canceled' && <OrderTools id={r.id} price={n} code={r.method === 'code'} renew={r.plan === 'renew'} />}</article>; })}
+      {r.status !== 'canceled' && <OrderTools id={r.id} price={n} code={r.method === 'code'} renew={r.plan === 'renew'} bank={r.method === 'bank'} />}</article>; })}
     {(page > 0 || rows.length > PER) && <div className="row between">{page > 0 ? <a href={link(page - 1)}>최근 주문</a> : <span />}{rows.length > PER && <a href={link(page + 1)}>지난 주문</a>}</div>}
     <ResetByEmail />
     <section className="card"><h3>데이터 백업</h3><p>서버가 날마다 복사해 7일치를 갖고 있어요. 서버가 고장 날 때를 대비해 가끔 받아 두세요. 고객 정보가 들어 있으니 안전한 곳에 두세요.</p><a className="btn ghost small" href="/api/admin/backup" download>지금 백업 받기</a></section>

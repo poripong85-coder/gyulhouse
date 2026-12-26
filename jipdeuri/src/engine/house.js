@@ -75,9 +75,13 @@ function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let 
 /* 받침이 있으면 앞, 없으면 뒤 */
 export const josa = (word, a, b) => { const c = String(word).trim().slice(-1).charCodeAt(0) - 0xAC00; return (c >= 0 && c <= 11171 && c % 28) ? a : b; };
 
+/* 직접 그린 집(gyulhouse.js)이 여기에 화가를 맡겨 둬요. */
+export const OWN = { make:null };
+
 /* ---------- 도트 화가: 방 그림 한 장을 그려요 (집 화면과 꾸미기 화면이 같이 써요) ---------- */
 export function painter(ctx, still){
-  let SKY = SKIES.day;
+  let SKY = SKIES.day, mine = null;
+  const own = () => (mine = mine || OWN.make(ctx, still, (g,t) => guide(g,t,{kind:'chick',color:'#FFD84A'}))), sky = () => Object.keys(SKIES).find(k => SKIES[k]===SKY);
   const R = (x,y,w,h,col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); };
   const P = (x,y,col) => R(x,y,1,1,col);
   function ell(cx,cy,rx,ry,col){
@@ -114,7 +118,8 @@ export function painter(ctx, still){
     cache.set(scene, out); return out;
   }
   /* wob(n): n번째 물건이 지금 얼마나 흔들리는지 */
-  function scene(sc, t, wob){
+  function scene(sc, t, wob, st){
+    if (sc.type==='home') return own().room(sc.id, t, sky(), st);
     const c = compile(sc);
     if (c.img){ ctx.drawImage(c.img,0,0); return; }
     R(0,0,W,H,'#EFECE6');
@@ -158,6 +163,7 @@ export function painter(ctx, still){
   /* 문 그림에서 문짝만 떼어 경첩 쪽으로 접으면 어떤 문이든 열려요. */
   let cut = null;
   function door(t, st, spec, look, behind){
+    if (spec?.scene?.type==='home') return own().door(t, st, sky(), behind);
     const D = doorOf(spec), [x,y,w,h] = D.leaf, right = D.hinge === 'right', o = st.open, shake = st.shake>0 && !still ? (Math.floor(t*50)%2 ? 1 : -1) : 0;
     scene(D.scene, t); tint(.8);
     if (st.sil>.01 && o===0) alpha(st.sil*.9, () => { R(x+1,y+h-1,w-2,1,'#FFE08A'); R(x-2,y+h,w+4,1,'#FFF1C4'); });   // 문틈으로 새는 불빛
@@ -176,6 +182,7 @@ export function painter(ctx, still){
   }
 
   function outside(t, home, look, spec, lit, party){
+    if (home==='gyul') return own().outside(t, sky(), lit, party);
     const night = SKY===SKIES.night, col = look.color, wood = doorOf(spec).color || PLAIN_DOOR.color, warm = lit || night, pane = night ? '#3E4A6A' : '#A9CFE6';
     R(0,0,W,H, SKY===SKIES.day ? '#DCEFF3' : SKY.sky); stars(60,0,100,50,12,t);
     if (night){ ell(104,16,4,4,'#FFF4C4'); ell(106,14,3,3,SKY.sky); }
@@ -238,7 +245,7 @@ export function mountHouse(root, house, opts = {}){
       : [{name:'현관',r:[40,80,18,16],fx:'home'},{name:'창문',r:[46,33,17,12],fx:'light',say:'저 창이 우리 집이야.'}]).concat({name:'잔디',r:[0,96,160,24],fx:'rest',say:'잔디에 앉았어. 구름이 천천히 지나가.'}) };
   const STOPS = [...house.rooms, END], N = STOPS.length, state = STOPS.map(s => ({ on:true, dim:false, fx:(s.spots||[]).map(() => ({ wob:0, t:0 })) })); state[N-1].on = false;
   const TOTAL = STOPS.reduce((n,s) => n+(s.spots||[]).length, 0), key = opts.storageKey || null;
-  const FLOOR = s => s.end ? 114 : 117;
+  const FLOOR = s => s.end ? 114 : s.floor ?? 117;
   const restSpot = s => (s.spots||[]).findIndex(h => h.fx==='rest');
 
   const guide = {x:78,y:100,tx:78,ty:100,moving:false,wave:false,talk:false,sit:false,sleep:false,lift:0,hop:0,hopDur:.42,hopWait:0,visible:false};
@@ -308,7 +315,7 @@ export function mountHouse(root, house, opts = {}){
   $('.m-tour').addEventListener('click',() => { if (mode!=='tour') go(idx,1); }); $('.m-free').addEventListener('click',() => { if (mode!=='explore') enter(idx,1); });
   skyBtn.addEventListener('click',() => { skyMode=SKY_ORDER[(SKY_ORDER.indexOf(skyMode)+1)%5]; refreshSky(); syncRoute(); click(); if (mode==='explore' && !rest.on) say(skyMode==='auto' ? `하늘을 지금 시각에 맞췄어. 지금은 ${pen.skyNow.name}이야.`.replace('이야',josa(pen.skyNow.name,'이야','야')) : `창밖을 ${pen.skyNow.name}으로 바꿨어.`); });
 
-  function place(i,from,to){ snapshot(); stopRest(true); idx=i; seen.add(i); hl=null; const s=STOPS[i]; Object.assign(guide,{visible:true,wave:false,talk:false,sit:false,sleep:false,lift:0,hop:0}); guide.y=guide.ty=FLOOR(s); guide.x = RM?to:(from>=0?-14:W+14); guide.tx=to; faceEl.hidden=false; whoEl.textContent=gName; whereEl.textContent=s.where||s.name; view.setAttribute('aria-label',s.alt||s.name); return s; }
+  function place(i,from,to){ snapshot(); stopRest(true); idx=i; seen.add(i); hl=null; const s=STOPS[i]; Object.assign(guide,{visible:true,wave:false,talk:false,sit:false,sleep:false,lift:0,hop:0}); guide.y=guide.ty=FLOOR(s); guide.x = RM?to:(from>=0&&!s.min?-14:W+14); guide.tx=to; faceEl.hidden=false; whoEl.textContent=gName; whereEl.textContent=s.where||s.name; view.setAttribute('aria-label',s.alt||s.name); return s; }
   const standAt = s => Math.max(14,Math.min(146,s.stand ?? (s.end?104:130)));
   function go(i,from){
     if (i<0||i>=N) return; actEl.classList.remove('explore'); mode='tour';
@@ -321,7 +328,7 @@ export function mountHouse(root, house, opts = {}){
   }
 
   /* 자유 탐색 */
-  const clampX = x => Math.max(12,Math.min(150,x));
+  const clampX = x => Math.max(STOPS[idx].min||12,Math.min(150,x));
   function walk(x,cb){ guide.tx=clampX(x); if (Math.abs(guide.x-guide.tx)<.6){ arrive=null; cb?.(); } else arrive=cb||null; }
   function enter(i,from){
     if (i<0||i>=N) return; mode='explore'; const s=place(i,from,standAt(STOPS[i])); arrive=null; setTag('자유 탐색',s.name);
@@ -343,7 +350,7 @@ export function mountHouse(root, house, opts = {}){
     if (rest.on) return; const h=STOPS[idx].spots[j]; mark(idx,j);
     walk(h.r[0]+h.r[2]/2, () => {
       const lines=[h.say||'잠깐 앉았다 갈래.',`창밖은 지금 ${pen.skyNow.name}.`,'여기선 시간이 천천히 가.','멍하니 있는 중.'];
-      guide.sit=true; guide.sleep=false; guide.ty=Math.max(60,Math.min(FLOOR(STOPS[idx]),h.r[1]+h.r[3]*.72)); rest.on=true; rest.start=rest.lastAct=Date.now(); rest.line=0; say(lines[0]);
+      guide.sit=true; guide.sleep=false; guide.ty=Math.max(60,Math.min(STOPS[idx].end ? 114 : 117,h.r[1]+h.r[3]*.72)); rest.on=true; rest.start=rest.lastAct=Date.now(); rest.line=0; say(lines[0]);
       clearInterval(rest.timer); rest.timer=setInterval(() => { rest.line=(rest.line+1)%lines.length; if (!typing) say(lines[rest.line]); },11000); ambStart(); exploreUI();
     });
   }
@@ -372,7 +379,7 @@ export function mountHouse(root, house, opts = {}){
   view.addEventListener('click',e => { if (mode==='door'){ if (door.phase==='closed') knockKnock(); else if (door.phase==='greet') go(0,1); return; } if (mode==='explore'){ tap(...point(e)); return; } if (finish()) return; if (idx<N-1) go(idx+1,1); });
   view.addEventListener('mousemove',e => { view.style.cursor = mode!=='explore'||hit(...point(e))>=0?'pointer':'crosshair'; });
   view.addEventListener('keydown',e => { if ((e.key==='Enter'||e.key===' ')&&mode!=='explore'){ e.preventDefault(); view.click(); } });
-  document.addEventListener('keydown',e => { if (opts.noKeys||e.target.closest?.('input,textarea,select')||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')) return; const d=e.key==='ArrowRight'?1:-1; if (mode==='tour'){ go(idx+d,d); return; } if (mode!=='explore') return; e.preventDefault(); stopRest(); if (d<0?guide.x<=12.6:guide.x>=149.4){ enter(idx+d,d); return; } walk(guide.tx+d*26,null); },sig);
+  document.addEventListener('keydown',e => { if (opts.noKeys||e.target.closest?.('input,textarea,select')||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')) return; const d=e.key==='ArrowRight'?1:-1; if (mode==='tour'){ go(idx+d,d); return; } if (mode!=='explore') return; e.preventDefault(); stopRest(); if (d<0?guide.x<=(STOPS[idx].min||12)+.6:guide.x>=149.4){ enter(idx+d,d); return; } walk(guide.tx+d*26,null); },sig);
 
   function update(dt){
     const dx=guide.tx-guide.x;
@@ -390,9 +397,9 @@ export function mountHouse(root, house, opts = {}){
       const s=STOPS[idx], st=state[idx], spots=s.spots||[];
       if (s.end) pen.outside(t,house.home,look,house.door,st.on,mode==='tour');
       else {
-        pen.scene(s.scene,t,n => { const f=st.fx[n-1]; return f&&f.wob>0&&!RM?Math.round(Math.sin(t*28)*1.6*f.wob):0; }); pen.tint(.8);
+        pen.scene(s.scene,t,n => { const f=st.fx[n-1]; return f&&f.wob>0&&!RM?Math.round(Math.sin(t*28)*1.6*f.wob):0; },st); const own=s.scene.type==='home'; if (!own) pen.tint(.8);
         const L=spots.findIndex(h => h.fx==='light');
-        if (L>=0){ const h=spots[L].r, x=h[0]+h[2]/2, y=h[1]+h[3]/2, n=pen.skyNow.name==='밤'; if (st.on) pen.alpha((n?.3:.16)+(RM?0:.05*Math.sin(t*2)),() => pen.ell(x,y,20,17,'#FFE08A')); else pen.alpha(n?.42:.16,() => pen.R(0,0,W,H,'#14182A')); }
+        if (L>=0&&!own){ const h=spots[L].r, x=h[0]+h[2]/2, y=h[1]+h[3]/2, n=pen.skyNow.name==='밤'; if (st.on) pen.alpha((n?.3:.16)+(RM?0:.05*Math.sin(t*2)),() => pen.ell(x,y,20,17,'#FFE08A')); else pen.alpha(n?.42:.16,() => pen.R(0,0,W,H,'#14182A')); }
         spots.forEach((h,j) => { const f=st.fx[j]; if (f.t<=0) return; const x=h.r[0]+h.r[2]/2, y=h.r[1], a=Math.min(1,f.t);
           if (h.fx==='steam') for (let i=0;i<4;i++){ const p=(t*.8+i/4)%1; pen.alpha(a*Math.sin(p*Math.PI)*.9,() => pen.R(x-3+Math.sin(t*3+i*1.7)*2+(i%2)*3,y+2-p*16,1,2,'#FFFFFF')); }
           if (h.fx==='water') for (let i=0;i<7;i++){ const p=(t*1.3+i/7)%1; pen.alpha(a,() => pen.R(h.r[0]+h.r[2]*(i+.5)/7,y-10+p*22,1,2,'#7FC4EA')); }

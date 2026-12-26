@@ -1,7 +1,7 @@
 export type Rect = [number, number, number, number];
 export type Fx = 'look' | 'light' | 'steam' | 'water' | 'chime' | 'eat' | 'open' | 'rest';
 export type Spot = { name: string; r: Rect; say: string; fx: Fx };
-export type Scene = { type: 'ops'; draw: string } | { type: 'pixels'; palette: string[]; data: string };
+export type Scene = { type: 'ops'; draw: string } | { type: 'pixels'; palette: string[]; data: string } | { type: 'home'; id: string };
 export type RoomArt = { where: string; line: string; hint: string; alt: string; tags: string[]; stand: number; spots: Spot[]; scene: Scene; leaf?: Rect; hinge?: 'left' | 'right'; color?: string };
 /* 사진에 맞춘 현관문. leaf는 그림 속 문짝 자리예요. */
 export type Door = { scene: Scene; leaf: Rect; hinge: 'left' | 'right'; color?: string };

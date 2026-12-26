@@ -33,6 +33,18 @@ export function build(orderId: string, paymentKey: string, method: string): stri
   return id;
 }
 
+/* 계좌이체 신청: 입금을 기다리는 주문(pending, bank)이고, 입금 전에는 payment_key에 입금자 이름을 적어 둬요. 한 사람에 하나만 둬요. */
+export function applyBank(userId: string, plan: PlanId, payer: string) {
+  return tx(() => { run("DELETE FROM orders WHERE user_id=? AND status='pending' AND method='bank'", userId); const id = 'jip_' + newId(18); run("INSERT INTO orders(id,user_id,plan,amount,method,payment_key,created) VALUES(?,?,?,?,'bank',?,?)", id, userId, plan, PLANS[plan].price, payer, Date.now()); return id; });
+}
+export const dropBank = (id: string, userId?: string) => run("DELETE FROM orders WHERE id=? AND status='pending' AND method='bank' AND (? IS NULL OR user_id=?)", id, userId ?? null, userId ?? null);
+export const waitingBank = (userId: string) => one<Order>("SELECT * FROM orders WHERE user_id=? AND status='pending' AND method='bank'", userId);
+export function bankPaid(orderId: string) {
+  const o = one<Order>("SELECT * FROM orders WHERE id=? AND method='bank'", orderId);
+  if (!o || !['pending', 'paid'].includes(o.status)) throw new Oops(404, '신청을 찾지 못했어요. 고객이 신청을 바꾸거나 지웠을 수 있어요.');
+  return settle(o.id, o.payment_key || '', 'bank');
+}
+
 export async function confirm(orderId: string, paymentKey: string, amount: number): Promise<string> {
   const o = one<Order>('SELECT * FROM orders WHERE id=?', orderId);
   if (!o) throw new Oops(404, '주문을 찾지 못했어요.');
@@ -64,7 +76,9 @@ export async function cancel(orderId: string, by: { user: string } | { admin: st
   const n = tx(() => !admin && one('SELECT id FROM rooms WHERE house_id=? AND (attempts>0 OR art IS NOT NULL)', o.house_id) ? -1 : run("UPDATE orders SET status='canceling' WHERE id=? AND status IN ('paid',?)", o.id, admin ? 'canceling' : 'paid'));
   if (n === -1) throw new Oops(409, '방을 그리기 시작한 집은 바로 취소할 수 없어요. 문의해 주시면 살펴볼게요.');
   if (!n) throw new Oops(409, '취소를 처리하고 있어요.');
-  let ok = o.method === 'test' || o.method === 'code';
+  /* 계좌로 받은 돈은 저절로 돌아가지 않아요. 관리자가 돌려준 뒤 환불을 누르면 끝나요. */
+  if (o.method === 'bank' && !admin) return;
+  let ok = o.method === 'test' || o.method === 'code' || o.method === 'bank';
   if (!ok) {
     try { ok = (await toss(`/v1/payments/${encodeURIComponent(o.payment_key!)}/cancel`, { cancelReason: admin ? by.admin : '제작 시작 전 고객 취소' }, (admin ? 'refund-' : 'cancel-') + o.id)).ok; } catch { /* 아래에서 확인 */ }
     if (!ok) ok = (await lookup(o.id))?.status === 'CANCELED';

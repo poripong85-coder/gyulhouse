@@ -24,4 +24,6 @@ export const tossReady = () => !!(process.env.TOSS_CLIENT_KEY && process.env.TOS
 /* 이용권을 살 수 있는 곳(스마트스토어 상품 주소 등). 비어 있으면 문의 이메일을 안내해요. */
 export const shopUrl = () => (/^https:\/\/\S+$/.test(process.env.SHOP_URL || '') ? process.env.SHOP_URL! : '');
 export const testPay = () => !tossReady() && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAY === '1');
+/* 계좌이체로 신청받을 계좌. '은행 계좌번호 예금주'를 그대로 적어요. 비어 있으면 신청 칸이 나오지 않아요. */
+export const bankAccount = () => (process.env.BANK_ACCOUNT || '').trim();
 export const aiReady = () => !!process.env.ANTHROPIC_API_KEY;

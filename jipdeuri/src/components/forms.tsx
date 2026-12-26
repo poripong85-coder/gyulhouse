@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { call, say } from './client';
 import { PLANS, RENEW, won, type PlanId } from '@/lib/site';
 
@@ -60,7 +60,34 @@ export function BuyForm({ first, test }: { first: PlanId; test: boolean }) {
   );
 }
 
-export function UseCode({ first, shop, contact }: { first: string; shop: string; contact: string }) {
+/* 계좌이체 신청 */
+export function BankForm({ first, name }: { first: PlanId; name: string }) {
+  const [plan, setPlan] = useState<PlanId>(first), [payer, setPayer] = useState(name), [agree, setAgree] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  return <form className="card" onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); try { await call('/api/orders', 'POST', { bank: true, plan, payer, agree }); location.href = '/buy'; } catch (x) { setErr(say(x)); setBusy(false); } }}>
+    <h2>계좌이체로 신청하기</h2>
+    <fieldset className="f"><legend>집 크기</legend><div className="pick">{(Object.keys(PLANS) as PlanId[]).map(k => <label key={k}><input type="radio" name="plan" checked={plan === k} onChange={() => setPlan(k)} />{PLANS[k].name} · 방 {PLANS[k].rooms}개까지 · {won(PLANS[k].price)}</label>)}</div></fieldset>
+    <label className="f">입금하는 분 이름<input value={payer} required maxLength={20} autoComplete="name" onChange={e => setPayer(e.target.value)} /></label>
+    <p className="soft">통장에 찍히는 이름과 똑같이 적어 주세요. 부가세가 포함된 금액이고, 저절로 결제되는 돈은 없어요. 입금이 확인된 날부터 1년 동안 집을 열어 둘 수 있고, 그 뒤에는 원할 때만 {won(RENEW.price)}에 1년씩 연장해요.</p>
+    <p className="note">방을 그리기 전에는 &lsquo;내 집&rsquo;에서 취소할 수 있고 전액 돌려 드려요. 첫 방을 그리기 시작하면 맞춤 제작이 시작되어 단순 변심으로는 환불되지 않아요. 결과물이 안내와 다르면 언제든 문의해 주세요.</p>
+    <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>신청 내용과 취소, 환불 안내를 확인했어요</span></label>
+    {err && <p className="err" role="alert">{err}</p>}
+    <button className="btn" disabled={busy || !agree || !payer.trim()}>{busy ? '신청하는 중' : '신청하고 계좌 보기'}</button></form>;
+}
+export function BankWait({ id, plan, amount, payer, account, contact }: { id: string; plan: PlanId; amount: number; payer: string; account: string; contact: string }) {
+  const [copied, setCopied] = useState(false), [ask, setAsk] = useState(false), [err, setErr] = useState('');
+  /* 입금이 확인되면 새로 고치지 않아도 집 짓는 화면으로 넘어가요. */
+  useEffect(() => { const t = setInterval(async () => { if (document.hidden) return; try { const r = await call<{ house: string | null; waiting: boolean }>('/api/orders?id=' + id); if (r.house) location.href = '/make/' + r.house; else if (!r.waiting) location.reload(); } catch { /* 다음에 다시 물어봐요 */ } }, 10_000); return () => clearInterval(t); }, [id]);
+  return <section className="card"><h2>입금을 기다리고 있어요</h2>
+    <p>{PLANS[plan].name} · 방 {PLANS[plan].rooms}개까지</p><p className="price">{won(amount)}</p>
+    <div className="note"><p style={{ overflowWrap: 'anywhere' }}><b>{account}</b><br />입금하는 분: <b>{payer}</b></p><button type="button" className="btn small" onClick={async () => { try { await navigator.clipboard.writeText(account); setCopied(true); } catch { setErr('계좌를 길게 눌러 복사해 주세요.'); } }}>{copied ? '복사했어요' : '계좌 복사'}</button></div>
+    <p>위 금액 그대로 3일 안에 보내 주세요. 입금이 확인되면 집 짓기가 열려요. 이 화면을 닫아도 괜찮아요. 나중에 로그인해서 &lsquo;내 집&rsquo;을 눌러 보세요.</p>
+    <p className="soft">다른 이름이나 금액으로 보냈거나 현금영수증이 필요하면 {contact}로 알려 주세요.</p>
+    {err && <p className="err" role="alert">{err}</p>}
+    {ask ? <div className="note"><p>신청을 지울까요? 이미 입금했다면 지우지 말고 기다려 주세요.</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" onClick={async () => { try { await call('/api/orders', 'POST', { do: 'drop', id }); location.reload(); } catch (x) { setErr(say(x)); } }}>신청 지우기</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></div></div> : <button className="link" onClick={() => setAsk(true)}>신청 지우고 다시 하기</button>}
+  </section>;
+}
+
+export function UseCode({ first, shop, contact, bank }: { first: string; shop: string; contact: string; bank: boolean }) {
   const [code, setCode] = useState(first), [agree, setAgree] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   return <form className="card" onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); try { location.href = '/make/' + (await call<{ house: string }>('/api/codes', 'POST', { code, agree })).house; } catch (x) { setErr(say(x)); setBusy(false); } }}>
     <h2>이용권으로 짓기</h2>
@@ -69,7 +96,7 @@ export function UseCode({ first, shop, contact }: { first: string; shop: string;
     <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>취소와 환불 안내를 확인했어요</span></label>
     {err && <p className="err" role="alert">{err}</p>}
     <button className="btn" disabled={busy || !agree || !code.trim()}>{busy ? '집터를 고르는 중' : '집 짓기 시작'}</button>
-    <div><p><b>이용권이 없나요?</b></p><p className="soft">{(Object.keys(PLANS) as PlanId[]).map(k => `${PLANS[k].name} ${won(PLANS[k].price)} (방 ${PLANS[k].rooms}개까지)`).join(', ')}</p>{shop ? <a className="btn ghost small" href={shop} target="_blank" rel="noopener noreferrer">이용권 사러 가기</a> : <p className="soft">{contact}로 집 크기를 알려 주시면 사는 방법을 안내해 드려요.</p>}</div>
+    {!bank && <div><p><b>이용권이 없나요?</b></p><p className="soft">{(Object.keys(PLANS) as PlanId[]).map(k => `${PLANS[k].name} ${won(PLANS[k].price)} (방 ${PLANS[k].rooms}개까지)`).join(', ')}</p>{shop ? <a className="btn ghost small" href={shop} target="_blank" rel="noopener noreferrer">이용권 사러 가기</a> : <p className="soft">{contact}로 집 크기를 알려 주시면 사는 방법을 안내해 드려요.</p>}</div>}
   </form>;
 }
 
@@ -83,10 +110,10 @@ export function Renew({ house, soon, shop, contact }: { house: string; soon: boo
     <div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy || !code.trim()}>1년 연장하기</button>{!soon && <button type="button" className="btn ghost small" onClick={() => setAsk(false)}>닫기</button>}</div></form>;
 }
 
-export function CancelOrder({ id, code }: { id: string; code: boolean }) {
+export function CancelOrder({ id, code, bank, contact }: { id: string; code: boolean; bank: boolean; contact: string }) {
   const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   if (!ask) return <button className="link" onClick={() => setAsk(true)}>{code ? '집 짓기 취소' : '결제 취소'}</button>;
-  return <div className="note"><p>{code ? '집과 올린 사진이 사라지고, 이용권은 다시 쓸 수 있게 돼요. 취소할까요?' : '집과 올린 사진이 사라지고 전액 취소돼요. 취소할까요?'}</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); try { await call(`/api/orders/${id}/cancel`, 'POST'); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>{code ? '취소하기' : '결제 취소하기'}</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></div></div>;
+  return <div className="note"><p>{code ? '집과 올린 사진이 사라지고, 이용권은 다시 쓸 수 있게 돼요. 취소할까요?' : bank ? `집과 올린 사진이 사라져요. 취소한 뒤 ${contact}로 돌려받을 계좌를 알려 주시면 3영업일 안에 전액 보내 드려요. 취소할까요?` : '집과 올린 사진이 사라지고 전액 취소돼요. 취소할까요?'}</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); try { await call(`/api/orders/${id}/cancel`, 'POST'); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>{code ? '취소하기' : '결제 취소하기'}</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></div></div>;
 }
 
 export function ResetForm({ token }: { token: string }) {

@@ -2,7 +2,7 @@ import { adminLogin, adminLogout, adminReady, makeReset } from '@/lib/auth';
 import { makeCodes, tidy, voidCode } from '@/lib/codes';
 import { one } from '@/lib/db';
 import { api, body, limit, needAdmin, Oops, text } from '@/lib/http';
-import { cancel } from '@/lib/pay';
+import { bankPaid, cancel, dropBank } from '@/lib/pay';
 import { PLANS, siteUrl, type Item } from '@/lib/site';
 
 export const POST = api(async req => {
@@ -19,6 +19,8 @@ export const POST = api(async req => {
     const reason = text(b.reason, 100); if (!reason) throw new Oops(400, '환불하는 까닭을 적어 주세요.');
     await cancel(String(b.order), { admin: reason }); return;
   }
+  if (b.do === 'bank-paid') { bankPaid(String(b.order)); return; }
+  if (b.do === 'bank-drop') { if (!dropBank(String(b.order))) throw new Oops(404, '이미 처리한 신청이에요.'); return; }
   if (b.do === 'reset') {
     const u = one<{ id: string }>('SELECT u.id FROM users u JOIN orders o ON o.user_id=u.id WHERE o.id=?', String(b.order)) ?? one<{ id: string }>('SELECT id FROM users WHERE email=?', text(b.email, 200).toLowerCase());
     if (!u) throw new Oops(404, '그 이메일로 가입한 분이 없어요.');
