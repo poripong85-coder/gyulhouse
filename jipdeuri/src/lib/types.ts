@@ -6,7 +6,7 @@ export type RoomArt = { where: string; line: string; hint: string; alt: string; 
 /* 사진에 맞춘 현관문. leaf는 그림 속 문짝 자리예요. */
 export type Door = { scene: Scene; leaf: Rect; hinge: 'left' | 'right'; color?: string };
 export type Guide = { kind: string; name: string; color: string };
-export type HouseConfig = { owner?: string; sub: string; door: 'plain' | 'photo'; home: string; guide: Guide; ending: string };
+export type HouseConfig = { owner?: string; sub: string; door: 'apt' | 'house' | 'wood' | 'photo'; home: string; guide: Guide; ending: string };
 export type House = { name: string; owner?: string; sub: string; door: Door | null; home: string; guide: Guide; ending: string; rooms: (RoomArt & { id: string; name: string })[] };
-export type RoomView = { id: string; name: string; memo: string; status: 'photo' | 'drawing' | 'done' | 'failed'; error: string; hasPhoto: boolean; draws: number; art: RoomArt | null };
+export type RoomView = { id: string; name: string; memo: string; status: 'photo' | 'drawing' | 'done' | 'failed'; error: string; hasPhoto: boolean; hidden: boolean; draws: number; art: RoomArt | null };
 export type HouseView = { id: string; slug: string; name: string; status: 'draft' | 'open'; roomsMax: number; expires: number; config: HouseConfig; rooms: RoomView[]; door: RoomView | null };

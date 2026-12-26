@@ -7,12 +7,12 @@ import { cleanPhoto } from '@/lib/photo';
 
 export const POST = api<{ id: string }>(async (req, p) => {
   const u = await needUser(), h = ownHouse(p.id, u.id); limit('photo:' + u.id, 60, 36e5);
-  const { jpg, form } = await cleanPhoto(req), kind = form.get('kind') === 'door' ? 'door' : 'room', name = kind === 'door' ? '현관문' : text(form.get('name'), 12) || '우리 방', memo = text(form.get('memo'), 300), id = newId();
+  const { jpg, form } = await cleanPhoto(req), kind = form.get('kind') === 'door' ? 'door' : 'room', name = kind === 'door' ? '현관문' : text(form.get('name'), 12) || '우리 공간', memo = text(form.get('memo'), 300), id = newId();
   await writeFile(photoPath(id), jpg);
   try { tx(() => {
     const n = one<{ n: number; m: number }>('SELECT count(*) n, coalesce(max(pos),0) m FROM rooms WHERE house_id=? AND kind=?', h.id, kind)!;
     if (kind === 'door' && n.n) throw new Oops(409, '현관문은 하나만 만들 수 있어요. 사진을 바꿔 주세요.');
-    if (n.n >= h.rooms_max) throw new Oops(409, `이 집에는 방을 ${h.rooms_max}개까지 만들 수 있어요.`);
+    if (n.n >= h.rooms_max) throw new Oops(409, `이 집에는 공간을 ${h.rooms_max}개까지 만들 수 있어요.`);
     run('INSERT INTO rooms(id,house_id,pos,kind,name,memo,photo) VALUES(?,?,?,?,?,?,1)', id, h.id, n.m + 1, kind, name, memo);
   }); } catch (e) { await rm(photoPath(id), { force: true }); throw e; }
   return { id };

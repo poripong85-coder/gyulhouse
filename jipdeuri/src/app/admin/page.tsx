@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     {rows.slice(0, PER).map(r => { const n = won(r.amount); return <article className="card" key={r.id}>
       <div className="row between"><h3>{r.user}</h3><span className="badge">{LABEL[r.status]}</span></div>
       <p style={{ overflowWrap: 'anywhere' }}>{r.email}<br />{itemName(r.plan)} · {n} · {r.method === 'test' ? '시험 결제' : r.method === 'code' ? '이용권' : r.method === 'bank' ? '계좌이체' : r.method}<br />{day(r.paid_at)}<br /><span className="soft">{r.id}</span></p>
-      <p className="soft">{r.open === null ? '집을 지웠어요' : `${r.open === 'open' ? '집들이 중' : '짓는 중'} · 방과 문 ${r.rooms}장 · AI 그림 ${r.draws}번`}{r.failed > 0 && ` · 실패한 그림 ${r.failed}장`}</p>
+      <p className="soft">{r.open === null ? '집을 지웠어요' : `${r.open === 'open' ? '집들이 중' : '짓는 중'} · 공간과 문 ${r.rooms}장 · AI 그림 ${r.draws}번`}{r.failed > 0 && ` · 실패한 그림 ${r.failed}장`}</p>
       {r.status !== 'canceled' && <OrderTools id={r.id} price={n} code={r.method === 'code'} renew={r.plan === 'renew'} bank={r.method === 'bank'} />}</article>; })}
     {(page > 0 || rows.length > PER) && <div className="row between">{page > 0 ? <a href={link(page - 1)}>최근 주문</a> : <span />}{rows.length > PER && <a href={link(page + 1)}>지난 주문</a>}</div>}
     <ResetByEmail />

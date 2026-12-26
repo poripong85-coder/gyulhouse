@@ -13,9 +13,9 @@ const FXS = Object.keys(FX) as [Fx, ...Fx[]];
 const Out = z.object({
   where: z.string().describe('공간 이름. 예: 거실'),
   alt: z.string().describe('그림을 보지 못하는 사람을 위한 한 문장 설명'),
-  line: z.string().describe('안내 친구가 이 방을 소개하는 말. 반말, 한두 문장'),
+  line: z.string().describe('안내 친구가 이 공간을 소개하는 말. 반말, 한두 문장'),
   hint: z.string().describe('자유 탐색 때 처음 건네는 말. 무엇을 눌러 볼지 알려 준다'),
-  tags: z.array(z.string()).describe('이 방의 특징 2~3개, 각각 12자 이내'),
+  tags: z.array(z.string()).describe('이 공간의 특징 2~3개, 각각 12자 이내'),
   stand: z.number().describe('안내 친구가 설 x좌표 14~146. 중요한 물건을 가리지 않는 곳'),
   draw: z.string().describe('그림 명령. 한 줄에 하나'),
   spots: z.array(z.object({ name: z.string(), x: z.number(), y: z.number(), w: z.number(), h: z.number(), fx: z.enum(FXS), say: z.string() })).describe('눌러 볼 물건 3~6개. 배열 순서가 draw 안의 k 번호(1부터)')
@@ -34,7 +34,7 @@ const DOOR_ASK = `이 사진은 집의 현관문이다. 손님이 두드리는 �
 - 호수, 이름표, 비밀번호가 보이는 숫자, 택배 송장은 그리지 않는다. spots는 빈 배열로 둔다.`;
 export function cleanLeaf(v: unknown[]): Rect { const n = v.map(x => Math.round(Number(x)) || 0), x = clamp(n[0], 0, W - 20), y = clamp(n[1], 0, 70); return [x, y, clamp(n[2], 20, W - x), clamp(n[3], 40, 112 - y)]; }
 
-const SYSTEM = `너는 집 사진을 보고 도트 그림으로 다시 그리는 화가다. 결과는 '온라인 집들이'라는 서비스에서 작은 안내 친구가 돌아다니는 방의 배경이 된다. 집주인이 "우리 집이다!" 하고 알아보는 것이 가장 중요하다.
+const SYSTEM = `너는 집 사진을 보고 도트 그림으로 다시 그리는 화가다. 결과는 '온라인 집들이'라는 서비스에서 작은 안내 친구가 돌아다니는 공간의 배경이 된다. 집주인이 "우리 집이다!" 하고 알아보는 것이 가장 중요하다.
 
 화면은 가로 160, 세로 120칸이고 왼쪽 위가 0 0이다. 아래 명령을 한 줄에 하나씩 써서 뒤에서 앞으로 겹쳐 그린다. 색은 #RRGGBB.
 r x y w h 색 : 네모
@@ -52,6 +52,7 @@ k n : 이 줄부터 n번째 물건(spots 순서, 1부터)을 그린다. 배경�
 그리는 법
 - 사진 속 구도를 정면에서 본 단순한 장면으로 정리한다. 벽은 대략 y 0~86, 바닥은 y 86~120. 위에서 본 사진이면 위에서 본 장면으로 그려도 된다.
 - 첫 줄들로 벽과 바닥을 화면 전체에 채운다.
+- 공간은 방이 아닐 수도 있다. 마당, 옥상, 베란다, 작업실 한구석, 가게처럼 사진에 보이는 곳을 그대로 그린다. 바깥이면 벽 대신 하늘과 뒤쪽 풍경을, 바닥 대신 잔디나 돌바닥을 그린다. 한구석이나 가구 하나만 찍은 사진이면 그것을 크게 그린다.
 - 사진에서 이 집만의 특징이 되는 것(벽과 바닥의 색과 재질, 창과 커튼, 큰 가구, 조명, 특이한 소품)을 4~7개 골라 실제 색으로 크고 또렷하게 그린다. 자잘한 잡동사니와 어질러진 물건은 뺀다.
 - 앞에 놓인 물건은 진한 갈색 #3B2416 테두리를 1칸 두르고, 윗면엔 밝은 색 한 줄, 아래나 옆엔 어두운 색 한 줄을 넣어 입체감을 준다.
 - 색은 사진에서 가져오되 조금 더 따뜻하고 맑게 한다. 넓은 면은 타일, 나뭇결, 줄무늬로 심심하지 않게 한다.
@@ -60,7 +61,7 @@ k n : 이 줄부터 n번째 물건(spots 순서, 1부터)을 그린다. 배경�
 
 spots
 - 사각형은 화면 안에 있고, 그 물건을 그린 자리와 정확히 맞아야 한다. 가로세로 10칸 이상.
-- fx는 물건에 어울리는 것으로 고른다: ${Object.entries(FX).map(([k, v]) => k + '=' + v).join(', ')}. light는 조명에만, rest는 소파나 침대처럼 앉거나 눕는 곳에만 방마다 하나까지.
+- fx는 물건에 어울리는 것으로 고른다: ${Object.entries(FX).map(([k, v]) => k + '=' + v).join(', ')}. light는 조명에만, rest는 소파나 침대처럼 앉거나 눕는 곳에만 공간마다 하나까지.
 
 말투
 - 안내 친구는 다정한 반말로 짧게 말한다. 집주인이 적어 준 이야기가 있으면 그 내용을 살려서 쓴다. 사진에도 이야기에도 없는 사연, 이름, 브랜드, 가격은 지어내지 않는다.
@@ -84,7 +85,7 @@ async function byAI(r: RoomRow, photo: Buffer): Promise<RoomArt> {
     system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: [
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: photo.toString('base64') } },
-      { type: 'text', text: door ? DOOR_ASK : `방 이름: ${r.name}\n집주인의 이야기: ${r.memo || '(없음)'}\n\n이 방을 그려 줘.` }
+      { type: 'text', text: door ? DOOR_ASK : `공간 이름: ${r.name}\n집주인의 이야기: ${r.memo || '(없음)'}\n\n이 공간을 그려 줘.` }
     ] }]
   });
   const msg = await stream.finalMessage();
@@ -118,7 +119,7 @@ export async function pixelate(photo: Buffer, tall = false): Promise<Scene> {
   return { type: 'pixels', palette: cen.map(c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')), data: Buffer.from(id).toString('base64') };
 }
 
-/* 이미 '그리는 중'으로 표시된 방을 뒤에서 그려요. */
+/* 이미 '그리는 중'으로 표시된 공간을 뒤에서 그려요. */
 export async function drawRoom(roomId: string, mode: 'ai' | 'pixel') {
   const r = one<RoomRow>('SELECT * FROM rooms WHERE id=?', roomId); if (!r) return;
   try {
@@ -132,8 +133,8 @@ export async function drawRoom(roomId: string, mode: 'ai' | 'pixel') {
     /* 이미 집들이를 연 집이면 다시 그린 사진도 남기지 않아요. */
     if (one("SELECT id FROM houses WHERE id=? AND status='open'", r.house_id)) await dropPhoto(roomId);
     run("UPDATE rooms SET status='done', error='', art=?, draws=draws+? WHERE id=?", JSON.stringify(art), mode === 'ai' ? 1 : 0, roomId);
-    /* 이름을 안 정한 방은 AI가 알아본 공간 이름으로 불러요. */
-    if (mode === 'ai' && /^방 \d$/.test(r.name) && art.where.trim()) run('UPDATE rooms SET name=? WHERE id=?', art.where.trim().slice(0, 12), roomId);
+    /* 이름을 안 정한 공간은 AI가 알아본 공간 이름으로 불러요. */
+    if (mode === 'ai' && /^(방|공간) \d+$/.test(r.name) && art.where.trim()) run('UPDATE rooms SET name=? WHERE id=?', art.where.trim().slice(0, 12), roomId);
   } catch (e) {
     console.error('draw failed', roomId, e);
     /* 키가 틀렸거나 잔액이 없거나 붐벼서 AI가 요청을 받지 않았다면 비용이 없으니 시도 횟수를 돌려줘요. */

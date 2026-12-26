@@ -1,6 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { FX, H, W } from '@/engine/scene.js';
-import { run } from '@/lib/db';
+import { one, run } from '@/lib/db';
 import { cleanLeaf } from '@/lib/draw';
 import { ownRoom, photoPath } from '@/lib/houses';
 import { api, body, needUser, Oops, text } from '@/lib/http';
@@ -8,7 +8,12 @@ import type { Fx, RoomArt, Spot } from '@/lib/types';
 
 type P = { id: string };
 export const PATCH = api<P>(async (req, p) => {
-  const { room } = ownRoom(p.id, (await needUser()).id), b = await body(req);
+  const { room, house } = ownRoom(p.id, (await needUser()).id), b = await body(req);
+  /* 보여 줄지 말지는 언제든 바꿀 수 있어요. 열린 집에는 하나는 남겨요. */
+  if (typeof b.hidden === 'boolean' && room.kind === 'room') {
+    if (b.hidden && house.status === 'open' && !one("SELECT 1 x FROM rooms WHERE house_id=? AND kind='room' AND art IS NOT NULL AND hidden=0 AND id<>?", house.id, room.id)) throw new Oops(409, '집들이 중에는 공간을 하나는 보여 줘야 해요.');
+    run('UPDATE rooms SET hidden=? WHERE id=?', b.hidden ? 1 : 0, room.id); return;
+  }
   if (room.status === 'drawing') throw new Oops(409, '그리는 중에는 고칠 수 없어요.');
   const name = text(b.name, 12) || room.name, memo = 'memo' in b ? text(b.memo, 300) : room.memo;
   let art = room.art;
@@ -24,7 +29,7 @@ export const PATCH = api<P>(async (req, p) => {
 });
 export const DELETE = api<P>(async (_req, p) => {
   const { room } = ownRoom(p.id, (await needUser()).id);
-  /* 방을 지웠다 다시 만들어 그리기 횟수를 늘리지 못하게, AI로 그린 방은 새 사진으로만 바꿀 수 있어요. */
-  if (room.attempts > 0) throw new Oops(409, '이미 그린 방은 지울 수 없어요. 대신 사진을 바꿔서 다시 그릴 수 있어요.');
+  /* 공간을 지웠다 다시 만들어 그리기 횟수를 늘리지 못하게, AI로 그린 공간은 새 사진으로만 바꿀 수 있어요. */
+  if (room.attempts > 0) throw new Oops(409, '이미 그린 공간은 지울 수 없어요. 대신 사진을 바꿔서 다시 그릴 수 있어요.');
   await rm(photoPath(room.id), { force: true }); run('DELETE FROM rooms WHERE id=? AND attempts=0', room.id);
 });

@@ -58,7 +58,7 @@ test('토스 키가 없으면 관리자만 시험으로 짓는다', async () => 
     const four = { ...jar }; Object.assign(jar, his); await go('/api/orders', { do: 'drop', id: w2 }); assert.equal((await look(w2)).j.house, null); Object.assign(jar, four, { adm }); assert.equal((await look(w2)).j.waiting, true, '남의 신청은 못 지운다');
     assert.match((await go('/admin')).t, /김네모/); assert.equal((await go('/api/admin', { do: 'bank-paid', order: w1 })).s, 404, '다시 신청하면 앞 신청은 사라진다');
     assert.deepEqual((await Promise.all([1, 2].map(() => go('/api/admin', { do: 'bank-paid', order: w2 })))).map(x => x.s), [200, 200]);
-    const h4 = (await look(w2)).j.house; assert.ok(h4); assert.equal((await go('/api/houses/' + h4)).j.roomsMax ?? 8, 8); assert.equal((await go('/api/admin', { do: 'bank-drop', order: w2 })).s, 404);
+    const h4 = (await look(w2)).j.house; assert.ok(h4); assert.equal((await go('/api/houses/' + h4)).j.roomsMax, 12); assert.equal((await go('/api/admin', { do: 'bank-drop', order: w2 })).s, 404);
     assert.equal((await go(`/api/orders/${w2}/cancel`, {})).s, 200); assert.equal((await go('/api/houses/' + h4)).s, 404); assert.match((await go('/my')).t, /돌려받을 계좌/); assert.equal((await go('/api/admin', { do: 'bank-paid', order: w2 })).s, 404, '취소한 신청은 되살아나지 않는다');
     assert.equal((await go('/api/admin', { do: 'refund', order: w2, reason: 'x' })).s, 200); assert.match((await go('/my')).t, /취소됨/);
     const w3 = (await bank()).j.orderId; await go('/api/orders', { do: 'drop', id: w3 }); assert.equal((await look(w3)).j.waiting, false); Object.assign(jar, his);

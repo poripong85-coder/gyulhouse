@@ -27,7 +27,7 @@ export function build(orderId: string, paymentKey: string, method: string): stri
   if (o.house_id) return o.house_id;
   const id = newId(), now = Date.now();
   const user = one<{ name: string }>('SELECT name FROM users WHERE id=?', o.user_id)!, owner = user.name.slice(0, 12);
-  const config: HouseConfig = { owner, sub: '', door: 'plain', home: 'apt', guide: { kind: 'cat', name: '고양이', color: '#F2A65A' }, ending: '' };
+  const config: HouseConfig = { owner, sub: '', door: 'apt', home: 'apt', guide: { kind: 'cat', name: '고양이', color: '#F2A65A' }, ending: '' };
   run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), PLANS[o.plan as PlanId].rooms, now, now + OPEN_DAYS * 864e5);
   run("UPDATE orders SET status='paid', payment_key=?, method=?, house_id=?, paid_at=? WHERE id=?", paymentKey, method, id, now, o.id);
   return id;
@@ -74,7 +74,7 @@ export async function cancel(orderId: string, by: { user: string } | { admin: st
     return;
   }
   const n = tx(() => !admin && one('SELECT id FROM rooms WHERE house_id=? AND (attempts>0 OR art IS NOT NULL)', o.house_id) ? -1 : run("UPDATE orders SET status='canceling' WHERE id=? AND status IN ('paid',?)", o.id, admin ? 'canceling' : 'paid'));
-  if (n === -1) throw new Oops(409, '방을 그리기 시작한 집은 바로 취소할 수 없어요. 문의해 주시면 살펴볼게요.');
+  if (n === -1) throw new Oops(409, '공간을 그리기 시작한 집은 바로 취소할 수 없어요. 문의해 주시면 살펴볼게요.');
   if (!n) throw new Oops(409, '취소를 처리하고 있어요.');
   /* 계좌로 받은 돈은 저절로 돌아가지 않아요. 관리자가 돌려준 뒤 환불을 누르면 끝나요. */
   if (o.method === 'bank' && !admin) return;

@@ -50,13 +50,14 @@ function person() {
 test('가입, 결제, 사진, 그리기, 집들이, 방명록까지 이어진다', async () => {
   const a = await person().join(), { id } = await a.buy();
   const last = calls.at(-1); assert.equal(last.auth, 'Basic ' + Buffer.from('test_sk_x:').toString('base64')); assert.ok(last.idem);
-  assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' })).s, 409, '방 없이 열 수 없다');
+  assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' })).s, 409, '공간 없이 열 수 없다');
   const room = (await a.photo(id)).j.id;
   const raw = Buffer.from(await (await fetch(BASE + `/api/rooms/${room}/photo`)).arrayBuffer()); assert.ok(!raw.includes('JFIF'), '로그인 없이는 사진을 못 본다');
   const { readFileSync } = await import('node:fs'); assert.ok(!readFileSync(path.join(dir, 'photos', room + '.jpg')).includes('SECRET-PLACE'), '숨은 정보가 지워진다');
   const r = await a.draw(id, room); assert.equal(r.status, 'done'); assert.equal(r.art.scene.type, 'pixels');
   let h = (await a('/api/houses/' + id, 'PATCH', { name: '모카네', owner: '세모와 네모'.repeat(4), sub: '첫 집', door: 'nope', home: 'house', guide: { kind: 'cat', name: '모카', color: 'red' }, ending: '' })).j;
-  assert.equal(h.config.door, 'plain'); assert.equal(h.config.owner, '세모와 네모'.repeat(4).slice(0, 12)); assert.equal(h.config.guide.color, '#F2A65A'); assert.equal((await a('/api/houses/' + id, 'PATCH', { name: '모카네', guide: { kind: 'gyul' } })).j.config.guide.kind, 'cat', '귤은 고를 수 없다');
+  assert.equal(h.config.door, 'apt'); assert.equal(h.config.owner, '세모와 네모'.repeat(4).slice(0, 12)); assert.equal(h.config.guide.color, '#F2A65A'); assert.equal((await a('/api/houses/' + id, 'PATCH', { name: '모카네', door: 'wood', guide: { kind: 'avocado' } })).j.config.guide.kind, 'avocado', '과일 친구도 고른다'); assert.equal((await a('/api/houses/' + id)).j.config.door, 'wood');
+  await a('/api/houses/' + id, 'PATCH', { name: '모카네', guide: { kind: 'cat', name: '모카' } });
   await a('/api/rooms/' + room, 'PATCH', { line: '어서 와', hint: '눌러 봐', spots: [{ name: '<b>소파', say: '폭신', fx: '__proto__', r: [-5, 5, 900, 20] }] });
   const guest = person(); assert.equal((await guest('/h/' + h.slug)).s, 404, '열기 전엔 손님이 못 본다'); assert.equal((await a('/h/' + h.slug)).s, 200, '주인은 미리 본다');
   assert.equal((await guest('/api/notes', 'POST', { slug: h.slug, name: '감', body: '안녕' })).s, 404);
@@ -93,20 +94,28 @@ test('남의 집은 볼 수도 고칠 수도 없다', async () => {
   for (const [u, m, d] of [[`/api/houses/${id}`, 'GET'], [`/api/houses/${id}`, 'PATCH', { status: 'open' }], [`/api/rooms/${room}`, 'PATCH', { name: 'x' }], [`/api/rooms/${room}`, 'DELETE'], [`/api/rooms/${room}/photo`, 'GET'], [`/api/rooms/${room}/draw`, 'POST', { mode: 'pixel' }]]) { assert.equal((await b(u, m, d)).s, 404, m + u); assert.equal((await person()(u, m, d)).s, 401, m + u); }
   assert.equal((await b.photo(id)).s, 404); assert.equal((await b('/make/' + id)).s, 404);
 });
-test('방 개수, 사진 형식, 다른 사이트 요청을 막는다', async () => {
+test('공간 개수, 사진 형식, 다른 사이트 요청을 막는다', async () => {
   const a = await person().join(), { id } = await a.buy(), had = photos();
   assert.equal((await a.photo(id, Buffer.from('hello'))).s, 415);
-  const all = await Promise.all(Array.from({ length: 6 }, () => a.photo(id))); assert.deepEqual(all.map(r => r.s).sort(), [200, 200, 200, 200, 409, 409]); assert.equal(photos(), had + 4);
+  const all = await Promise.all(Array.from({ length: 8 }, () => a.photo(id))); assert.deepEqual(all.map(r => r.s).sort(), [200, 200, 200, 200, 200, 200, 409, 409]); assert.equal(photos(), had + 6);
   assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' }, { origin: 'https://evil.example' })).s, 403);
   assert.equal((await a(`/api/rooms/${all.find(r => r.s === 200).j.id}/draw`, 'POST', { mode: 'ai' })).s, 503, 'AI 키가 없으면 안내한다');
 });
-test('현관문 사진은 방 개수에 들지 않고, 문짝 자리를 고칠 수 있다', async () => {
+test('현관문 사진은 공간 개수에 들지 않고, 문짝 자리를 고칠 수 있다', async () => {
   const a = await person().join(), { id } = await a.buy(), up = () => { const d = new FormData(); d.set('photo', new Blob([jpg]), 'a.jpg'); d.set('kind', 'door'); return a(`/api/houses/${id}/rooms`, 'POST', d); };
   const door = (await up()).j.id; assert.equal((await up()).s, 409); assert.equal((await a(`/api/rooms/${door}/draw`, 'POST', { mode: 'pixel' })).s, 200);
   let h; for (let i = 0; i < 60; i++) { h = (await a('/api/houses/' + id)).j; if (h.door.status !== 'drawing') break; await new Promise(z => setTimeout(z, 100)); }
   assert.equal(h.rooms.length, 0); assert.equal(h.door.art.scene.type, 'pixels'); assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' })).s, 409, '문만으로는 열 수 없다');
   await a('/api/rooms/' + door, 'PATCH', { leaf: [-9, 5, 999, 999], hinge: 'right' }); h = (await a('/api/houses/' + id)).j; assert.deepEqual(h.door.art.leaf, [0, 5, 160, 107]); assert.equal(h.door.art.hinge, 'right');
-  for (let i = 0; i < 4; i++) assert.equal((await a.photo(id)).s, 200); assert.equal((await a.photo(id)).s, 409);
+  for (let i = 0; i < 6; i++) assert.equal((await a.photo(id)).s, 200); assert.equal((await a.photo(id)).s, 409);
+});
+test('숨긴 공간은 손님에게 보내지 않고, 하나는 꼭 남는다', async () => {
+  const a = await person().join(), b = await person().join(), guest = person(), { id } = await a.buy(), one = (await a.photo(id)).j.id, two = (await a.photo(id)).j.id, hide = (r, hidden, who = a) => who('/api/rooms/' + r, 'PATCH', { hidden });
+  await a.draw(id, one); await a.draw(id, two); await a('/api/rooms/' + two, 'PATCH', { name: '비밀 다락' });
+  assert.equal((await hide(two, true, b)).s, 404); await hide(one, true); await hide(two, true); assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' })).s, 409, '모두 숨기면 열 수 없다');
+  await hide(one, false); const h = (await a('/api/houses/' + id, 'PATCH', { status: 'open' })).j; assert.equal(h.status, 'open'); assert.equal(h.rooms.length, 2);
+  assert.ok(!(await guest('/h/' + h.slug)).j.includes('비밀 다락')); assert.equal((await hide(one, true)).s, 409, '열린 집은 하나는 보여 준다');
+  assert.equal((await hide(two, false)).s, 200); assert.ok((await guest('/h/' + h.slug)).j.includes('비밀 다락')); assert.equal((await hide(one, true)).s, 200);
 });
 test('관리 화면: 비밀번호로만 들어가고, 그린 집도 전액 환불한다', async () => {
   const a = await person().join(), { o, id } = await a.buy(), room = (await a.photo(id)).j.id; await a.draw(id, room); assert.equal((await a(`/api/orders/${o.orderId}/cancel`, 'POST')).s, 409);
