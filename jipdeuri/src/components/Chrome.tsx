@@ -15,6 +15,7 @@ export function Foot() {
     <footer className="foot">
       <p>{lines[0] || '사업자 정보 준비 중'}</p>
       {lines[1] && <p>{lines[1]}</p>}
+      <p>호스팅 제공 Render</p>
       <p>문의 {CONTACT} · <Link href="/terms">이용약관과 환불</Link> · <Link href="/privacy">개인정보 안내</Link></p>
     </footer>
   );
