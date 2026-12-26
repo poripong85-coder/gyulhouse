@@ -1,9 +1,14 @@
 import { Sample } from '@/components/Sample';
 import { Foot, Top } from '@/components/Chrome';
+import { redirect } from 'next/navigation';
+import { Install } from '@/components/Install';
+import { me } from '@/lib/auth';
 import { DOORS, GUIDES } from '@/engine/house.js';
 import { bankAccount, DRAWS_PER_ROOM, PLANS, RENEW, tossReady, won } from '@/lib/site';
 
-export default function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ app?: string }> }) {
+  /* 설치한 앱으로 열면, 로그인한 사람은 바로 내 집으로 가요. */
+  if ((await searchParams).app && await me()) redirect('/my');
   return (<>
     <Top />
     <main className="page">
@@ -25,6 +30,7 @@ export default function Home() {
           <ul className="plain"><li><b>공간 {p.rooms}개까지</b></li><li>공간마다 다시 그리기 {DRAWS_PER_ROOM - 1}번</li><li>보여 줄 공간 고르기</li><li>안내 친구 {Object.keys(GUIDES).length}가지</li><li>현관문 {Object.keys(DOORS).length}가지, 또는 우리 집 문 사진</li><li>방명록과 초대 링크</li></ul>
           <p className="cost">{won(p.price)} · 1년 동안 열려요</p><a className="btn" href={'/buy?plan=' + k}>{p.name} 짓기</a></article>)}</div>
       </section>
+      <Install />
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>궁금한 점</h2><div>
         <details><summary>우리 집이 인터넷에 공개되나요?</summary><p>초대 링크를 아는 사람만 들어올 수 있고 검색에는 나오지 않아요. 주소는 어디에도 적지 않고, 언제든 문을 닫을 수 있어요.</p></details>
         <details><summary>올린 사진은 어떻게 되나요?</summary><p>그림을 그리는 데만 써요. 집들이를 열면 완성한 공간의 원본 사진을 서버에서 지워요.</p></details>

@@ -24,7 +24,7 @@ http://localhost:3000 을 열어요. 키를 하나도 안 넣어도 시험 결�
 
 ## 인터넷에 올리기
 
-저장소 맨 위의 `render.yaml`이 Render용 설정이에요. Render에서 New > Blueprint로 이 저장소와 브랜치를 고르면 빈칸을 물어봐요. 주소는 처음에 Render가 준 것을 쓰고, 내 도메인을 붙이면 `SITE_URL`에 넣어요. 다른 서버라면 `Dockerfile`을 쓰고 `/data`에 지워지지 않는 디스크를 붙여요.
+저장소 맨 위의 `render.yaml`이 Render용 설정이에요. Render에서 New > Blueprint로 이 저장소와 브랜치를 고르면 빈칸을 물어봐요. 주소는 처음에 Render가 준 것을 쓰고, 내 도메인을 붙이면 `SITE_URL`에 넣어요. 그러면 onrender.com 주소로 온 손님도 새 주소로 넘어가요. 도메인이 열리는 걸 확인한 다음에 넣어야 해요. 다른 서버라면 `Dockerfile`을 쓰고 `/data`에 지워지지 않는 디스크를 붙여요.
 
 ## 계좌이체로 신청받기
 

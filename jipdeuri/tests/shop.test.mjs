@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { inSeason, ITEMS, monthNow, SLOTS } from '../src/engine/decor.js';
 
@@ -56,5 +57,16 @@ test('충전하고 사고 단다', async () => {
     /* 관리자 시험 충전 */
     Object.assign(jar, b, { adm: badmin }); assert.equal((await shop({ do: 'test', amount: 5000 })).j.balance, 5000); assert.doesNotMatch((await go('/admin')).t, /충전금이 남은 고객/);
     assert.equal((await go('/api/auth/leave', { password: 'pass-word-1', giveUp: true })).s, 200); db.close();
+  } finally { srv.kill(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('처음 받은 주소로 오면 내 주소로 보낸다', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'jip-')), P = 4323, srv = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(P)], { env: { ...process.env, NODE_ENV: 'production', DATA_DIR: dir, SITE_URL: 'https://home.gyulhouse.com' }, stdio: 'ignore' });
+  const ask = (host, u) => new Promise((ok, no) => http.get({ port: P, path: u, headers: { host, 'x-forwarded-host': host, 'x-forwarded-proto': 'https' } }, r => { r.resume(); ok([r.statusCode, r.headers.location]); }).on('error', no));
+  try {
+    for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://localhost:${P}/api/health`)).ok) break; } catch { /* 아직 */ } await new Promise(r => setTimeout(r, 200)); }
+    assert.deepEqual(await ask('jipdeuri.onrender.com', '/h/abc?x=1'), [307, 'https://home.gyulhouse.com/h/abc?x=1']); assert.deepEqual(await ask('jipdeuri.onrender.com', '/'), [307, 'https://home.gyulhouse.com/']);
+    for (const u of ['/api/health', '/sw.js']) assert.equal((await ask('jipdeuri.onrender.com', u))[0], 200, u);
+    assert.equal((await ask('home.gyulhouse.com', '/'))[0], 200, '새 주소에서는 맴돌지 않는다'); assert.deepEqual((await ask('home.gyulhouse.com', '/my')), [307, '/login?next=/my']);
   } finally { srv.kill(); rmSync(dir, { recursive: true, force: true }); }
 });
