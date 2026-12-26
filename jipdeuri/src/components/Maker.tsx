@@ -9,7 +9,7 @@ import { doorOf } from '@/lib/door';
 import { dayText } from '@/lib/site';
 import { call, say } from './client';
 import { HouseStage } from './HouseStage';
-import { ItemPic, type ItemId } from './ItemPic';
+import { Friend, ItemPic, type ItemId } from './ItemPic';
 
 /* 폰 사진은 커서, 올리기 전에 줄여요. 못 줄이면 원본을 그대로 보내요. */
 async function shrink(f: File): Promise<Blob> {
@@ -100,13 +100,6 @@ function DoorPic({ k }: { k: keyof typeof DOORS }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => { painter(ref.current!.getContext('2d')!, true).scene(DOORS[k].door.scene, 0); }, [k]);
   return <canvas ref={ref} width={160} height={120} aria-hidden="true" />;
-}
-
-/* 안내 친구 얼굴 */
-function Friend({ kind, color }: { kind: string; color: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { const x = ref.current!.getContext('2d')!; x.clearRect(0, 0, 15, 17); painter(x, true).guide({ x: 7, y: 16, scale: 1 }, 0, { kind, color }); }, [kind, color]);
-  return <canvas ref={ref} width={15} height={17} aria-hidden="true" />;
 }
 
 function DoorCard({ h, ai, max, reload, fail }: { h: HouseView; ai: boolean; max: number; reload: () => Promise<void>; fail: (s: string) => void }) {

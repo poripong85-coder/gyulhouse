@@ -2,11 +2,11 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { inSeason, ITEMS, SLOTS } from '@/engine/decor.js';
-import { DOORS, painter } from '@/engine/house.js';
+import { DOORS, GUIDES, painter } from '@/engine/house.js';
 import { bankWhen, CHARGES, won } from '@/lib/site';
 import type { Door, Guide, Wear } from '@/lib/types';
 import { call, say } from './client';
-import { ItemPic, type ItemId } from './ItemPic';
+import { Friend, ItemPic, type ItemId } from './ItemPic';
 
 const send = <T,>(d: object) => call<T>('/api/shop', 'POST', d);
 export type Mine = { item: string; back: boolean };
@@ -16,27 +16,33 @@ type Props = { login: boolean; balance: number; mine: Mine[]; month: number; loo
 function TryOn({ wear, look, door }: { wear: Wear; look: Guide; door: Door | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => { const p = painter(ref.current!.getContext('2d')!, true), l = { ...look, wear }, d = door || DOORS.wood.door as Door; p.door(1, { open: 0, sil: 0, shake: 0 }, { ...d, wear }, l, null); p.guide({ x: Math.max(20, Math.min(118, d.leaf[0] + 14)), y: 115 }, 0, l); });
-  return <canvas ref={ref} width={160} height={120} className="paint" role="img" aria-label={'미리보기: ' + (Object.values(wear).map(k => ITEMS[k as ItemId].name).join(', ') || '장식 없음')} />;
+  /* 옷이 잘 보이게 친구만 크게 한 번 더 그려요. */
+  const big = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { const p = painter(big.current!.getContext('2d')!, true); p.R(0, 0, 32, 24, '#FFF3DF'); p.guide({ x: 16, y: 23, scale: 1 }, 0, { ...look, wear }); });
+  return <div className="pair"><canvas ref={big} width={32} height={24} className="paint" aria-hidden="true" /><canvas ref={ref} width={160} height={120} className="paint" role="img" aria-label={'미리보기: ' + (Object.values(wear).map(k => ITEMS[k as ItemId].name).join(', ') || '장식 없음')} /></div>;
 }
 
-export function Shop({ login, balance, mine, month, look, door }: Props) {
+export function Shop({ login, balance, mine, month, look: first, door }: Props) {
+  const [look, setLook] = useState(first), G = GUIDES as Record<string, { name: string; colors: string[] }>;
   const [wear, setWear] = useState<Wear>({}), [ask, setAsk] = useState<ItemId | null>(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const have = new Map(mine.map(m => [m.item, m])), ids = Object.keys(ITEMS) as ItemId[], now = ids.filter(k => inSeason(ITEMS[k], month)), later = ids.filter(k => !inSeason(ITEMS[k], month));
   const go = async (d: object) => { setBusy(true); setErr(''); try { await send(d); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } };
-  const card = (k: ItemId, sell: boolean) => { const it = ITEMS[k], slot = it.slot as keyof Wear, on = wear[slot] === k, m = have.get(k); return <article className="good" key={k}>
-    <button type="button" className="try" aria-pressed={on} aria-label={it.name + (on ? ' 벗기' : ' 달아 보기')} onClick={() => { const w = { ...wear }; if (on) delete w[slot]; else w[slot] = k; setWear(w); }}><ItemPic id={k} /></button>
+  const card = (k: ItemId, sell: boolean) => { const it = ITEMS[k], slot = it.slot as keyof Wear, on = wear[slot] === k, m = have.get(k), flip = () => { const w = { ...wear }; if (on) delete w[slot]; else w[slot] = k; setWear(w); if (ask && ask !== k) setAsk(null); }; return <article className="good" key={k}>
+    <button type="button" className="try" aria-pressed={on} aria-label={it.name + (on ? ' 벗기' : ' 달아 보기')} onClick={flip}><ItemPic id={k} /></button>
     <h3>{it.name}</h3><p className="soft">{(SLOTS as Record<string, string>)[slot]}</p>
+    <button type="button" className="btn ghost small" aria-hidden="true" tabIndex={-1} onClick={flip}>{slot === 'hat' || slot === 'neck' ? (on ? '벗기' : '입혀 보기') : on ? '떼기' : '달아 보기'}</button>
     {m ? <><p><b>가지고 있어요</b></p>{m.back && <button className="link" disabled={busy} onClick={() => go({ do: 'return', item: k })}>무르기</button>}</>
       : !sell ? <p className="soft">{it.months[0]}월에 나와요</p>
-      : <button className="btn small" disabled={busy} onClick={() => { setErr(''); setAsk(k); setWear({ ...wear, [slot]: k }); }}>{won(it.price)}</button>}
+      : <button className="btn small" disabled={busy} aria-label={it.name + ' ' + won(it.price) + '에 사기'} onClick={() => { setErr(''); setAsk(k); setWear({ ...wear, [slot]: k }); }}>{won(it.price)} 사기</button>}
   </article>; };
   const groups = [...new Set(now.map(k => ITEMS[k].season))], cur = ask && ITEMS[ask];
   return <div className="narrow">
+    <fieldset className="f"><legend>누구에게 입혀 볼까요?</legend><div className="pick friends">{Object.entries(G).map(([k, g]) => { const color = first.kind === k ? first.color : g.colors[0]; return <label key={k}><input type="radio" className="sr" name="who" checked={look.kind === k} onChange={() => setLook({ kind: k, name: g.name, color })} /><Friend kind={k} color={color} />{g.name}</label>; })}</div></fieldset>
     <div className="stick"><TryOn wear={wear} look={look} door={door} />
       {cur ? <div className="note" role="status">{!login ? <><p>{cur.name}, {won(cur.price)}. 사려면 먼저 로그인해 주세요.</p><div className="row" style={{ marginTop: 8 }}><Link className="btn small" href="/login?next=/shop">로그인</Link><button className="btn ghost small" onClick={() => setAsk(null)}>닫기</button></div></>
           : balance < cur.price ? <><p>{cur.name}은 {won(cur.price)}인데 충전금이 {won(balance)} 있어요.</p><div className="row" style={{ marginTop: 8 }}><a className="btn small" href="#charge">충전하러 가기</a><button className="btn ghost small" onClick={() => setAsk(null)}>닫기</button></div></>
           : <><p>{cur.name}을 살까요? 충전금 {won(cur.price)}을 쓰고 {won(balance - cur.price)}이 남아요. 7일 안에, 집에 달기 전이면 무를 수 있어요.</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={() => go({ do: 'buy', item: ask })}>사기</button><button className="btn ghost small" onClick={() => setAsk(null)}>닫기</button></div></>}</div>
-        : <p className="soft">그림을 누르면 여기에 달아 볼 수 있어요.</p>}
+        : Object.keys(wear).length ? <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setWear({})}>모두 벗기</button> : <p className="soft">사기 전에 마음껏 입혀 보세요. 돈이 들지 않아요.</p>}
       {err && <p className="err" role="alert">{err}</p>}</div>
     {groups.map(g => <section key={g} className="page" style={{ gap: 14, margin: 0 }}><h2>{g === '언제나' ? '언제나 살 수 있어요' : g}</h2><div className="goods">{now.filter(k => ITEMS[k].season === g).map(k => card(k, true))}</div></section>)}
     {later.length > 0 && <section className="page" style={{ gap: 14, margin: 0 }}><h2>다음 계절에 만나요</h2><div className="goods">{later.map(k => card(k, false))}</div></section>}

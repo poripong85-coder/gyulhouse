@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { inSeason, ITEMS, monthNow, SLOTS } from '../src/engine/decor.js';
 
 test('물건 목록이 바르다', () => {
-  for (const [k, i] of Object.entries(ITEMS)) { assert.ok(SLOTS[i.slot], k); assert.ok(Number.isInteger(i.price) && i.price > 0); assert.ok(i.months.every(m => m >= 1 && m <= 12)); }
+  for (const [k, i] of Object.entries(ITEMS)) { assert.ok(SLOTS[i.slot], k); assert.ok(Number.isInteger(i.price) && i.price >= 100); assert.ok(i.months.every(m => m >= 1 && m <= 12)); }
   assert.equal(monthNow(Date.UTC(2026, 10, 30, 15)), 12, '한국 시각으로 센다'); assert.equal(inSeason(ITEMS.xmasWreath, 12), true); assert.equal(inSeason(ITEMS.xmasWreath, 7), false); assert.equal(inSeason(ITEMS.crown, 7), true);
 });
 
@@ -33,12 +33,12 @@ test('충전하고 사고 단다', async () => {
     assert.equal((await adm({ do: 'charge-drop', order: c })).s, 404);
     const badmin = jar.adm; delete jar.adm; Object.assign(jar, a); assert.equal(await bal(), 5000, '두 번 눌러도 한 번만 충전된다'); assert.equal((await go('/api/shop?id=' + c)).j.status, 'paid');
     /* 사기와 무르기 */
-    await Promise.all([1, 2, 3].map(() => shop({ do: 'buy', item: 'crown' }))); assert.equal(await bal(), 3500, '여러 번 눌러도 한 번만 산다');
+    await Promise.all([1, 2, 3].map(() => shop({ do: 'buy', item: 'crown' }))); assert.equal(await bal(), 4700, '여러 번 눌러도 한 번만 산다');
     assert.equal((await shop({ do: 'return', item: 'crown' })).j.balance, 5000); assert.equal((await shop({ do: 'return', item: 'crown' })).s, 404, '두 번 무를 수 없다');
     const off = Object.keys(ITEMS).find(k => !inSeason(ITEMS[k], monthNow())); assert.equal((await shop({ do: 'buy', item: off })).s, 409, '철이 지난 물건은 안 판다'); assert.equal((await shop({ do: 'buy', item: 'constructor' })).s, 404);
-    await shop({ do: 'buy', item: 'crown' }); await shop({ do: 'buy', item: 'flags' }); assert.equal(await bal(), 2000);
-    /* 동시에 사도 충전금보다 많이 쓸 수 없다: 남은 2000원으로 1000원짜리 셋 */
-    const db = new DatabaseSync(path.join(dir, 'jipdeuri.db')), uid = db.prepare("SELECT id FROM users WHERE email='a@example.com'").get().id; db.prepare("INSERT INTO wallet VALUES('x',?,-1000,'t','',0)").run(uid);
+    await shop({ do: 'buy', item: 'crown' }); await shop({ do: 'buy', item: 'flags' }); assert.equal(await bal(), 4400);
+    /* 동시에 사도 충전금보다 많이 쓸 수 없다: 100원만 남기고 100원짜리 둘 */
+    const db = new DatabaseSync(path.join(dir, 'jipdeuri.db')), uid = db.prepare("SELECT id FROM users WHERE email='a@example.com'").get().id; db.prepare("INSERT INTO wallet VALUES('x',?,-4300,'t','',0)").run(uid);
     assert.deepEqual((await Promise.all(['cone', 'bowtie'].map(item => shop({ do: 'buy', item })))).map(x => x.s).sort(), [200, 402]); assert.equal(await bal(), 0);
     /* 달기 */
     jar.adm = badmin; const code = (await adm({ do: 'codes', plan: 'small', count: 1, amount: 0, memo: '' })).j.codes[0]; delete jar.adm;
@@ -52,7 +52,7 @@ test('충전하고 사고 단다', async () => {
     assert.match((await go('/admin')).t, /충전금이 남은 고객/); assert.equal((await adm({ do: 'wallet-refund', user: uid, amount: 2999 })).s, 409); assert.equal((await adm({ do: 'wallet-refund', user: uid, amount: 3000 })).s, 200); assert.equal(await bal(), 0); assert.equal((await adm({ do: 'wallet-refund', user: uid, amount: 0 })).s, 409);
     assert.equal((await go('/api/auth/leave', { password: 'pass-word-1' })).s, 200);
     /* 관리자 시험 충전 */
-    Object.assign(jar, b, { adm: badmin }); assert.equal((await shop({ do: 'test', amount: 10000 })).j.balance, 10000); assert.doesNotMatch((await go('/admin')).t, /충전금이 남은 고객/);
+    Object.assign(jar, b, { adm: badmin }); assert.equal((await shop({ do: 'test', amount: 5000 })).j.balance, 5000); assert.doesNotMatch((await go('/admin')).t, /충전금이 남은 고객/);
     assert.equal((await go('/api/auth/leave', { password: 'pass-word-1', giveUp: true })).s, 200); db.close();
   } finally { srv.kill(); rmSync(dir, { recursive: true, force: true }); }
 });

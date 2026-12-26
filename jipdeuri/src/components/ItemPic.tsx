@@ -15,3 +15,10 @@ export function ItemPic({ id }: { id: ItemId }) {
   }, [id, it.slot, door]);
   return <canvas ref={ref} width={door ? 80 : 32} height={door ? 60 : 24} aria-hidden="true" />;
 }
+
+/* 안내 친구 얼굴 */
+export function Friend({ kind, color }: { kind: string; color: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { const x = ref.current!.getContext('2d')!; x.clearRect(0, 0, 15, 17); painter(x, true).guide({ x: 7, y: 16, scale: 1 }, 0, { kind, color }); }, [kind, color]);
+  return <canvas ref={ref} width={15} height={17} aria-hidden="true" />;
+}

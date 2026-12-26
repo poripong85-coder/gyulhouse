@@ -8,7 +8,7 @@ export const PLANS: Record<PlanId, { name: string; price: number; rooms: number;
 export const OPEN_DAYS = 365;
 export const RENEW = { name: '1년 연장', price: 9900, days: 365 };
 /* 꾸미기 상점에서 한 번에 충전할 수 있는 금액. 물건 값은 src/engine/decor.js에 있어요. */
-export const CHARGES = [3000, 5000, 10000];
+export const CHARGES = [1000, 3000, 5000];
 export type Item = PlanId | 'renew';
 export const itemName = (k: Item) => (k === 'renew' ? RENEW.name : PLANS[k].name);
 export const dayText = (t: number) => new Date(t).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' });

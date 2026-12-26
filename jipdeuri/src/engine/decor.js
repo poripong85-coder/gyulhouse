@@ -52,11 +52,11 @@ export function decorate(p, leaf, wear, t, still){
 
 const it = (name, slot, price, season, months = []) => ({ name, slot, price, season, months });
 export const ITEMS = {
-  xmasWreath: it('크리스마스 리스','wreath',1500,'크리스마스',[11,12]), lights: it('꼬마전구','top',1500,'크리스마스',[11,12]), xmasTree: it('크리스마스트리','side',2000,'크리스마스',[11,12]), santa: it('산타 모자','hat',1000,'크리스마스',[11,12]),
-  snowman: it('눈사람','side',1500,'겨울',[12,1,2]), beanie: it('털모자','hat',1000,'겨울',[11,12,1,2]), scarf: it('빨간 목도리','neck',1000,'겨울',[11,12,1,2]), luckyBag: it('복주머니','wreath',1500,'설날',[1,2]),
-  springWreath: it('봄꽃 리스','wreath',1500,'봄',[3,4,5]), tulips: it('튤립 화분','side',1500,'봄',[3,4,5]), flowers: it('꽃 머리띠','hat',1000,'봄',[3,4,5]),
-  straw: it('밀짚모자','hat',1000,'여름',[6,7,8]), pumpkin: it('호박 등','side',1500,'가을',[9,10,11]),
-  flags: it('축하 깃발','top',1500,'언제나'), cone: it('생일 고깔','hat',1000,'언제나'), crown: it('왕관','hat',1500,'언제나'), bowtie: it('나비넥타이','neck',1000,'언제나')
+  xmasWreath: it('크리스마스 리스','wreath',500,'크리스마스',[11,12]), lights: it('꼬마전구','top',500,'크리스마스',[11,12]), xmasTree: it('크리스마스트리','side',700,'크리스마스',[11,12]), santa: it('산타 모자','hat',300,'크리스마스',[11,12]),
+  snowman: it('눈사람','side',500,'겨울',[12,1,2]), beanie: it('털모자','hat',200,'겨울',[11,12,1,2]), scarf: it('빨간 목도리','neck',200,'겨울',[11,12,1,2]), luckyBag: it('복주머니','wreath',500,'설날',[1,2]),
+  springWreath: it('봄꽃 리스','wreath',500,'봄',[3,4,5]), tulips: it('튤립 화분','side',300,'봄',[3,4,5]), flowers: it('꽃 머리띠','hat',200,'봄',[3,4,5]),
+  straw: it('밀짚모자','hat',200,'여름',[6,7,8]), pumpkin: it('호박 등','side',500,'가을',[9,10,11]),
+  flags: it('축하 깃발','top',300,'언제나'), cone: it('생일 고깔','hat',100,'언제나'), crown: it('왕관','hat',300,'언제나'), bowtie: it('나비넥타이','neck',100,'언제나')
 };
 export const inSeason = (item, month) => !item.months.length || item.months.includes(month);
 /* 한국 시각으로 지금 몇 월인지 */
