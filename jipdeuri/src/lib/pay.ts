@@ -5,7 +5,7 @@ import { Oops } from './http';
 import { OPEN_DAYS, PLANS, RENEW, type Item, type PlanId } from './site';
 import type { HouseConfig } from './types';
 
-export type Order = { id: string; user_id: string; plan: Item; amount: number; status: 'pending' | 'paid' | 'canceling' | 'canceled'; payment_key: string | null; method: string | null; house_id: string | null; created: number; paid_at: number | null };
+export type Order = { id: string; user_id: string; plan: Item | 'taste'; amount: number; status: 'pending' | 'paid' | 'canceling' | 'canceled'; payment_key: string | null; method: string | null; house_id: string | null; created: number; paid_at: number | null };
 type Payment = { paymentKey: string; orderId: string; status: string; totalAmount: number; method?: string };
 
 const BASE = () => process.env.TOSS_API_BASE || 'https://api.tosspayments.com';
@@ -26,9 +26,17 @@ export function build(orderId: string, paymentKey: string, method: string): stri
   const o = one<Order>('SELECT * FROM orders WHERE id=?', orderId)!;
   if (o.house_id) return o.house_id;
   const id = newId(), now = Date.now();
+  /* 맛보기 집이 있으면 새로 짓지 않고 이어서 지어요. 취소하면 되돌릴 수 있게 맛보기가 끝나는 날을 적어 둬요. */
+  const taste = o.plan !== 'taste' && one<{ id: string; order_id: string; expires: number }>("SELECT h.id,h.order_id,h.expires FROM houses h JOIN orders t ON t.id=h.order_id WHERE h.user_id=? AND t.plan='taste'", o.user_id);
+  if (taste) {
+    run('UPDATE orders SET payment_key=? WHERE id=?', String(taste.expires), taste.order_id);
+    run('UPDATE houses SET order_id=?, rooms_max=?, expires=? WHERE id=?', o.id, PLANS[o.plan as PlanId].rooms, now + OPEN_DAYS * 864e5, taste.id); run('UPDATE rooms SET base=attempts WHERE house_id=?', taste.id);
+    run("UPDATE orders SET status='paid', payment_key=?, method=?, house_id=?, paid_at=? WHERE id=?", paymentKey, method, taste.id, now, o.id);
+    return taste.id;
+  }
   const user = one<{ name: string }>('SELECT name FROM users WHERE id=?', o.user_id)!, owner = user.name.slice(0, 12);
   const config: HouseConfig = { owner, sub: '', door: 'apt', home: 'apt', guide: { kind: 'cat', name: '고양이', color: '#F2A65A' }, ending: '' };
-  run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), PLANS[o.plan as PlanId].rooms, now, now + OPEN_DAYS * 864e5);
+  run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), o.plan === 'taste' ? 1 : PLANS[o.plan as PlanId].rooms, now, now + OPEN_DAYS * 864e5);
   run("UPDATE orders SET status='paid', payment_key=?, method=?, house_id=?, paid_at=? WHERE id=?", paymentKey, method, id, now, o.id);
   return id;
 }
@@ -44,6 +52,9 @@ export function bankPaid(orderId: string) {
   if (!o || !['pending', 'paid'].includes(o.status)) throw new Oops(404, '신청을 찾지 못했어요. 고객이 신청을 바꾸거나 지웠을 수 있어요.');
   return settle(o.id, o.payment_key || '', 'bank');
 }
+
+/* 이용권으로 그리기 시작한 공간. 맛보기 때 그린 것은 세지 않아요. */
+export const DRAWN = '(CASE WHEN base<0 THEN attempts>0 OR art IS NOT NULL ELSE attempts>base END)';
 
 export async function confirm(orderId: string, paymentKey: string, amount: number): Promise<string> {
   const o = one<Order>('SELECT * FROM orders WHERE id=?', orderId);
@@ -62,7 +73,7 @@ export async function confirm(orderId: string, paymentKey: string, amount: numbe
 export async function cancel(orderId: string, by: { user: string } | { admin: string }) {
   const admin = 'admin' in by, o = one<Order>('SELECT * FROM orders WHERE id=?', orderId);
   if (o && !admin && o.user_id !== by.user) throw new Oops(404, '주문을 찾지 못했어요.');
-  if (!o || !o.house_id) throw new Oops(404, '주문을 찾지 못했어요.');
+  if (!o || !o.house_id || o.plan === 'taste') throw new Oops(404, '주문을 찾지 못했어요.');
   if (o.status === 'canceled') return;
   if (o.plan === 'renew') {
     /* 연장 환불: 집은 그대로 두고 늘린 기간만 되돌려요. */
@@ -73,7 +84,7 @@ export async function cancel(orderId: string, by: { user: string } | { admin: st
     });
     return;
   }
-  const n = tx(() => !admin && one('SELECT id FROM rooms WHERE house_id=? AND (attempts>0 OR art IS NOT NULL)', o.house_id) ? -1 : run("UPDATE orders SET status='canceling' WHERE id=? AND status IN ('paid',?)", o.id, admin ? 'canceling' : 'paid'));
+  const n = tx(() => !admin && one('SELECT id FROM rooms WHERE house_id=? AND ' + DRAWN, o.house_id) ? -1 : run("UPDATE orders SET status='canceling' WHERE id=? AND status IN ('paid',?)", o.id, admin ? 'canceling' : 'paid'));
   if (n === -1) throw new Oops(409, '공간을 그리기 시작한 집은 바로 취소할 수 없어요. 문의해 주시면 살펴볼게요.');
   if (!n) throw new Oops(409, '취소를 처리하고 있어요.');
   /* 계좌로 받은 돈은 저절로 돌아가지 않아요. 관리자가 돌려준 뒤 환불을 누르면 끝나요. */
@@ -84,11 +95,17 @@ export async function cancel(orderId: string, by: { user: string } | { admin: st
     if (!ok) ok = (await lookup(o.id))?.status === 'CANCELED';
   }
   if (!ok) { run("UPDATE orders SET status='paid' WHERE id=?", o.id); throw new Oops(502, '취소하지 못했어요. 잠시 뒤 다시 하거나 문의해 주세요.'); }
-  tx(() => {
+  const gone = tx(() => {
     run("UPDATE orders SET status='canceled', canceled_at=? WHERE id=?", Date.now(), o.id);
     /* 고객이 취소하면 이용권이 되살아나고, 관리자가 환불하면 다시 못 쓰게 막아요. */
     if (admin) run('UPDATE codes SET void_at=? WHERE order_id=?', Date.now(), o.id); else run('UPDATE codes SET order_id=NULL, used_at=NULL WHERE order_id=?', o.id);
+    /* 맛보기에서 이어 지은 집은 맛보기로 되돌려요. 이용권으로 더한 공간만 지워요. */
+    const t = one<{ id: string; payment_key: string }>("SELECT id,payment_key FROM orders WHERE house_id=? AND plan='taste'", o.house_id);
+    if (!t) return all<{ id: string }>('SELECT id FROM rooms WHERE house_id=?', o.house_id);
+    const more = all<{ id: string }>('SELECT id FROM rooms WHERE house_id=? AND base<0', o.house_id);
+    run('DELETE FROM rooms WHERE house_id=? AND base<0', o.house_id); run('UPDATE rooms SET base=-1, hidden=0 WHERE house_id=?', o.house_id);
+    run('UPDATE houses SET order_id=?, rooms_max=1, expires=? WHERE id=?', t.id, Number(t.payment_key), o.house_id); return more;
   });
   /* 취소한 집의 사진은 남기지 않아요. */
-  for (const r of all<{ id: string }>('SELECT id FROM rooms WHERE house_id=?', o.house_id)) await dropPhoto(r.id);
+  for (const r of gone) await dropPhoto(r.id);
 }

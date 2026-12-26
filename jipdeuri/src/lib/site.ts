@@ -9,11 +9,14 @@ export const OPEN_DAYS = 365;
 export const RENEW = { name: '1년 연장', price: 9900, days: 365 };
 /* 꾸미기 상점에서 한 번에 충전할 수 있는 금액. 물건 값은 src/engine/decor.js에 있어요. */
 export const CHARGES = [1000, 3000, 5000];
+/* 무료 맛보기: 공간 하나, AI 그림 한 번, 집들이를 연 날부터 7일. 받을 인원은 관리 화면에서 정해요. */
+export const TASTE_DAYS = 7, TASTE_BYE = '놀러 와 줘서 고마워! 다음에는 더 많은 공간을 보여 줄게.';
 export type Item = PlanId | 'renew';
 export const itemName = (k: Item) => (k === 'renew' ? RENEW.name : PLANS[k].name);
 export const dayText = (t: number) => new Date(t).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' });
 export const DRAWS_PER_ROOM = 2;      // 공간마다 AI가 그려 주는 횟수 (처음 한 번 + 다시 그리기)
 export const ATTEMPTS_PER_ROOM = 4;   // 실패까지 합친 상한
+export const TASTE_ATTEMPTS = 2;      // 맛보기는 그림 한 번, 실패까지 합치면 두 번
 export const CONTACT = process.env.CONTACT_EMAIL || '(문의 이메일 준비 중)';
 
 /* 사업자 정보는 공개 저장소에 남지 않게 서버 설정값(BIZ_*)에서 읽어요. 비어 있으면 화면 아래에 '준비 중'으로 나와요. */

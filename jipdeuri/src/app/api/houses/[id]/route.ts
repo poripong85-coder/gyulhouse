@@ -3,6 +3,7 @@ import { all, run, tx } from '@/lib/db';
 import { dropPhoto, houseView, ownHouse } from '@/lib/houses';
 import { api, body, needUser, Oops, text } from '@/lib/http';
 import type { HouseConfig } from '@/lib/types';
+import { TASTE_DAYS } from '@/lib/site';
 import { putOn } from '@/lib/wallet';
 
 type P = { id: string };
@@ -20,7 +21,8 @@ export const PATCH = api<P>(async (req, p) => {
     const rooms = all<{ id: string; kind: string; status: string; art: string | null; hidden: number }>('SELECT id,kind,status,art,hidden FROM rooms WHERE house_id=?', h.id);
     if (rooms.some(r => r.status === 'drawing')) throw new Oops(409, '아직 그리는 공간이 있어요. 다 그리면 열어 주세요.');
     if (!rooms.some(r => r.art && r.kind === 'room' && !r.hidden)) throw new Oops(409, '보여 줄 공간이 하나는 있어야 열 수 있어요.');
-    run("UPDATE houses SET status='open' WHERE id=?", h.id);
+    /* 맛보기는 처음 연 날부터 세요. 닫았다 다시 열어도 늘어나지 않아요. */
+    run("UPDATE houses SET status='open', expires=min(expires,?) WHERE id=?", h.plan === 'taste' ? Date.now() + TASTE_DAYS * 864e5 : h.expires, h.id);
     /* 집이 완성되면 원본 사진은 남기지 않아요. */
     for (const r of rooms) if (r.art) await dropPhoto(r.id);
   }

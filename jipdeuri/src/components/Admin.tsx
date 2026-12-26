@@ -58,3 +58,11 @@ export function CodeMaker({ base }: { base: string }) {
     <label className="f">메모(나만 봐요)<input value={memo} maxLength={100} placeholder="예: 12월 북스테이 손님" onChange={e => setMemo(e.target.value)} /></label>
     {err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={busy}>이용권 만들기</button></form>;
 }
+
+/* 무료 맛보기 열고 닫기, 받을 인원 */
+export function TasteTools({ on, max, n }: { on: boolean; max: number; n: number }) {
+  const [v, setV] = useState(String(max)), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const go = async (o: boolean) => { setBusy(true); setErr(''); try { await send({ do: 'taste', on: o, max: v === '' ? '' : Number(v) }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } };
+  return <><label className="f">모두 몇 명까지 받을까요?<input value={v} inputMode="numeric" maxLength={5} onChange={e => setV(e.target.value.replace(/\D/g, ''))} /></label><p className="soft">지금까지 시작한 {n}명도 이 숫자에 들어가요. AI 그림은 한 장에 최대 580원쯤 들어요. 다 차면 저절로 닫히고, 닫아도 이미 지은 집은 그대로예요.</p>{err && <p className="err" role="alert">{err}</p>}
+    <div className="row"><button className="btn small" disabled={busy} onClick={() => go(!on)}>{on ? '맛보기 닫기' : '맛보기 열기'}</button>{Number(v) !== max && <button className="btn ghost small" disabled={busy} onClick={() => go(on)}>인원만 바꾸기</button>}</div></>;
+}

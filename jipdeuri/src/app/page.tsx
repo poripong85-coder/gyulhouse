@@ -3,12 +3,14 @@ import { Foot, Top } from '@/components/Chrome';
 import { redirect } from 'next/navigation';
 import { Install } from '@/components/Install';
 import { me } from '@/lib/auth';
+import { tasteInfo } from '@/lib/taste';
 import { DOORS, GUIDES } from '@/engine/house.js';
-import { bankAccount, DRAWS_PER_ROOM, PLANS, RENEW, tossReady, won } from '@/lib/site';
+import { bankAccount, DRAWS_PER_ROOM, PLANS, RENEW, TASTE_DAYS, tossReady, won } from '@/lib/site';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ app?: string }> }) {
   /* 설치한 앱으로 열면, 로그인한 사람은 바로 내 집으로 가요. */
   if ((await searchParams).app && await me()) redirect('/my');
+  const taste = tasteInfo().open;
   return (<>
     <Top />
     <main className="page">
@@ -16,7 +18,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <div className="copy">
           <h1>우리 집으로<br />놀러 와</h1>
           <p>집 사진을 올리면 온라인에서 문을 두드리고, 공간을 구경하고, 소파에서 쉬어 갈 수 있는 작은 도트 집을 지어 드려요.</p>
-          <a className="btn" href="/buy">우리 집 짓기</a>
+          {taste ? <div className="row"><a className="btn" href="/taste">무료로 맛보기</a><a className="btn ghost" href="/buy">우리 집 짓기</a></div> : <a className="btn" href="/buy">우리 집 짓기</a>}
         </div>
         <div className="show"><p>예시인 귤 하우스예요. 문을 두드려 보세요.</p><Sample /></div>
       </section>
@@ -32,6 +34,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       <Install />
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>궁금한 점</h2><div>
         <details><summary>우리 집도 귤 하우스처럼 나오나요?</summary><p>귤 하우스는 손으로 다듬은 예시예요. 우리 집은 AI가 사진을 보고 그려서, 사진에 따라 느낌이 다르거나 더 단순할 수 있어요.</p></details>
+        {taste && <details><summary>먼저 해 볼 수 있나요?</summary><p>네, <a href="/taste">무료 맛보기</a>로 공간 하나를 지어 볼 수 있어요. AI 그림 1번이 들어 있고, 친구도 {TASTE_DAYS}일 동안 초대할 수 있어요. 마음에 들면 그 집에 이어서 지어요.</p></details>}
         <details><summary>우리 집이 인터넷에 공개되나요?</summary><p>초대 링크를 아는 사람만 들어올 수 있고 검색에는 나오지 않아요. 주소는 어디에도 적지 않고, 언제든 문을 닫을 수 있어요.</p></details>
         <details><summary>올린 사진은 어떻게 되나요?</summary><p>그림을 그리는 데만 써요. 집들이를 열면 완성한 공간의 원본 사진을 서버에서 지워요.</p></details>
         <details><summary>그림이 마음에 안 들면요?</summary><p>공간마다 다시 그리기 {DRAWS_PER_ROOM - 1}번이 들어 있어요. 그래도 아쉬운 공간은 손님에게 안 보이게 숨길 수 있어요. 안내 친구의 말과 눌러 볼 물건은 횟수 제한 없이 고칠 수 있어요.</p></details>

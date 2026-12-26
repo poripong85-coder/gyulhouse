@@ -4,6 +4,7 @@ import { one } from '@/lib/db';
 import { api, body, limit, needAdmin, Oops, text } from '@/lib/http';
 import { bankPaid, cancel, dropBank } from '@/lib/pay';
 import { PLANS, siteUrl, type Item } from '@/lib/site';
+import { setTaste } from '@/lib/taste';
 import { chargePaid, dropCharge, refundWallet } from '@/lib/wallet';
 
 export const POST = api(async req => {
@@ -37,6 +38,7 @@ export const POST = api(async req => {
     if (b.amount === '' || b.amount == null || !Number.isInteger(won) || won < 0 || won > 1e6) throw new Oops(400, '한 장 값을 숫자로 적어 주세요. 선물이면 0이에요.');
     return { codes: makeCodes(b.plan as Item, n, won, text(b.memo, 100)) };
   }
+  if (b.do === 'taste') { const max = Number(b.max); if (b.max === '' || !Number.isInteger(max) || max < 0 || max > 10000) throw new Oops(400, '받을 인원을 숫자로 적어 주세요.'); setTaste(b.on === true, max); return; }
   if (b.do === 'void') return voidCode(tidy(b.code));
   throw new Oops(400, '잘못된 요청이에요.');
 });

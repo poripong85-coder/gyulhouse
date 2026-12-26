@@ -5,6 +5,8 @@ import { HouseStage } from '@/components/HouseStage';
 import { me } from '@/lib/auth';
 import { all } from '@/lib/db';
 import { bySlug, toHouse } from '@/lib/houses';
+import { dayText } from '@/lib/site';
+import { tasteInfo } from '@/lib/taste';
 
 type P = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
@@ -12,16 +14,16 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return { title, description, robots: { index: false, follow: false }, openGraph: { title, description, images: ['/og.png'] } };
 }
 export default async function Page({ params }: P) {
-  const slug = (await params).slug, f = bySlug(slug, (await me())?.id); if (!f) notFound();
+  const slug = (await params).slug, taste = tasteInfo().open, f = bySlug(slug, (await me())?.id); if (!f) notFound();
   const house = toHouse(f.house), notes = all<Note>('SELECT id,name,body,created FROM notes WHERE house_id=? ORDER BY created DESC LIMIT 100', f.house.id);
   return (
     <main className="wrap">
       {f.owner && f.house.status !== 'open' && <p className="note">아직 닫힌 집이에요. 나에게만 보여요.</p>}
-      {f.owner && f.house.status === 'open' && f.house.expires < Date.now() && <p className="note">기간이 끝나서 나에게만 보여요. <a href="/my">연장하면</a> 다시 열려요.</p>}
+      {f.owner && f.house.status === 'open' && f.house.expires < Date.now() && <p className="note">기간이 끝나서 나에게만 보여요. {f.house.taste ? <><a href="/buy">1년 이용권으로 이어서 지으면</a> 다시 열려요.</> : <><a href="/my">연장하면</a> 다시 열려요.</>}</p>}
       <header><p className="eyebrow">{house.owner ? `집주인 ${house.owner}` : '온라인 집들이'}</p><h1>{house.name}<span className="dot">.</span></h1>{house.sub && <p className="sub">{house.sub}</p>}</header>
       <HouseStage house={house} storageKey={'jip-found-' + slug} />
-      <GuestBook slug={slug} first={notes} owner={f.owner} />
-      <p className="hint">집 사진을 바탕으로 {f.house.rooms.some(r => r.art?.scene.type === 'ops') ? 'AI가 그린' : '만든'} 그림이에요. <a href="/">우리 집도 짓기</a></p>
+      {f.house.taste ? <section className="card peel"><h2>{f.owner ? '공간을 더 담고 싶다면' : '우리 집도 이렇게 보여 주고 싶다면'}</h2><p>{f.owner ? '1년 이용권으로 이 집에 이어서 지을 수 있어요. 방명록도 생겨요.' : `맛보기로 지은 집이에요. ${dayText(f.house.expires)}까지 놀러 올 수 있어요.`}</p><a className="btn" href={f.owner ? '/buy' : taste ? '/taste' : '/'}>{f.owner ? '이어서 짓기' : '나도 만들어 보기'}</a></section> : <GuestBook slug={slug} first={notes} owner={f.owner} />}
+      <p className="hint">집 사진을 바탕으로 {f.house.rooms.some(r => r.art?.scene.type === 'ops') ? 'AI가 그린' : '만든'} 그림이에요. {!f.house.taste && <a href={taste ? '/taste' : '/'}>나도 만들어 보기</a>}</p>
     </main>
   );
 }

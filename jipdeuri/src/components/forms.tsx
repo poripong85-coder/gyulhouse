@@ -133,3 +133,8 @@ export function Leave({ left, contact }: { left: number; contact: string }) {
     <label className="f">비밀번호<input name="password" type="password" required autoComplete="current-password" /></label>{err && <p className="err" role="alert">{err}</p>}
     <div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy}>탈퇴하기</button><button type="button" className="btn ghost small" onClick={() => setAsk(false)}>그만두기</button></div></form>;
 }
+
+export function TasteForm() {
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  return <>{err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { location.href = '/make/' + (await call<{ house: string }>('/api/taste', 'POST', {})).house; } catch (x) { setErr(say(x)); setBusy(false); } }}>맛보기 시작</button></>;
+}

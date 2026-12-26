@@ -8,6 +8,7 @@ import { cleanPhoto } from '@/lib/photo';
 export const POST = api<{ id: string }>(async (req, p) => {
   const u = await needUser(), h = ownHouse(p.id, u.id); limit('photo:' + u.id, 60, 36e5);
   const { jpg, form } = await cleanPhoto(req), kind = form.get('kind') === 'door' ? 'door' : 'room', name = kind === 'door' ? '현관문' : text(form.get('name'), 12) || '우리 공간', memo = text(form.get('memo'), 300), id = newId();
+  if (kind === 'door' && h.plan === 'taste') throw new Oops(409, '우리 집 문 사진은 1년 이용권에서 쓸 수 있어요.');
   await writeFile(photoPath(id), jpg);
   try { tx(() => {
     const n = one<{ n: number; m: number }>('SELECT count(*) n, coalesce(max(pos),0) m FROM rooms WHERE house_id=? AND kind=?', h.id, kind)!;

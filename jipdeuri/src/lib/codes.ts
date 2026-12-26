@@ -28,6 +28,7 @@ export function renew(code: string, houseId: string, userId: string) {
   tx(() => {
     const c = find(code), h = ownHouse(houseId, userId), id = 'jip_' + newId(18), now = Date.now();
     if (c.plan !== 'renew') throw new Oops(409, '이 번호는 새 집을 짓는 이용권이에요. 연장 이용권 번호를 넣어 주세요.');
+    if (h.plan === 'taste') throw new Oops(409, '맛보기 집은 연장할 수 없어요. 1년 이용권으로 이어서 지어 주세요.');
     if (c.order_id) { if (one('SELECT id FROM orders WHERE id=? AND house_id=? AND user_id=?', c.order_id, houseId, userId)) return; throw new Oops(409, '이미 쓴 이용권이에요.'); }
     run("INSERT INTO orders(id,user_id,plan,amount,status,payment_key,method,house_id,created,paid_at) VALUES(?,?,'renew',?,'paid',?,'code',?,?,?)", id, userId, c.amount, code, houseId, now, now);
     run('UPDATE codes SET order_id=?, used_at=? WHERE code=?', id, now, code);

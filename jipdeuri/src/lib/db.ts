@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS houses(id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL
   name TEXT NOT NULL, config TEXT NOT NULL, rooms_max INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'draft', created INTEGER NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY, house_id TEXT NOT NULL REFERENCES houses(id) ON DELETE CASCADE, pos INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'room', name TEXT NOT NULL,
   memo TEXT NOT NULL DEFAULT '', photo INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'photo', error TEXT NOT NULL DEFAULT '', art TEXT,
-  draws INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0);
+  draws INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, base INTEGER NOT NULL DEFAULT -1);
+CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, house_id TEXT NOT NULL REFERENCES houses(id) ON DELETE CASCADE, name TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS resets(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS codes(code TEXT PRIMARY KEY, plan TEXT NOT NULL, amount INTEGER NOT NULL, memo TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL,
@@ -37,6 +38,8 @@ export function db(): DatabaseSync {
     if (!d.prepare('PRAGMA table_info(rooms)').all().some(c => c.name === 'kind')) d.exec("ALTER TABLE rooms ADD COLUMN kind TEXT NOT NULL DEFAULT 'room'");
     /* 보여 줄 공간을 고르기 전에 만든 데이터. 이때 공간 수도 4→6개, 8→12개로 늘었어요. */
     if (!d.prepare('PRAGMA table_info(rooms)').all().some(c => c.name === 'hidden')) d.exec('BEGIN; ALTER TABLE rooms ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0; UPDATE houses SET rooms_max=CASE rooms_max WHEN 4 THEN 6 WHEN 8 THEN 12 ELSE rooms_max END; COMMIT;');
+    /* base: 맛보기에서 넘어온 공간이면 그때까지 AI로 그린 횟수, 아니면 -1. 이용권으로 새로 그린 것이 있는지 가릴 때 써요. */
+    if (!d.prepare('PRAGMA table_info(rooms)').all().some(c => c.name === 'base')) d.exec('ALTER TABLE rooms ADD COLUMN base INTEGER NOT NULL DEFAULT -1');
     g.__jipdb = d; backup(); setInterval(() => backup(), 36e5).unref();
   }
   return g.__jipdb;

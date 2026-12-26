@@ -3,12 +3,13 @@ import path from 'node:path';
 import { DOORS, GUIDES } from '@/engine/house.js';
 import { all, one, PHOTO_DIR, run } from './db';
 import { Oops } from './http';
+import { TASTE_BYE } from './site';
 import { doorOf } from './door';
 import type { House, HouseConfig, HouseView, RoomArt, RoomView } from './types';
 
-type HouseRow = { id: string; slug: string; user_id: string; name: string; config: string; rooms_max: number; status: 'draft' | 'open'; expires: number; paid: string };
+type HouseRow = { id: string; slug: string; user_id: string; name: string; config: string; rooms_max: number; status: 'draft' | 'open'; expires: number; paid: string; plan: string };
 export type RoomRow = { id: string; house_id: string; pos: number; kind: 'room' | 'door'; name: string; memo: string; photo: number; status: RoomView['status']; error: string; art: string | null; draws: number; attempts: number; started: number; hidden: number };
-const SQL = 'SELECT h.*, o.status AS paid FROM houses h JOIN orders o ON o.id=h.order_id WHERE ';
+const SQL = 'SELECT h.*, o.status AS paid, o.plan FROM houses h JOIN orders o ON o.id=h.order_id WHERE ';
 export const photoPath = (roomId: string) => path.join(PHOTO_DIR, roomId.replace(/[^a-z0-9]/g, '') + '.jpg');
 
 export function ownHouse(id: string, userId: string) { const h = one<HouseRow>(SQL + 'h.id=? AND h.user_id=?', id, userId); if (!h || h.paid !== 'paid') throw new Oops(404, '집을 찾지 못했어요.'); return h; }
@@ -25,10 +26,11 @@ const configOf = (s: string) => { const c = JSON.parse(s) as HouseConfig;
   return Object.hasOwn(DOORS, c.door) || c.door === 'photo' ? c : { ...c, door: 'apt' as const }; };
 export function houseView(h: HouseRow): HouseView {
   const all = roomsOf(h.id).map(r => ({ kind: r.kind, v: { id: r.id, name: r.name, memo: r.memo, status: r.status, error: r.error, hasPhoto: !!r.photo, draws: r.draws, hidden: !!r.hidden, art: r.art ? JSON.parse(r.art) as RoomArt : null } }));
-  return { id: h.id, slug: h.slug, name: h.name, status: h.status, roomsMax: h.rooms_max, expires: h.expires, config: configOf(h.config),
+  return { id: h.id, slug: h.slug, name: h.name, status: h.status, roomsMax: h.rooms_max, taste: h.plan === 'taste', expires: h.expires, config: configOf(h.config),
     rooms: all.filter(r => r.kind === 'room').map(r => r.v), door: all.find(r => r.kind === 'door')?.v ?? null };
 }
-export function toHouse(v: HouseView): House { return { name: v.name, ...v.config, door: doorOf(v), rooms: v.rooms.filter(r => r.art && !r.hidden).map(r => ({ ...r.art!, id: r.id, name: r.name })) }; }
+/* 맛보기 집에는 방명록이 없어서, 헤어질 때 하는 말도 달라요. */
+export function toHouse(v: HouseView): House { return { name: v.name, ...v.config, ending: v.config.ending || (v.taste ? TASTE_BYE : ''), door: doorOf(v), rooms: v.rooms.filter(r => r.art && !r.hidden).map(r => ({ ...r.art!, id: r.id, name: r.name })) }; }
 export function bySlug(slug: string, viewer?: string) {
   const h = one<HouseRow>(SQL + 'h.slug=?', slug); if (!h || h.paid !== 'paid') return null;
   const owner = h.user_id === viewer;

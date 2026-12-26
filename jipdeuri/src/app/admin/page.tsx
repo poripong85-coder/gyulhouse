@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { AdminLogin, AdminOut, BankTools, OrderTools, Remind, ResetByEmail, WalletRefund } from '@/components/Admin';
+import { AdminLogin, AdminOut, BankTools, TasteTools, OrderTools, Remind, ResetByEmail, WalletRefund } from '@/components/Admin';
+import { tasteInfo } from '@/lib/taste';
 import { isAdmin } from '@/lib/auth';
 import { all, one } from '@/lib/db';
 import { aiReady, bankAccount, BUSINESS, dayText, itemName, siteUrl, testPay, won, tossReady, type Item } from '@/lib/site';
@@ -13,16 +14,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (!(await isAdmin())) return <main className="narrow"><h1>관리</h1><AdminLogin /></main>;
   const s = await searchParams, q = String(s.q ?? '').trim().slice(0, 100), page = Math.max(0, Math.floor(Number(s.p)) || 0), key = process.env.TOSS_CLIENT_KEY || '';
   const start = new Date(Date.now() + 9 * 36e5); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0); const since = +start - 9 * 36e5;
-  const sum = one<{ n: number; won: number; mn: number; mwon: number }>("SELECT count(*) n, coalesce(sum(amount),0) won, coalesce(sum(paid_at>=?),0) mn, coalesce(sum(CASE WHEN paid_at>=? THEN amount END),0) mwon FROM orders WHERE status='paid' AND method<>'test'", since, since)!;
+  const sum = one<{ n: number; won: number; mn: number; mwon: number }>("SELECT count(*) n, coalesce(sum(amount),0) won, coalesce(sum(paid_at>=?),0) mn, coalesce(sum(CASE WHEN paid_at>=? THEN amount END),0) mwon FROM orders WHERE status='paid' AND plan<>'taste' AND method<>'test'", since, since)!;
   const rows = all<Row>(`SELECT o.id,o.plan,o.amount,o.status,o.method,o.paid_at,u.email,u.name AS user,h.status AS open,
     (SELECT count(*) FROM rooms r WHERE r.house_id=h.id) rooms,(SELECT coalesce(sum(attempts),0) FROM rooms r WHERE r.house_id=h.id) draws,(SELECT count(*) FROM rooms r WHERE r.house_id=h.id AND r.status='failed') failed
-    FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN houses h ON h.id=o.house_id WHERE o.status<>'pending' AND (?='' OR instr(u.email,lower(?))>0 OR o.id=?) ORDER BY o.paid_at DESC LIMIT ? OFFSET ?`, q, q, q, PER + 1, page * PER);
-  const soon = all<{ id: string; name: string; email: string; expires: number }>("SELECT h.id,h.name,u.email,h.expires FROM houses h JOIN orders o ON o.id=h.order_id JOIN users u ON u.id=h.user_id WHERE o.status='paid' AND h.expires BETWEEN ? AND ? ORDER BY h.expires LIMIT 100", Date.now() - 30 * 864e5, Date.now() + 30 * 864e5);
+    FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN houses h ON h.id=o.house_id WHERE o.status<>'pending' AND o.plan<>'taste' AND (?='' OR instr(u.email,lower(?))>0 OR o.id=?) ORDER BY o.paid_at DESC LIMIT ? OFFSET ?`, q, q, q, PER + 1, page * PER);
+  const soon = all<{ id: string; name: string; email: string; expires: number }>("SELECT h.id,h.name,u.email,h.expires FROM houses h JOIN orders o ON o.id=h.order_id JOIN users u ON u.id=h.user_id WHERE o.status='paid' AND o.plan<>'taste' AND h.expires BETWEEN ? AND ? ORDER BY h.expires LIMIT 100", Date.now() - 30 * 864e5, Date.now() + 30 * 864e5);
   const waits = all<{ id: string; plan: Item; amount: number; payer: string; email: string; user: string; created: number }>("SELECT o.id,o.plan,o.amount,o.payment_key AS payer,o.created,u.email,u.name AS user FROM orders o JOIN users u ON u.id=o.user_id WHERE o.status='pending' AND o.method='bank' ORDER BY o.created DESC LIMIT 100");
   const charges = all<{ id: string; amount: number; payer: string; email: string; user: string; created: number }>("SELECT c.id,c.amount,c.payer,c.created,u.email,u.name AS user FROM charges c JOIN users u ON u.id=c.user_id WHERE c.status='pending' ORDER BY c.created DESC LIMIT 100");
   const purse = one<{ won: number; mwon: number }>("SELECT coalesce(sum(amount),0) won, coalesce(sum(CASE WHEN paid_at>=? THEN amount END),0) mwon FROM charges WHERE status='paid' AND method='bank'", since)!;
   /* 시험 충전만 한 사람은 돌려줄 돈이 없어서 빼요. */
   const wallets = all<{ id: string; name: string; email: string; n: number }>("SELECT u.id,u.name,u.email,sum(w.delta) n FROM wallet w JOIN users u ON u.id=w.user_id WHERE EXISTS(SELECT 1 FROM charges c WHERE c.user_id=u.id AND c.status='paid' AND c.method='bank') GROUP BY u.id HAVING n>0 ORDER BY u.email LIMIT 200");
+  const taste = tasteInfo(), tried = one<{ drew: number; bought: number }>("SELECT count(CASE WHEN EXISTS(SELECT 1 FROM rooms r WHERE r.house_id=t.house_id AND r.art IS NOT NULL) THEN 1 END) drew, count(CASE WHEN EXISTS(SELECT 1 FROM orders o WHERE o.house_id=t.house_id AND o.plan NOT IN ('taste','renew') AND o.status='paid') THEN 1 END) bought FROM orders t WHERE t.plan='taste'")!;
   const checks: [boolean, string, string][] = [
     [siteUrl().startsWith('https'), '서비스 주소', 'SITE_URL에 https로 시작하는 주소를 넣어요'],
     [key ? key.startsWith('live_') && (process.env.TOSS_SECRET_KEY || '').startsWith('live_') : !testPay(), key ? '진짜 결제' : '이용권으로 팔기', key ? '지금은 시험 키라서 돈이 들어오지 않아요. live_ 키로 바꿔요' : '지금은 누구나 돈을 내지 않고 집을 지을 수 있어요. ALLOW_TEST_PAY를 빼요'],
@@ -38,6 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     {checks.some(c => !c[0]) && <section className="card"><h2>문 열기 전에 채울 것</h2><ul className="plain">{checks.map(([ok, n, how]) => <li key={n}><b>{ok ? '됐어요' : '아직'}</b> {n}{!ok && <span className="soft">: {how}</span>}</li>)}</ul></section>}
     {waits.length > 0 && <section className="card peel"><h2>입금을 기다리는 신청 {waits.length}건</h2><p>통장에 들어온 이름과 금액이 맞으면 눌러 주세요. 고객 화면에서 바로 집 짓기가 열려요.</p>{waits.map(w => <div key={w.id} className="card"><h3>{w.payer} · {won(w.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>{itemName(w.plan)} · {day(w.created)} 신청{w.created < Date.now() - 3 * 864e5 && ' (3일 지남)'}<br />{w.user} · {w.email}</p><BankTools id={w.id} payer={w.payer} price={won(w.amount)} /></div>)}</section>}
     {charges.length > 0 && <section className="card peel"><h2>충전을 기다리는 신청 {charges.length}건</h2>{charges.map(w => <div key={w.id} className="card"><h3>{w.payer} · {won(w.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>상점 충전 · {day(w.created)} 신청{w.created < Date.now() - 3 * 864e5 && ' (3일 지남)'}<br />{w.user} · {w.email}</p><BankTools charge id={w.id} payer={w.payer} price={won(w.amount)} /></div>)}</section>}
+    <section className="card"><div className="row between"><h2>무료 맛보기</h2><span className="badge">{taste.open ? '받는 중' : taste.on ? '자리가 다 찼어요' : '닫혀 있어요'}</span></div><p>시작 <b>{taste.n}명</b> · 그림 완성 <b>{tried.drew}명</b> · 이용권으로 이어 지음 <b>{tried.bought}명</b></p><TasteTools on={taste.on} max={taste.max} n={taste.n} /></section>
     <a className="btn" href="/admin/codes">이용권 만들기</a>
     {!tossReady() && <a className="btn ghost" href="/buy">시험으로 집 지어 보기</a>}
     {!tossReady() && <a className="btn ghost" href="/shop">시험으로 상점 써 보기</a>}

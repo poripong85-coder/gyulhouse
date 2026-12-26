@@ -6,7 +6,7 @@ import { ITEMS, SLOTS } from '@/engine/decor.js';
 import { FX } from '@/engine/scene.js';
 import type { Fx, House, HouseConfig, HouseView, RoomView, Spot, Wear } from '@/lib/types';
 import { doorOf } from '@/lib/door';
-import { dayText } from '@/lib/site';
+import { dayText, TASTE_BYE, TASTE_DAYS } from '@/lib/site';
 import { call, say } from './client';
 import { HouseStage } from './HouseStage';
 import { Friend, ItemPic, type ItemId } from './ItemPic';
@@ -144,11 +144,11 @@ function Decor({ mine, h, save, next, ai, max, reload, fail }: { mine: string[];
         <fieldset className="f"><legend>안내 친구</legend>{['동물', '과일과 채소'].map(t => <div key={t}><p className="soft">{t}</p><div className="pick friends">{Object.entries(G).filter(([, g]) => (g.group || '동물') === t).map(([k, g]) => <label key={k}><input type="radio" className="sr" name="kind" checked={c.guide.kind === k} onChange={() => set({ guide: { kind: k, color: g.colors[0], name: Object.values(G).some(x => x.name === c.guide.name) ? g.name : c.guide.name } })} /><Friend kind={k} color={c.guide.kind === k ? c.guide.color : g.colors[0]} />{g.name}</label>)}</div></div>)}</fieldset>
         <fieldset className="f"><legend>친구 색</legend><div className="pick">{(G[c.guide.kind] || G.cat).colors.map((x, i) => <label key={x}><input type="radio" name="color" aria-label={`색 ${i + 1}`} checked={c.guide.color === x} onChange={() => set({ guide: { ...c.guide, color: x } })} /><span className="swatch" style={{ background: x }} /></label>)}</div></fieldset>
         <label className="f">안내 친구 이름<input value={c.guide.name} maxLength={8} onChange={e => set({ guide: { ...c.guide, name: e.target.value } })} /></label>
-        <fieldset className="f"><legend>현관문</legend><div className="pick doors">{(Object.keys(DOORS) as (keyof typeof DOORS)[]).map(k => <label key={k}><input type="radio" className="sr" name="door" checked={c.door === k} onChange={() => set({ door: k, home: DOORS[k].home })} /><DoorPic k={k} />{DOORS[k].name}</label>)}<label className="mine"><input type="radio" className="sr" name="door" checked={c.door === 'photo'} onChange={() => set({ door: 'photo' })} />우리 집 문 사진 올리기</label></div></fieldset>
-        {c.door === 'photo' && <DoorCard h={h} ai={ai} max={max} reload={reload} fail={fail} />}
+        <fieldset className="f"><legend>현관문</legend><div className="pick doors">{(Object.keys(DOORS) as (keyof typeof DOORS)[]).map(k => <label key={k}><input type="radio" className="sr" name="door" checked={c.door === k} onChange={() => set({ door: k, home: DOORS[k].home })} /><DoorPic k={k} />{DOORS[k].name}</label>)}{!h.taste && <label className="mine"><input type="radio" className="sr" name="door" checked={c.door === 'photo'} onChange={() => set({ door: 'photo' })} />우리 집 문 사진 올리기</label>}</div></fieldset>
+        {c.door === 'photo' && !h.taste && <DoorCard h={h} ai={ai} max={max} reload={reload} fail={fail} />}
         <fieldset className="f"><legend>집 모양</legend><div className="pick">{Object.entries(HOMES).map(([k, n]) => <label key={k}><input type="radio" name="home" checked={c.home === k} onChange={() => set({ home: k })} />{n}</label>)}</div></fieldset>
         <fieldset className="f"><legend>장식과 옷</legend>{(Object.keys(SLOTS) as (keyof Wear)[]).map(s => { const have = mine.filter(k => ITEMS[k as ItemId].slot === s) as ItemId[]; return have.length > 0 && <div key={s}><p className="soft">{SLOTS[s]}</p><div className="pick wear"><label><input type="radio" className="sr" name={'wear-' + s} checked={!c.wear?.[s]} onChange={() => set({ wear: { ...c.wear, [s]: undefined } })} />없음</label>{have.map(k => <label key={k}><input type="radio" className="sr" name={'wear-' + s} checked={c.wear?.[s] === k} onChange={() => set({ wear: { ...c.wear, [s]: k } })} /><ItemPic id={k} />{ITEMS[k].name}</label>)}</div></div>; })}<p className="soft">{mine.length ? '더 필요하면 ' : '리스, 트리, 모자와 목도리는 '}<Link href="/shop">꾸미기 상점</Link>에 있어요.</p></fieldset>
-        <label className="f">헤어질 때 하는 말<textarea value={c.ending} maxLength={160} placeholder="비워 두면 방명록을 부탁하는 인사를 해요" onChange={e => set({ ending: e.target.value })} /></label>
+        <label className="f">헤어질 때 하는 말<textarea value={c.ending} maxLength={160} placeholder={h.taste ? '비워 두면 고맙다는 인사를 해요' : '비워 두면 방명록을 부탁하는 인사를 해요'} onChange={e => set({ ending: e.target.value })} /></label>
         <button className="btn" disabled={busy || !name.trim()} onClick={async () => { setBusy(true); if (await flush()) next(); else setBusy(false); }}>저장하고 다음으로</button>
       </div>
     </div>
@@ -177,26 +177,27 @@ export function Maker({ first, ai, base, draws, mine, start }: { first: HouseVie
   }
   const todo = h.rooms.filter(r => !r.art && r.hasPhoto && r.status !== 'drawing'), link = `${base}/h/${h.slug}`;
   const drawAll = async () => { setErr(''); await pending.current; for (const r of todo) try { await call(`/api/rooms/${r.id}/draw`, 'POST', { mode: ai ? 'ai' : 'pixel' }); } catch (x) { setErr(say(x)); } await reload().catch(() => {}); };
-  const house: House = { name: h.name, ...h.config, door: doorOf(h), rooms: shown.map(r => ({ ...r.art!, id: r.id, name: r.name })) };
+  const house: House = { name: h.name, ...h.config, ending: h.config.ending || (h.taste ? TASTE_BYE : ''), door: doorOf(h), rooms: shown.map(r => ({ ...r.art!, id: r.id, name: r.name })) };
   return (
     <div className="narrow">
       <h1>{h.name}</h1>
       <div className="tabs" role="tablist" aria-label="집 짓는 순서">{['공간 사진', '꾸미기', '집들이 열기'].map((t, i) => <button key={t} role="tab" aria-selected={tab === i} onClick={() => { setTab(i); setErr(''); }}>{t}</button>)}</div>
       {err && <p className="err" role="alert">{err}</p>}
       {tab === 0 && <>
-        {h.rooms.length < h.roomsMax && <label className="drop"><b>{up || '집 사진 올리기'}</b><span>방, 마당, 작업실, 좋아하는 구석 어디든 좋아요. 사진 한 장이 공간 하나가 되고, {h.roomsMax - h.rooms.length}개 더 올릴 수 있어요</span><input type="file" className="sr" accept="image/*" multiple disabled={!!up} onChange={e => { void add(e.target.files); e.target.value = ''; }} /></label>}
+        {h.rooms.length < h.roomsMax && <label className="drop"><b>{up || '집 사진 올리기'}</b><span>방, 마당, 작업실, 좋아하는 구석 어디든 좋아요. {h.taste ? '맛보기는 공간 하나, AI 그림 한 번이에요. 가장 보여 주고 싶은 곳을 골라 주세요' : `사진 한 장이 공간 하나가 되고, ${h.roomsMax - h.rooms.length}개 더 올릴 수 있어요`}</span><input type="file" className="sr" accept="image/*" multiple disabled={!!up} onChange={e => { void add(e.target.files); e.target.value = ''; }} /></label>}
         <p className="note">공간 전체가 보이게 정면에서 찍은 사진이 가장 잘 나와요. 얼굴, 서류, 택배 송장이 안 보이는지 확인해 주세요. {ai && <>그림을 그리려고 사진을 미국 Anthropic의 AI로 보내요. </>}<Link href="/privacy" target="_blank">사진을 다루는 방법</Link></p>
         {todo.length > 1 && <button className="btn" onClick={drawAll}>공간 {todo.length}개 한꺼번에 그리기</button>}
         {h.rooms.map(r => <RoomCard key={r.id} r={r} ai={ai} max={draws} reload={reload} fail={setErr} keep={keep} />)}
+        {h.taste && done > 0 && !drawing && <p className="note">공간을 더 담거나 다시 그리고 싶다면 <Link href="/buy">1년 이용권으로 이어서 지을 수 있어요</Link>. 지금 그림은 그대로 남아요.</p>}
         {done > 0 && !drawing && <button className="btn" onClick={() => setTab(1)}>다음: 꾸미기</button>}
       </>}
       {tab === 1 && <Decor mine={mine} h={h} save={save} next={() => setTab(2)} ai={ai} max={draws} reload={reload} fail={setErr} />}
       {tab === 2 && (done === 0 ? <div className="card"><h2>아직 그린 공간이 없어요</h2><p>공간 사진을 올리고 하나 이상 그리면 집들이를 열 수 있어요.</p><button className="btn" onClick={() => setTab(0)}>공간 사진 올리러 가기</button></div> : <>
         <div className="card"><h2>보여 줄 공간</h2><p className="soft">체크한 공간만 손님이 볼 수 있어요. 집들이를 연 뒤에도 바꿀 수 있어요.</p>{drawn.map(r => <Show key={r.id} r={r} named reload={reload} fail={setErr} />)}</div>
         <div className="card peel">
-          {h.status === 'open' ? <><h2>집들이가 열렸어요!</h2><p>링크를 아는 사람만 들어올 수 있고, 검색에는 나오지 않아요. {h.expires < Date.now() ? '기간이 끝나서 지금은 나만 볼 수 있어요. ‘내 집’에서 연장할 수 있어요.' : `${dayText(h.expires)}까지 열려 있어요.`}</p><input readOnly value={link} aria-label="집 주소" onFocus={e => e.target.select()} />
+          {h.status === 'open' ? <><h2>집들이가 열렸어요!</h2><p>링크를 아는 사람만 들어올 수 있고, 검색에는 나오지 않아요. {h.expires < Date.now() ? '기간이 끝나서 지금은 나만 볼 수 있어요. ' + (h.taste ? '1년 이용권으로 이어서 지으면 다시 열려요.' : '‘내 집’에서 연장할 수 있어요.') : `${dayText(h.expires)}까지 열려 있어요.`}</p><input readOnly value={link} aria-label="집 주소" onFocus={e => e.target.select()} />
             <div className="row"><button className="btn small" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { setErr('주소를 길게 눌러 복사해 주세요.'); } }}>{copied ? '복사했어요' : '초대 링크 복사'}</button><a className="btn ghost small" href={'/h/' + h.slug} target="_blank">집 보러 가기</a><button className="link" onClick={() => save({ status: 'draft' })}>문 닫기</button></div></>
-            : <><h2>손님 맞을 준비 끝!</h2><p>아래에서 미리 둘러보세요. 집들이를 열면 완성한 공간의 원본 사진은 지워요. 말과 물건은 연 뒤에도 고칠 수 있고, 다시 그리려면 사진을 새로 올려야 해요.</p><button className="btn" disabled={drawing || !shown.length} onClick={() => save({ status: 'open' })}>집들이 열기</button></>}
+            : <><h2>손님 맞을 준비 끝!</h2><p>아래에서 미리 둘러보세요. 집들이를 열면 완성한 공간의 원본 사진은 지워요. 말과 물건은 연 뒤에도 고칠 수 있어요. {h.taste ? `맛보기는 연 날부터 ${TASTE_DAYS}일 동안 친구를 초대할 수 있어요.` : '다시 그리려면 사진을 새로 올려야 해요.'}</p><button className="btn" disabled={drawing || !shown.length} onClick={() => save({ status: 'open' })}>집들이 열기</button></>}
         </div>
         {shown.length > 0 && <HouseStage house={house} noKeys />}
       </>)}
