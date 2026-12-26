@@ -41,6 +41,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <details><summary>따로 사는 것도 있나요?</summary><p>집은 기본 문과 안내 친구만으로 완성돼요. 크리스마스 리스나 산타 모자 같은 장식은 원할 때만 <a href="/shop">꾸미기 상점</a>에서 살 수 있어요.</p></details>
         <details><summary>1년이 지나면요?</summary><p>원하면 {won(RENEW.price)}에 1년씩 연장할 수 있어요. 저절로 결제되지 않아요. 연장하지 않으면 손님은 들어올 수 없지만 집은 지워지지 않고, 나중에 연장하면 다시 열려요.</p></details>
         <details><summary>환불할 수 있나요?</summary><p>공간을 그리기 전에는 &lsquo;내 집&rsquo;에서 바로 취소할 수 있어요. 낸 돈은 전액 돌려 드리고, 이용권은 다시 쓸 수 있게 돌아와요. 쓰지 않은 이용권은 산 곳에서 환불받아요.</p></details>
+        <details><summary>더 물어보고 싶어요</summary><p><a href="/ask">문의와 제안</a>에 남겨 주세요. 나와 운영자만 볼 수 있어요.</p></details>
       </div></section>
     </main>
     <Foot />

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { AdminLogin, AdminOut, BankTools, TasteTools, OrderTools, Remind, ResetByEmail, WalletRefund } from '@/components/Admin';
+import { AnswerBox } from '@/components/Ask';
+import { asksFor } from '@/lib/asks';
 import { tasteInfo } from '@/lib/taste';
 import { isAdmin } from '@/lib/auth';
 import { all, one } from '@/lib/db';
@@ -25,6 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   /* 시험 충전만 한 사람은 돌려줄 돈이 없어서 빼요. */
   const wallets = all<{ id: string; name: string; email: string; n: number }>("SELECT u.id,u.name,u.email,sum(w.delta) n FROM wallet w JOIN users u ON u.id=w.user_id WHERE EXISTS(SELECT 1 FROM charges c WHERE c.user_id=u.id AND c.status='paid' AND c.method='bank') GROUP BY u.id HAVING n>0 ORDER BY u.email LIMIT 200");
   const taste = tasteInfo(), tried = one<{ drew: number; bought: number }>("SELECT count(CASE WHEN EXISTS(SELECT 1 FROM rooms r WHERE r.house_id=t.house_id AND r.art IS NOT NULL) THEN 1 END) drew, count(CASE WHEN EXISTS(SELECT 1 FROM orders o WHERE o.house_id=t.house_id AND o.plan NOT IN ('taste','renew') AND o.status='paid') THEN 1 END) bought FROM orders t WHERE t.plan='taste'")!;
+  const asks = asksFor(false), told = asksFor(true);
   const checks: [boolean, string, string][] = [
     [siteUrl().startsWith('https'), '서비스 주소', 'SITE_URL에 https로 시작하는 주소를 넣어요'],
     [key ? key.startsWith('live_') && (process.env.TOSS_SECRET_KEY || '').startsWith('live_') : !testPay(), key ? '진짜 결제' : '이용권으로 팔기', key ? '지금은 시험 키라서 돈이 들어오지 않아요. live_ 키로 바꿔요' : '지금은 누구나 돈을 내지 않고 집을 지을 수 있어요. ALLOW_TEST_PAY를 빼요'],
@@ -40,6 +43,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     {checks.some(c => !c[0]) && <section className="card"><h2>문 열기 전에 채울 것</h2><ul className="plain">{checks.map(([ok, n, how]) => <li key={n}><b>{ok ? '됐어요' : '아직'}</b> {n}{!ok && <span className="soft">: {how}</span>}</li>)}</ul></section>}
     {waits.length > 0 && <section className="card peel"><h2>입금을 기다리는 신청 {waits.length}건</h2><p>통장에 들어온 이름과 금액이 맞으면 눌러 주세요. 고객 화면에서 바로 집 짓기가 열려요.</p>{waits.map(w => <div key={w.id} className="card"><h3>{w.payer} · {won(w.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>{itemName(w.plan)} · {day(w.created)} 신청{w.created < Date.now() - 3 * 864e5 && ' (3일 지남)'}<br />{w.user} · {w.email}</p><BankTools id={w.id} payer={w.payer} price={won(w.amount)} /></div>)}</section>}
     {charges.length > 0 && <section className="card peel"><h2>충전을 기다리는 신청 {charges.length}건</h2>{charges.map(w => <div key={w.id} className="card"><h3>{w.payer} · {won(w.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>상점 충전 · {day(w.created)} 신청{w.created < Date.now() - 3 * 864e5 && ' (3일 지남)'}<br />{w.user} · {w.email}</p><BankTools charge id={w.id} payer={w.payer} price={won(w.amount)} /></div>)}</section>}
+    {asks.length > 0 && <section className="card peel"><h2>답변을 기다리는 글 {asks.length}개</h2>{asks.map(a => <AnswerBox key={a.id} a={a} />)}</section>}
+    {told.length > 0 && <details><summary>답변한 글 {told.length}개</summary>{told.map(a => <AnswerBox key={a.id} a={a} />)}</details>}
     <section className="card"><div className="row between"><h2>무료 맛보기</h2><span className="badge">{taste.open ? '받는 중' : taste.on ? '자리가 다 찼어요' : '닫혀 있어요'}</span></div><p>시작 <b>{taste.n}명</b> · 그림 완성 <b>{tried.drew}명</b> · 이용권으로 이어 지음 <b>{tried.bought}명</b></p><TasteTools on={taste.on} max={taste.max} n={taste.n} /></section>
     <a className="btn" href="/admin/codes">이용권 만들기</a>
     {!tossReady() && <a className="btn ghost" href="/buy">시험으로 집 지어 보기</a>}

@@ -25,7 +25,9 @@ CREATE TABLE IF NOT EXISTS wallet(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REF
 CREATE TABLE IF NOT EXISTS goods(user_id TEXT NOT NULL REFERENCES users(id), item TEXT NOT NULL, price INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY(user_id, item));
 CREATE INDEX IF NOT EXISTS wallet_user ON wallet(user_id);
 CREATE INDEX IF NOT EXISTS rooms_house ON rooms(house_id, pos);
-CREATE INDEX IF NOT EXISTS notes_house ON notes(house_id, created);`;
+CREATE INDEX IF NOT EXISTS notes_house ON notes(house_id, created);
+CREATE TABLE IF NOT EXISTS asks(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, answer TEXT, answered_at INTEGER, seen INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS asks_user ON asks(user_id, created);`;
 
 const g = globalThis as { __jipdb?: DatabaseSync };
 export function db(): DatabaseSync {

@@ -1,6 +1,6 @@
 import { adminLogin, adminLogout, adminReady, makeReset } from '@/lib/auth';
 import { makeCodes, tidy, voidCode } from '@/lib/codes';
-import { one } from '@/lib/db';
+import { one, run } from '@/lib/db';
 import { api, body, limit, needAdmin, Oops, text } from '@/lib/http';
 import { bankPaid, cancel, dropBank } from '@/lib/pay';
 import { PLANS, siteUrl, type Item } from '@/lib/site';
@@ -39,6 +39,7 @@ export const POST = api(async req => {
     return { codes: makeCodes(b.plan as Item, n, won, text(b.memo, 100)) };
   }
   if (b.do === 'taste') { const max = Number(b.max); if (b.max === '' || !Number.isInteger(max) || max < 0 || max > 10000) throw new Oops(400, '받을 인원을 숫자로 적어 주세요.'); setTaste(b.on === true, max); return; }
+  if (b.do === 'answer') { const t = text(b.text, 2000); if (!t) throw new Oops(400, '답변을 적어 주세요.'); if (!run('UPDATE asks SET answer=?, answered_at=?, seen=0 WHERE id=?', t, Date.now(), String(b.id))) throw new Oops(404, '글을 찾지 못했어요.'); return; }
   if (b.do === 'void') return voidCode(tidy(b.code));
   throw new Oops(400, '잘못된 요청이에요.');
 });

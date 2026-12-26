@@ -156,3 +156,4 @@ details{border-top:2px dashed var(--ink-soft);padding:12px 0}summary{cursor:poin
 .wear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:4px}.pick.wear label{flex-direction:column;justify-content:center;gap:4px;padding:6px 4px;font-size:14px;text-align:center}.wear canvas{width:100%;max-width:110px;aspect-ratio:4/3;image-rendering:pixelated}
 .install{flex-direction:row;align-items:flex-start;gap:16px}.install img{image-rendering:pixelated;border:2px solid var(--ink);flex:none}.install>div{display:flex;flex-direction:column;gap:10px;align-items:flex-start;min-width:0}
 .hero .show{display:flex;flex-direction:column;gap:12px}.hero .show>p{margin:0;text-align:center;word-break:keep-all}
+.said{white-space:pre-wrap;overflow-wrap:anywhere}
