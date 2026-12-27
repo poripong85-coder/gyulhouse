@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AdminLogin, AdminOut, BankTools, GoodsRefund, TasteTools, OrderTools, Remind, ResetByEmail, WalletRefund } from '@/components/Admin';
+import { Funnel } from '@/components/Funnel';
 import { AnswerBox } from '@/components/Ask';
 import { asksFor } from '@/lib/asks';
 import { mailReady } from '@/lib/mail';
@@ -52,6 +53,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     {charges.length > 0 && <section className="card peel"><h2>충전을 기다리는 신청 {charges.length}건</h2>{charges.map(w => <div key={w.id} className="card"><h3>{w.payer} · {won(w.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>상점 충전 · {day(w.created)} 신청{w.created < Date.now() - 3 * 864e5 && ' (3일 지남)'}<br />{w.user} · {w.email}</p><BankTools charge id={w.id} payer={w.payer} price={won(w.amount)} /></div>)}</section>}
     {asks.length > 0 && <section className="card peel"><h2>답변을 기다리는 글 {asks.length}개</h2>{asks.map(a => <AnswerBox key={a.id} a={a} />)}</section>}
     {told.length > 0 && <details><summary>답변한 글 {told.length}개</summary>{told.map(a => <AnswerBox key={a.id} a={a} />)}</details>}
+    <Funnel days={[30, 90].includes(Number(s.d)) ? Number(s.d) : 7} />
     <section className="card"><div className="row between"><h2>무료 맛보기</h2><span className="badge">{taste.open ? '받는 중' : taste.on ? '자리가 다 찼어요' : '닫혀 있어요'}</span></div><p>시작 <b>{taste.n}명</b> · 그림 완성 <b>{tried.drew}명</b> · 이용권으로 이어 지음 <b>{tried.bought}명</b></p><TasteTools on={taste.on} max={taste.max} n={taste.n} /></section>
     <a className="btn" href="/admin/codes">이용권 만들기</a>
     {!tossReady() && <a className="btn ghost" href="/buy">시험으로 집 지어 보기</a>}

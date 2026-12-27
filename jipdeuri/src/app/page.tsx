@@ -1,3 +1,4 @@
+import { Hit } from '@/components/Hit';
 import { Sample } from '@/components/Sample';
 import { Foot, Top } from '@/components/Chrome';
 import { redirect } from 'next/navigation';
@@ -12,7 +13,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   if ((await searchParams).app && await me()) redirect('/my');
   const taste = tasteInfo().open;
   return (<>
-    <Top />
+    <Hit at="home" /><Top />
     <main className="page">
       <section className="hero">
         <div className="copy">

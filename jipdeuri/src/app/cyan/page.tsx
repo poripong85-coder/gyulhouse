@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Hit } from '@/components/Hit';
 import { Foot, Top } from '@/components/Chrome';
 import { Cyan } from '@/components/Cyan';
 import { tasteInfo } from '@/lib/taste';
@@ -8,7 +9,7 @@ export const metadata: Metadata = { title, description, openGraph: { title, desc
 
 /* 예약 방법과 시간은 cyanhouse.kr에 적힌 대로예요. 바뀌면 여기도 고쳐요. */
 export default function Page() {
-  return <><Top /><main className="wrap">
+  return <><Hit at="cyan" /><Top /><main className="wrap">
     <header><p className="eyebrow">집에 가기 전 미리 둘러보고 싶을 때</p><h1>시안 북스테이<span className="dot">.</span></h1><p className="sub">가족이 운영하는 광덕산 호두마을의 북스테이. 붉은 벽돌에 노란 벽, 북유럽 산장을 닮은 독채예요.</p></header>
     <Cyan />
     <section className="card"><h2>진짜 문을 두드리고 싶다면</h2>

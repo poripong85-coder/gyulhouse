@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Hit } from '@/components/Hit';
 import { GuestBook, type Note } from '@/components/GuestBook';
 import { HouseStage } from '@/components/HouseStage';
 import { me } from '@/lib/auth';
@@ -18,6 +19,7 @@ export default async function Page({ params }: P) {
   const house = toHouse(f.house), notes = all<Note>('SELECT id,name,body,created FROM notes WHERE house_id=? ORDER BY created DESC LIMIT 100', f.house.id);
   return (
     <main className="wrap">
+      {!f.owner && <Hit at="house" />}
       {f.owner && f.house.status !== 'open' && <p className="note">아직 닫힌 집이에요. 나에게만 보여요.</p>}
       {f.owner && f.house.status === 'open' && f.house.expires < Date.now() && <p className="note">기간이 끝나서 나에게만 보여요. {f.house.taste ? <><a href="/buy">1년 이용권으로 이어서 지으면</a> 다시 열려요.</> : <><a href="/my">연장하면</a> 다시 열려요.</>}</p>}
       <header><p className="eyebrow">{house.owner ? `집주인 ${house.owner}` : '온라인 집들이'}</p><h1>{house.name}<span className="dot">.</span></h1>{house.sub && <p className="sub">{house.sub}</p>}</header>
