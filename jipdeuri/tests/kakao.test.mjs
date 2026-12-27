@@ -37,15 +37,15 @@ test('카카오페이', async t => {
       const a = await join(), page = (await a('/buy')).t; assert.match(page, /카카오페이로 결제하기/); assert.match(page, /신청하고 계좌 보기/); assert.doesNotMatch(page, /시험/); assert.ok(page.indexOf('카카오페이로 결제하기') < page.indexOf('신청하고 계좌 보기'));
       assert.equal((await a('/api/orders', { ...buy, agree: false })).s, 400);
       assert.equal((await a('/api/orders', buy)).j.url, 'https://kakao.example/pc'); assert.equal((await a('/api/orders', buy, { 'user-agent': 'iPhone Mobile' })).j.url, 'https://kakao.example/m');
-      const c = calls.at(-1), id = c.b.partner_order_id, back = new URL(c.b.approval_url).pathname; assert.equal(c.url, '/online/v1/payment/ready'); assert.equal(c.auth, 'SECRET_KEY DEVkey'); assert.equal(c.b.total_amount, 4900); assert.ok(back.endsWith(id));
+      const c = calls.at(-1), id = c.b.partner_order_id, back = new URL(c.b.approval_url).pathname; assert.equal(c.url, '/online/v1/payment/ready'); assert.equal(c.auth, 'SECRET_KEY DEVkey'); assert.equal(c.b.total_amount, 9900); assert.ok(back.endsWith(id));
       assert.match((await a(back + '?pg_token=bad')).loc, /fail/); assert.match((await a('/api/pay/kakao/none?pg_token=good')).loc, /fail/); assert.match((await a(back)).loc, /fail/);
       const ok = await Promise.all([a(back + '?pg_token=good'), a(back + '?pg_token=good')]); for (const r of ok) assert.match(r.loc, /\/make\//); assert.equal(ok[0].loc, ok[1].loc, '두 번 돌아와도 한 채');
       const b = await join(); assert.equal((await b(`/api/orders/${id}/cancel`, {})).s, 404); mode = 'nocancel'; assert.equal((await a(`/api/orders/${id}/cancel`, {})).s, 502); mode = '';
-      assert.equal((await a(`/api/orders/${id}/cancel`, {})).s, 200); assert.equal(calls.at(-1).b.cancel_amount, 4900); assert.equal([...pays.values()].find(p => p.partner_order_id === id).status, 'CANCEL_PAYMENT');
+      assert.equal((await a(`/api/orders/${id}/cancel`, {})).s, 200); assert.equal(calls.at(-1).b.cancel_amount, 9900); assert.equal([...pays.values()].find(p => p.partner_order_id === id).status, 'CANCEL_PAYMENT');
       const start = async () => { await b('/api/orders', buy); return new URL(calls.at(-1).b.approval_url).pathname + '?pg_token=good'; };
       mode = 'less'; const less = await start(); assert.match((await b(less)).loc, /fail/, '금액이 다르면 집이 생기지 않는다'); mode = '';
       const cut = await start(); mode = 'cut'; assert.match((await b(cut)).loc, /make/, '응답이 끊겨도 확인한다'); mode = 'noready'; const no = await b('/api/orders', buy); assert.equal(no.s, 502); assert.doesNotMatch(no.j.error, /까닭/, '손님에게는 속사정을 보이지 않는다'); mode = ''; assert.match((await b('/pay/fail?to=shop&why=stop')).t, /결제를 멈췄어요/);
-      assert.equal((await b('/api/admin', { do: 'login', password: 'admin-pass-123' })).s, 200); const adm = (await b('/admin')).t; assert.match(adm, /카카오페이/); assert.match(adm, /4,900원/);
+      assert.equal((await b('/api/admin', { do: 'login', password: 'admin-pass-123' })).s, 200); const adm = (await b('/admin')).t; assert.match(adm, /카카오페이/); assert.match(adm, /9,900원/);
       assert.match((await a('/privacy')).t, /간편결제: 카카오페이/);
     }));
     await t.test('꾸미기: 한 번에 사고, 하나씩 환불한다', () => open(4334, 'C123456789', async join => {

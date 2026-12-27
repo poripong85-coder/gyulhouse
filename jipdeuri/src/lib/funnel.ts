@@ -31,8 +31,8 @@ export function funnel(days: number) {
     EXISTS(SELECT 1 FROM rooms r JOIN houses h ON h.id=r.house_id WHERE h.user_id=u.id AND r.kind='room') photo,
     EXISTS(SELECT 1 FROM rooms r JOIN houses h ON h.id=r.house_id WHERE h.user_id=u.id AND r.kind='room' AND r.art IS NOT NULL) drawn,
     EXISTS(SELECT 1 FROM houses h WHERE h.user_id=u.id AND h.status='open') opened,
-    EXISTS(SELECT 1 FROM orders o WHERE o.user_id=u.id AND o.plan IN ('home','small','big') AND (o.status='pending' AND o.method='bank' OR o.status='paid' AND o.method NOT IN ('test','kakao-test'))) asked,
-    EXISTS(SELECT 1 FROM orders o WHERE o.user_id=u.id AND o.plan IN ('home','small','big') AND o.status='paid' AND o.method NOT IN ('test','kakao-test')) paid
+    EXISTS(SELECT 1 FROM orders o WHERE o.user_id=u.id AND o.plan IN ('home','wide','small','big') AND (o.status='pending' AND o.method='bank' OR o.status='paid' AND o.method NOT IN ('test','kakao-test'))) asked,
+    EXISTS(SELECT 1 FROM orders o WHERE o.user_id=u.id AND o.plan IN ('home','wide','small','big') AND o.status='paid' AND o.method NOT IN ('test','kakao-test')) paid
     FROM users u WHERE u.created>=? AND u.email<>?)`, since, tester)!;
   const from = all<{ src: From; n: number }>("SELECT src,sum(n) n FROM hits WHERE day>=? AND step IN ('home','cyan') GROUP BY src ORDER BY n DESC", day);
   const first = one<{ d: string | null }>('SELECT min(day) d FROM hits')!.d;

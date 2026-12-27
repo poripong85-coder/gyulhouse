@@ -3,7 +3,7 @@ import path from 'node:path';
 import { DOORS, GUIDES } from '@/engine/house.js';
 import { all, one, PHOTO_DIR, run } from './db';
 import { Oops } from './http';
-import { DRAWS_PER_ROOM, TASTE_BYE } from './site';
+import { DRAWS_PER_ROOM, onSale, TASTE_BYE } from './site';
 import { doorOf } from './door';
 import type { House, HouseConfig, HouseView, RoomArt, RoomView } from './types';
 
@@ -27,9 +27,9 @@ const configOf = (s: string) => { const c = JSON.parse(s) as HouseConfig;
 /* 이 공간을 AI로 몇 번 더 그릴 수 있는지. 맛보기는 한 번, 이용권은 처음 그림과 다시 그리기 한 번이에요. */
 export const drawsLeft = (h: Pick<HouseRow, 'plan'>, r: Pick<RoomRow, 'draws'>) => Math.max(0, (h.plan === 'taste' ? 1 : DRAWS_PER_ROOM) - r.draws);
 /* 나무 문과 문 사진을 쓸 수 있는지. 예전 이용권에는 들어 있고, 지금은 '입구 바꾸기'를 더해야 해요. */
-export const entryOpen = (h: Pick<HouseRow, 'id' | 'plan'>) => h.plan === 'small' || h.plan === 'big' || h.plan === 'home' && !!one("SELECT 1 FROM adds WHERE house_id=? AND door=1 AND status='paid'", h.id);
+export const entryOpen = (h: Pick<HouseRow, 'id' | 'plan'>) => h.plan === 'small' || h.plan === 'big' || onSale(h.plan) && !!one("SELECT 1 FROM adds WHERE house_id=? AND door=1 AND status='paid'", h.id);
 /* 집들이를 한 번 열면 고른 입구가 정해져요. 그 뒤에 바꾸려면 '입구 바꾸기'가 필요해요. */
-export const doorLocked = (h: Pick<HouseRow, 'id' | 'plan' | 'config'>) => h.plan === 'home' && !!(JSON.parse(h.config) as HouseConfig).fixed && !entryOpen(h);
+export const doorLocked = (h: Pick<HouseRow, 'id' | 'plan' | 'config'>) => onSale(h.plan) && !!(JSON.parse(h.config) as HouseConfig).fixed && !entryOpen(h);
 export const PLUS_DOORS = ['wood', 'photo'];
 export function houseView(h: HouseRow): HouseView {
   const all = roomsOf(h.id).map(r => ({ kind: r.kind, v: { id: r.id, name: r.name, memo: r.memo, status: r.status, error: r.error, hasPhoto: !!r.photo, draws: r.draws, left: drawsLeft(h, r), hidden: !!r.hidden, art: r.art ? JSON.parse(r.art) as RoomArt : null } }));

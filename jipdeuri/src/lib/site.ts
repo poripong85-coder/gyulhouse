@@ -1,12 +1,15 @@
 /* 상품과 가격. 값을 바꿀 땐 이 파일만 고치면 돼요. */
-export type PlanId = 'home' | 'small' | 'big';
+export type PlanId = 'home' | 'wide' | 'small' | 'big';
 export const PLANS: Record<PlanId, { name: string; price: number; rooms: number }> = {
-  home: { name: '우리 집', price: 4900, rooms: 1 },
+  home: { name: '방 3개 집', price: 9900, rooms: 3 },
+  wide: { name: '방 5개 집', price: 13900, rooms: 5 },
   /* 예전에 팔던 이용권. 이제 팔지 않지만, 산 분의 공간 수와 입구는 그대로 지켜요. */
   small: { name: '작은 집', price: 19900, rooms: 6 },
   big: { name: '넓은 집', price: 29900, rooms: 12 }
 };
-export const PLAN = PLANS.home;
+/* 지금 파는 이용권 */
+export const SELL = ['home', 'wide'] as const;
+export const onSale = (k: unknown): k is (typeof SELL)[number] => (SELL as readonly unknown[]).includes(k);
 /* 지은 집에 돈을 더 내고 더하는 것. max는 한 집에 담을 수 있는 공간 수예요. */
 export const ADD = { room: 1900, door: 1500, max: 12 };
 /* 처음 산 이용권에 들어 있는 기간과, 그 뒤에 한 번 연장할 때의 값과 기간 */

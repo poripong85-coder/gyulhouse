@@ -9,6 +9,8 @@ import { doorOf } from '@/lib/door';
 import { ADD, dayText, TASTE_BYE, TASTE_DAYS, won } from '@/lib/site';
 import { call, say } from './client';
 import { More, type MoreInfo } from './More';
+import { Invites } from './Invite';
+import type { Invite } from '@/lib/invite';
 import { HouseStage } from './HouseStage';
 import { Friend, ItemPic, type ItemId } from './ItemPic';
 
@@ -177,7 +179,7 @@ function DoorPreview({ house }: { house: House }) {
   return <div className="pair"><canvas ref={ref} width={160} height={120} className="paint" role="img" aria-label="현관문 미리보기" /><canvas ref={out} width={160} height={120} className="paint" role="img" aria-label="집 바깥 미리보기" /></div>;
 }
 
-export function Maker({ first, ai, base, more, mine, start }: { first: HouseView; ai: boolean; base: string; more: MoreInfo; mine: string[]; start: number }) {
+export function Maker({ first, ai, base, more, mine, invites, start }: { invites: Invite[]; first: HouseView; ai: boolean; base: string; more: MoreInfo; mine: string[]; start: number }) {
   const [h, setH] = useState(first), [tab, setTab] = useState(start), [err, setErr] = useState(''), [up, setUp] = useState(''), [copied, setCopied] = useState(false);
   const reload = useCallback(async () => setH(await call<HouseView>('/api/houses/' + first.id)), [first.id]);
   const drawing = [...h.rooms, h.door].some(r => r?.status === 'drawing'), drawn = h.rooms.filter(r => r.art), done = drawn.length, shown = drawn.filter(r => !r.hidden);
@@ -197,23 +199,24 @@ export function Maker({ first, ai, base, more, mine, start }: { first: HouseView
   return (
     <div className="narrow">
       <h1>{h.name}</h1>
-      <div className="tabs" role="tablist" aria-label="집 짓는 순서">{['공간 사진', '꾸미기', '집들이 열기'].map((t, i) => <button key={t} role="tab" aria-selected={tab === i} onClick={() => { setTab(i); setErr(''); }}>{t}</button>)}</div>
+      <div className="tabs four" role="tablist" aria-label="집 짓는 순서">{['공간 사진', '꾸미기', '집들이 열기', '초대장'].map((t, i) => <button key={t} role="tab" aria-selected={tab === i} onClick={() => { setTab(i); setErr(''); }}>{t}</button>)}</div>
       {err && <p className="err" role="alert">{err}</p>}
       {tab === 0 && <>
         {h.rooms.length < h.roomsMax && <Drop title={up || '집 사진 올리기'} off={!!up} many onFiles={f => void add(f)} fail={setErr}>방, 마당, 작업실, 좋아하는 구석 어디든 좋아요. {h.taste ? '맛보기는 공간 하나, AI 그림 한 번이에요. 가장 보여 주고 싶은 곳을 골라 주세요' : `사진 한 장이 공간 하나가 되고, ${h.roomsMax - h.rooms.length}개 더 올릴 수 있어요`}</Drop>}
         <p className="note">공간 전체가 보이게 정면에서 찍은 사진이 가장 잘 나와요. 얼굴, 서류, 택배 송장이 안 보이는지 확인해 주세요. {ai && <>그림을 그리려고 사진을 미국 Anthropic의 AI로 보내요. </>}<Link href="/privacy" target="_blank">사진을 다루는 방법</Link></p>
         {todo.length > 1 && <button className="btn" onClick={drawAll}>공간 {todo.length}개 한꺼번에 그리기</button>}
         {h.rooms.map(r => <RoomCard key={r.id} r={r} ai={ai} reload={reload} fail={setErr} keep={keep} />)}
-        {h.taste && done > 0 && !drawing && <p className="note">다시 그리고 1년 동안 열어 두고 싶다면 <Link href="/buy">이용권으로 이어서 지을 수 있어요</Link>. 지금 그림은 그대로 남고, 공간은 그 뒤에 하나 {won(ADD.room)}으로 더해요.</p>}
+        {h.taste && done > 0 && !drawing && <p className="note">공간을 더 담거나 다시 그리고 싶다면 <Link href="/buy">1년 이용권으로 이어서 지을 수 있어요</Link>. 지금 그림은 그대로 남아요.</p>}
         {!h.taste && <More info={more} house={h.id} max={h.roomsMax} entry={h.entry} />}
         {done > 0 && !drawing && <button className="btn" onClick={() => setTab(1)}>다음: 꾸미기</button>}
       </>}
       {tab === 1 && <Decor mine={mine} h={h} save={save} next={() => setTab(2)} ai={ai} more={more} reload={reload} fail={setErr} />}
+      {tab === 3 && (h.taste ? <div className="card"><h2>집들이 초대장</h2><p>날짜와 장소를 적은 초대장을 집 첫 화면에 띄울 수 있어요. 1년 이용권으로 지은 집에서 만들 수 있어요.</p><Link className="btn" href="/buy">이어서 짓기</Link></div> : <Invites first={invites} house={house} id={h.id} link={link} open={h.status === 'open' && h.expires > Date.now()} />)}
       {tab === 2 && (done === 0 ? <div className="card"><h2>아직 그린 공간이 없어요</h2><p>공간 사진을 올리고 하나 이상 그리면 집들이를 열 수 있어요.</p><button className="btn" onClick={() => setTab(0)}>공간 사진 올리러 가기</button></div> : <>
         <div className="card"><h2>보여 줄 공간</h2><p className="soft">체크한 공간만 손님이 볼 수 있어요. 집들이를 연 뒤에도 바꿀 수 있어요.</p>{drawn.map(r => <Show key={r.id} r={r} named reload={reload} fail={setErr} />)}</div>
         <div className="card peel">
           {h.status === 'open' ? <><h2>집들이가 열렸어요!</h2><p>링크를 아는 사람만 들어올 수 있고, 검색에는 나오지 않아요. {h.expires < Date.now() ? '기간이 끝나서 지금은 나만 볼 수 있어요. ' + (h.taste ? '1년 이용권으로 이어서 지으면 다시 열려요.' : '‘내 집’에서 연장할 수 있어요.') : `${dayText(h.expires)}까지 열려 있어요.`}</p><input readOnly value={link} aria-label="집 주소" onFocus={e => e.target.select()} />
-            <div className="row"><button className="btn small" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { setErr('주소를 길게 눌러 복사해 주세요.'); } }}>{copied ? '복사했어요' : '초대 링크 복사'}</button><a className="btn ghost small" href={'/h/' + h.slug} target="_blank">집 보러 가기</a><button className="link" onClick={() => save({ status: 'draft' })}>문 닫기</button></div></>
+            <div className="row"><button className="btn small" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { setErr('주소를 길게 눌러 복사해 주세요.'); } }}>{copied ? '복사했어요' : '초대 링크 복사'}</button><a className="btn ghost small" href={'/h/' + h.slug} target="_blank">집 보러 가기</a><button className="link" onClick={() => save({ status: 'draft' })}>문 닫기</button></div>{!h.taste && <button className="btn ghost" onClick={() => setTab(3)}>집들이 초대장 만들기</button>}</>
             : <><h2>손님 맞을 준비 끝!</h2><p>아래에서 미리 둘러보세요. 집들이를 열면 완성한 공간의 원본 사진은 지워요. 말과 물건은 연 뒤에도 고칠 수 있어요. {!h.taste && !h.entry && !h.locked && `입구는 지금 고른 것으로 정해지고, 나중에 바꾸려면 ${won(ADD.door)}이 들어요. `}{h.taste ? `맛보기는 연 날부터 ${TASTE_DAYS}일 동안 친구를 초대할 수 있어요.` : '다시 그리려면 사진을 새로 올려야 해요.'}</p><button className="btn" disabled={drawing || !shown.length} onClick={() => save({ status: 'open' })}>집들이 열기</button></>}
         </div>
         {shown.length > 0 && <HouseStage house={house} noKeys />}

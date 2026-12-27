@@ -2,7 +2,7 @@ import { mayKakao, mayTest, newId } from '@/lib/auth';
 import { one, run } from '@/lib/db';
 import { api, body, limit, needUser, onPhone, Oops, text } from '@/lib/http';
 import { applyBank, dropBank, startKakao } from '@/lib/pay';
-import { bankAccount, PLANS, siteUrl, tossReady, type PlanId } from '@/lib/site';
+import { bankAccount, onSale, PLANS, siteUrl, tossReady } from '@/lib/site';
 
 /* 신청한 화면이 입금 확인을 기다리며 물어봐요. */
 export const GET = api(async req => {
@@ -12,7 +12,7 @@ export const GET = api(async req => {
 export const POST = api(async req => {
   const u = await needUser(), b = await body(req); limit('order:' + u.id, 20, 36e5);
   if (b.do === 'drop') { dropBank(String(b.id), u.id); return; }
-  const plan: PlanId = 'home'; if (b.plan !== plan) throw new Oops(400, '가격이 바뀌었어요. 화면을 새로 고친 뒤 다시 해 주세요.');
+  const plan = b.plan; if (!onSale(plan)) throw new Oops(400, '가격이 바뀌었어요. 화면을 새로 고친 뒤 다시 해 주세요.');
   if (b.agree !== true) throw new Oops(400, '취소와 환불 안내를 확인하고 동의해 주세요.');
   if (b.bank === true) {
     if (!bankAccount()) throw new Oops(503, '아직 신청을 받을 준비를 하고 있어요.');

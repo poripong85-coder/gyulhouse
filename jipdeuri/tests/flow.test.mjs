@@ -79,7 +79,7 @@ test('금액을 바꾸거나 거절된 결제로는 집이 생기지 않는다',
   assert.match((await a.confirm(o, 'k1', 100)).loc, /\/pay\/fail/); assert.equal(calls.length, before, '토스에 승인 요청도 보내지 않는다');
   assert.match(decodeURIComponent((await a.confirm(o, 'bad')).loc), /거절/); assert.match((await a('/api/pay/confirm?orderId=none&paymentKey=x&amount=1')).loc, /fail/);
   assert.equal((await a('/api/pay/test', 'POST', { orderId: o.orderId })).s, 404, '실제 결제 서버에서 시험 결제는 닫혀 있다');
-  assert.equal((await a('/api/orders', 'POST', { plan: 'home' })).s, 400); assert.equal((await a('/api/orders', 'POST', { plan: 'constructor', agree: true })).s, 400);
+  assert.equal((await a('/api/orders', 'POST', { plan: 'home' })).s, 400); assert.equal((await a('/api/orders', 'POST', { plan: 'constructor', agree: true })).s, 400); assert.equal((await a('/api/orders', 'POST', { plan: 'big', agree: true })).s, 400);
 });
 test('두 번 승인돼도 집은 한 채, 응답이 끊겨도 결제를 확인한다', async () => {
   const a = await person().join(), o = await a.order(), r = await Promise.all([a.confirm(o, 'kk'), a.confirm(o, 'kk')]); assert.equal(r[0].loc, r[1].loc); assert.match(r[0].loc, /make/);
@@ -99,7 +99,7 @@ test('남의 집은 볼 수도 고칠 수도 없다', async () => {
 test('공간 개수, 사진 형식, 다른 사이트 요청을 막는다', async () => {
   const a = await person().join(), { id } = await a.buy(), had = photos();
   assert.equal((await a.photo(id, Buffer.from('hello'))).s, 415);
-  const all = await Promise.all(Array.from({ length: 8 }, () => a.photo(id))); assert.deepEqual(all.map(r => r.s).sort(), [200, 409, 409, 409, 409, 409, 409, 409]); assert.equal(photos(), had + 1);
+  const all = await Promise.all(Array.from({ length: 8 }, () => a.photo(id))); assert.deepEqual(all.map(r => r.s).sort(), [200, 200, 200, 409, 409, 409, 409, 409]); assert.equal(photos(), had + 3);
   assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' }, { origin: 'https://evil.example' })).s, 403);
   assert.equal((await a(`/api/rooms/${all.find(r => r.s === 200).j.id}/draw`, 'POST', { mode: 'ai' })).s, 503, 'AI 키가 없으면 안내한다');
 });

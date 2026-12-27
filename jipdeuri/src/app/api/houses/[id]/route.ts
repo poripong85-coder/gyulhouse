@@ -3,7 +3,7 @@ import { all, run, tx } from '@/lib/db';
 import { doorLocked, dropPhoto, entryOpen, houseView, ownHouse, PLUS_DOORS } from '@/lib/houses';
 import { api, body, needUser, Oops, text } from '@/lib/http';
 import type { HouseConfig } from '@/lib/types';
-import { TASTE_DAYS } from '@/lib/site';
+import { onSale, TASTE_DAYS } from '@/lib/site';
 import { putOn } from '@/lib/wallet';
 
 type P = { id: string };
@@ -29,7 +29,7 @@ export const PATCH = api<P>(async (req, p) => {
     if (!rooms.some(r => r.art && r.kind === 'room' && !r.hidden)) throw new Oops(409, '보여 줄 공간이 하나는 있어야 열 수 있어요.');
     /* 맛보기는 처음 연 날부터 세요. 닫았다 다시 열어도 늘어나지 않아요. */
     run("UPDATE houses SET status='open', expires=min(expires,?) WHERE id=?", h.plan === 'taste' ? Date.now() + TASTE_DAYS * 864e5 : h.expires, h.id);
-    if (h.plan === 'home') run("UPDATE houses SET config=json_set(config,'$.fixed',json('true')) WHERE id=?", h.id);
+    if (onSale(h.plan)) run("UPDATE houses SET config=json_set(config,'$.fixed',json('true')) WHERE id=?", h.id);
     /* 집이 완성되면 원본 사진은 남기지 않아요. */
     for (const r of rooms) if (r.art) await dropPhoto(r.id);
   }
