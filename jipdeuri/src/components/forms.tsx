@@ -59,7 +59,7 @@ export function BuyForm({ first, test, card, kakao, trial }: { first: PlanId; te
       <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>주문 내용과 취소, 환불 안내를 확인했어요</span></label>
       {err && <p className="err" role="alert">{err}</p>}
       {kakao && <><button className="btn kakao" disabled={busy || !agree} onClick={payKakao}>{busy ? '결제창을 여는 중' : trial ? '카카오페이 시험하기' : '카카오페이로 결제하기'}</button>
-        <p className="soft">{trial ? '관리자에게만 보이는 시험 버튼이에요. 돈은 나가지 않아요.' : '카카오페이에 등록한 카드나 카카오페이머니로 결제해요.'}</p></>}
+        <p className="soft">{trial ? '시험용 결제예요. 돈은 나가지 않아요.' : '카카오페이에 등록한 카드나 카카오페이머니로 결제해요.'}</p></>}
       {(card || test) && <button className="btn" disabled={busy || !agree} onClick={pay}>{busy ? '결제창을 여는 중' : test ? '시험 결제하기' : '카드로 결제하기'}</button>}
       {card && <p className="soft">신용카드, 체크카드, 여러 간편결제를 쓸 수 있어요.</p>}
     </div>

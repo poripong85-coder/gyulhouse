@@ -10,7 +10,7 @@ import path from 'node:path';
 const KP = 4331, calls = [], pays = new Map(); let mode = '', n = 0;
 async function open(port, cid, fn) {
   const B = 'http://localhost:' + port, dir = mkdtempSync(path.join(tmpdir(), 'jip-'));
-  const srv = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(port)], { stdio: 'ignore', env: { ...process.env, NODE_ENV: 'production', DATA_DIR: dir, SITE_URL: B, TOSS_CLIENT_KEY: '', TOSS_SECRET_KEY: '', ALLOW_TEST_PAY: '', ANTHROPIC_API_KEY: '', BANK_ACCOUNT: '시험은행 123-456 홍길동', ADMIN_PASSWORD: 'admin-pass-123', KAKAOPAY_SECRET_KEY: 'DEVkey', KAKAOPAY_CID: cid, KAKAOPAY_API_BASE: 'http://localhost:' + KP } });
+  const srv = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(port)], { stdio: 'ignore', env: { ...process.env, NODE_ENV: 'production', DATA_DIR: dir, SITE_URL: B, TOSS_CLIENT_KEY: '', TOSS_SECRET_KEY: '', ALLOW_TEST_PAY: '', ANTHROPIC_API_KEY: '', BANK_ACCOUNT: '시험은행 123-456 홍길동', ADMIN_PASSWORD: 'admin-pass-123', KAKAOPAY_SECRET_KEY: 'DEVkey', KAKAOPAY_CID: cid, KAKAOPAY_TESTER: 'K3@example.com', KAKAOPAY_API_BASE: 'http://localhost:' + KP } });
   const person = () => { const jar = {}; return async (u, d, h = {}) => { const r = await fetch(B + u, { method: d ? 'POST' : 'GET', redirect: 'manual', headers: { 'Content-Type': 'application/json', cookie: Object.entries(jar).map(x => x.join('=')).join('; '), ...h }, body: d && JSON.stringify(d) }); for (const c of r.headers.getSetCookie()) { const [k, v] = c.split(';')[0].split(/=(.*)/s); jar[k] = v; } const t = await r.text(); return { s: r.status, t, j: t.startsWith('{') ? JSON.parse(t) : null, loc: decodeURIComponent(r.headers.get('location') || '') }; }; };
   const join = async () => { const go = person(); assert.equal((await go('/api/auth/join', { email: `k${++n}@example.com`, name: '모카', password: 'pass-word-1', agree: true }, { 'x-forwarded-for': '10.1.0.' + n })).s, 200); return go; };
   try { for (let i = 0; i < 80; i++) { try { if ((await fetch(B + '/api/health')).ok) break; } catch { /* 아직 */ } await new Promise(r => setTimeout(r, 200)); } await fn(join); } finally { srv.kill(); rmSync(dir, { recursive: true, force: true }); }
@@ -44,7 +44,8 @@ test('카카오페이', async t => {
       assert.equal((await b('/api/admin', { do: 'login', password: 'admin-pass-123' })).s, 200); const adm = (await b('/admin')).t; assert.match(adm, /카카오페이/); assert.match(adm, /19,900원/);
       assert.match((await a('/privacy')).t, /간편결제: 카카오페이/);
     }));
-    await t.test('시험 코드: 관리자에게만 열린다', () => open(4332, 'TC0ONETIME', async join => {
+    await t.test('시험 코드: 관리자와 심사용 계정에만 열린다', () => open(4332, 'TC0ONETIME', async join => {
+      const k3 = await join(); assert.equal(n, 3); assert.match((await k3('/buy')).t, /카카오페이 시험하기/); assert.ok((await k3('/api/orders', buy)).j.url);
       const a = await join(); assert.doesNotMatch((await a('/buy')).t, /카카오페이 시험하기|카카오페이로 결제/); assert.equal((await a('/api/orders', buy)).s, 503);
       await a('/api/admin', { do: 'login', password: 'admin-pass-123' }); assert.match((await a('/buy')).t, /카카오페이 시험하기/); assert.ok((await a('/api/orders', buy)).j.url);
       assert.match((await a(new URL(calls.at(-1).b.approval_url).pathname + '?pg_token=good')).loc, /make/); const adm = (await a('/admin')).t; assert.match(adm, /카카오페이 시험/); assert.match(adm, /모두 <b>0원/, '시험 결제는 매출에 넣지 않는다');

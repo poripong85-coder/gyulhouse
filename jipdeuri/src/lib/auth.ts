@@ -50,5 +50,7 @@ export async function adminLogin(pw: string) {
 export async function adminLogout() { (await cookies()).delete('adm'); }
 export async function isAdmin() { if (!adminPw()) return false; const [exp, sig] = ((await cookies()).get('adm')?.value || '').split('.'); return !!sig && Number(exp) > Date.now() && same(sig, sign(exp)); }
 /* 토스 키를 넣기 전에는 관리자만 돈 없이 끝까지 지어 볼 수 있어요. */
-export const mayKakao = async () => kakaoReady() && (!kakaoTest() || await isAdmin());
+/* 시험용 카카오페이는 관리자와, 가맹 심사에 알려 준 계정 하나(KAKAOPAY_TESTER)만 눌러 볼 수 있어요. */
+const isTester = async () => { const t = (process.env.KAKAOPAY_TESTER || '').trim().toLowerCase(); return !!t && (await me())?.email === t; };
+export const mayKakao = async () => kakaoReady() && (!kakaoTest() || await isAdmin() || await isTester());
 export const mayTest = async () => testPay() || (!tossReady() && await isAdmin());
