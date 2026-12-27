@@ -17,11 +17,11 @@ function Reset({ by }: { by: object }) {
 }
 export function ResetByEmail() { const [email, setEmail] = useState(''); return <div className="card"><h3>비밀번호를 잊은 고객</h3><label className="f">가입한 이메일<input type="email" value={email} onChange={e => setEmail(e.target.value)} /></label><Reset key={email} by={{ email }} /></div>; }
 /* 통장에 돈이 들어온 걸 눈으로 보고 누르는 버튼 */
-export function BankTools({ id, payer, price, charge }: { id: string; payer: string; price: string; charge?: boolean }) {
-  const what = charge ? 'charge' : 'bank';
+export function BankTools({ id, payer, price, charge, add }: { id: string; payer: string; price: string; charge?: boolean; add?: boolean }) {
+  const what = charge ? 'charge' : add ? 'add' : 'bank';
   const [ask, setAsk] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const go = async (d: string) => { setBusy(true); setErr(''); try { await send({ do: d, order: id }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } };
-  return <>{ask ? <div className="note"><p>{ask === what + '-paid' ? `통장에 '${payer}' 이름으로 ${price}이 들어왔나요? 누르면 바로 ${charge ? '충전돼요' : '집 짓기가 열려요'}.` : '이 신청을 지울까요? 입금한 분이 아닌지 통장을 먼저 봐 주세요.'}</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={() => go(ask)}>{ask === what + '-paid' ? '네, 들어왔어요' : '신청 지우기'}</button><button className="btn ghost small" onClick={() => setAsk('')}>닫기</button></div></div> : <div className="row"><button className="btn small" onClick={() => setAsk(what + '-paid')}>입금 확인</button><button className="link" onClick={() => setAsk(what + '-drop')}>신청 지우기</button></div>}{err && <p className="err" role="alert">{err}</p>}</>;
+  return <>{ask ? <div className="note"><p>{ask === what + '-paid' ? `통장에 '${payer}' 이름으로 ${price}이 들어왔나요? 누르면 바로 ${charge ? '충전돼요' : add ? '더한 것을 쓸 수 있어요' : '집 짓기가 열려요'}.` : '이 신청을 지울까요? 입금한 분이 아닌지 통장을 먼저 봐 주세요.'}</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={() => go(ask)}>{ask === what + '-paid' ? '네, 들어왔어요' : '신청 지우기'}</button><button className="btn ghost small" onClick={() => setAsk('')}>닫기</button></div></div> : <div className="row"><button className="btn small" onClick={() => setAsk(what + '-paid')}>입금 확인</button><button className="link" onClick={() => setAsk(what + '-drop')}>신청 지우기</button></div>}{err && <p className="err" role="alert">{err}</p>}</>;
 }
 export function WalletRefund({ user, amount, price }: { user: string; amount: number; price: string }) {
   const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
@@ -32,6 +32,11 @@ export function GoodsRefund({ user, item, name, price, kakao }: { user: string; 
   const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   if (!ask) return <button className="link" onClick={() => setAsk(true)}>환불하기</button>;
   return <div className="note"><p>{name} 값 {price}을 {kakao ? '카카오페이로' : '충전금으로'} 돌려주고, 물건을 거둬요. 집에 달았으면 떼요. 되돌릴 수 없어요.</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await send({ do: 'goods-refund', user, item }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>{price} 돌려주기</button><button className="btn ghost small" onClick={() => setAsk(false)}>닫기</button></div></div>;
+}
+export function AddRefund({ id, name, price, bank }: { id: string; name: string; price: string; bank: boolean }) {
+  const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  if (!ask) return <button className="link" onClick={() => setAsk(true)}>환불하기</button>;
+  return <div className="note"><p>{bank ? `먼저 고객 계좌로 ${price}을 직접 보낸 다음 눌러 주세요.` : `카카오페이로 ${price}을 돌려줘요.`} {name}을 거둬요. 이미 그린 공간은 남고, 문 사진은 지워져요. 되돌릴 수 없어요.</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await send({ do: 'add-refund', order: id }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>{bank ? '돌려줬어요' : `${price} 돌려주기`}</button><button className="btn ghost small" onClick={() => setAsk(false)}>닫기</button></div></div>;
 }
 export function OrderTools({ id, price, code, renew, bank }: { id: string; price: string; code: boolean; renew: boolean; bank: boolean }) {
   const [ask, setAsk] = useState(false), [reason, setReason] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
@@ -52,12 +57,12 @@ export function CodeTools({ code, plan, base }: { code: string; plan: Item; base
   return <div className="row"><Copy value={letter(code, plan, base)} label="보낼 문구 복사" />{ask ? <><span>다시 못 쓰게 막을까요?</span><button className="btn small" onClick={async () => { try { await send({ do: 'void', code }); location.reload(); } catch (x) { setErr(say(x)); } }}>막기</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></> : <button className="link" onClick={() => setAsk(true)}>이용권 막기</button>}{err && <p className="err" role="alert">{err}</p>}</div>;
 }
 export function CodeMaker({ base }: { base: string }) {
-  const [plan, setPlan] = useState<Item>('small'), [count, setCount] = useState('1'), [amount, setAmount] = useState(String(PLANS.small.price)), [memo, setMemo] = useState(''), [made, setMade] = useState<{ plan: Item; codes: string[] } | null>(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [plan, setPlan] = useState<Item>('home'), [count, setCount] = useState('1'), [amount, setAmount] = useState(String(PLANS.home.price)), [memo, setMemo] = useState(''), [made, setMade] = useState<{ plan: Item; codes: string[] } | null>(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const cost = (k: Item) => String(k === 'renew' ? RENEW.price : PLANS[k].price), pick = (k: Item) => { if (amount === cost(plan)) setAmount(cost(k)); setPlan(k); };
   if (made) return <section className="card peel"><h2>{made.codes.length}장 만들었어요</h2>{made.codes.length > 1 && <Copy value={made.codes.join('\n')} label="번호만 모두 복사" />}{made.codes.map(c => <div className="row between" key={c}><b>{c}</b><Copy value={letter(c, made.plan, base)} label="보낼 문구 복사" /></div>)}<p className="soft">돈을 받은 분께만 보내 주세요. 번호를 아는 사람은 누구나 한 번 쓸 수 있어요.</p><button className="btn ghost small" onClick={() => location.reload()}>다 했어요</button></section>;
   return <form className="card" onSubmit={async e => { e.preventDefault(); setBusy(true); setErr(''); try { setMade({ plan, codes: (await send<{ codes: string[] }>({ do: 'codes', plan, count: Number(count), amount, memo })).codes }); } catch (x) { setErr(say(x)); setBusy(false); } }}>
     <h2>새 이용권 만들기</h2>
-    <fieldset className="f"><legend>종류</legend><div className="pick">{(Object.keys(PLANS) as PlanId[]).map(k => <label key={k}><input type="radio" name="plan" checked={plan === k} onChange={() => pick(k)} />{PLANS[k].name} · 공간 {PLANS[k].rooms}개까지</label>)}<label><input type="radio" name="plan" checked={plan === 'renew'} onChange={() => pick('renew')} />{RENEW.name} · 이미 지은 집</label></div></fieldset>
+    <fieldset className="f"><legend>종류</legend><div className="pick">{(['home'] as PlanId[]).map(k => <label key={k}><input type="radio" name="plan" checked={plan === k} onChange={() => pick(k)} />{PLANS[k].name} · 공간 {PLANS[k].rooms}개까지</label>)}<label><input type="radio" name="plan" checked={plan === 'renew'} onChange={() => pick('renew')} />{RENEW.name} · 이미 지은 집</label></div></fieldset>
     <label className="f">몇 장<input inputMode="numeric" value={count} required onChange={e => setCount(e.target.value.replace(/\D/g, ''))} /></label>
     <label className="f">한 장 값(원). 선물이면 0<input inputMode="numeric" value={amount} required onChange={e => setAmount(e.target.value.replace(/\D/g, ''))} /></label>
     <label className="f">메모(나만 봐요)<input value={memo} maxLength={100} placeholder="예: 12월 북스테이 손님" onChange={e => setMemo(e.target.value)} /></label>
@@ -68,6 +73,6 @@ export function CodeMaker({ base }: { base: string }) {
 export function TasteTools({ on, max, n }: { on: boolean; max: number; n: number }) {
   const [v, setV] = useState(String(max)), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const go = async (o: boolean) => { setBusy(true); setErr(''); try { await send({ do: 'taste', on: o, max: v === '' ? '' : Number(v) }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } };
-  return <><label className="f">모두 몇 명까지 받을까요?<input value={v} inputMode="numeric" maxLength={5} onChange={e => setV(e.target.value.replace(/\D/g, ''))} /></label><p className="soft">지금까지 시작한 {n}명도 이 숫자에 들어가요. AI 그림은 한 장에 최대 580원쯤 들어요. 다 차면 저절로 닫히고, 닫아도 이미 지은 집은 그대로예요.</p>{err && <p className="err" role="alert">{err}</p>}
+  return <><label className="f">모두 몇 명까지 받을까요?<input value={v} inputMode="numeric" maxLength={5} onChange={e => setV(e.target.value.replace(/\D/g, ''))} /></label><p className="soft">지금까지 시작한 {n}명도 이 숫자에 들어가요. AI 그림은 한 장에 580원쯤 들어요. 다 차면 저절로 닫히고, 닫아도 이미 지은 집은 그대로예요.</p>{err && <p className="err" role="alert">{err}</p>}
     <div className="row"><button className="btn small" disabled={busy} onClick={() => go(!on)}>{on ? '맛보기 닫기' : '맛보기 열기'}</button>{Number(v) !== max && <button className="btn ghost small" disabled={busy} onClick={() => go(on)}>인원만 바꾸기</button>}</div></>;
 }

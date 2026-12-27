@@ -5,8 +5,8 @@ import { redirect } from 'next/navigation';
 import { Install } from '@/components/Install';
 import { me } from '@/lib/auth';
 import { tasteInfo } from '@/lib/taste';
-import { DOORS, GUIDES } from '@/engine/house.js';
-import { bankAccount, DRAWS_PER_ROOM, PLANS, RENEW, TASTE_DAYS, payReady, won } from '@/lib/site';
+import { GUIDES } from '@/engine/house.js';
+import { ADD, bankAccount, DRAWS_PER_ROOM, PLAN, RENEW, TASTE_DAYS, payReady, won } from '@/lib/site';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ app?: string }> }) {
   /* 설치한 앱으로 열면, 로그인한 사람은 바로 내 집으로 가요. */
@@ -24,13 +24,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <div className="show"><p>예시인 귤 하우스예요. 문을 두드려 보세요.</p><Sample /><p>다른 집도 궁금하다면 <a href="/cyan">시안 북스테이 온라인 집들이</a></p></div>
       </section>
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>네 걸음이면 집들이 준비 끝</h2>
-        <ol className="steps"><li><b>가입</b>이메일로 간단하게</li><li><b>{payReady() ? '결제' : bankAccount() ? '신청하고 입금' : '이용권 넣기'}</b>집 크기를 골라요</li><li><b>집 사진</b>공간마다 한 장씩 올리고 이야기를 적어요</li><li><b>온라인 집 완성</b>초대 링크를 친구들에게 보내요</li></ol>
+        <ol className="steps"><li><b>가입</b>이메일로 간단하게</li><li><b>{payReady() ? '결제' : bankAccount() ? '신청하고 입금' : '이용권 넣기'}</b>공간 {PLAN.rooms}개로 가볍게 시작해요</li><li><b>집 사진</b>공간마다 한 장씩 올리고 이야기를 적어요</li><li><b>온라인 집 완성</b>초대 링크를 친구들에게 보내요</li></ol>
       </section>
-      <section className="narrow" style={{ maxWidth: 'none' }}><h2>집 크기를 골라 주세요</h2>
-        <div className="cards">{Object.entries(PLANS).map(([k, p]) => <article className="card plan" key={k}>
-          <h3>{p.name}{k === 'big' && <span className="tag">공간 두 배</span>}</h3><p className="soft">{p.note}</p>
-          <ul className="plain"><li><b>공간 {p.rooms}개까지</b></li><li>공간마다 다시 그리기 {DRAWS_PER_ROOM - 1}번</li><li>보여 줄 공간 고르기</li><li>안내 친구 {Object.keys(GUIDES).length}가지</li><li>현관문 {Object.keys(DOORS).length}가지, 또는 우리 집 문 사진</li><li>방명록과 초대 링크</li></ul>
-          <p className="cost">{won(p.price)} · 1년 이용권</p><a className="btn" href={'/buy?plan=' + k}>{p.name} 짓기</a></article>)}</div>
+      <section className="narrow" style={{ maxWidth: 'none' }}><h2>작게 시작하고, 원할 때 더해요</h2>
+        <div className="cards"><article className="card plan"><h3>{PLAN.name}</h3><p className="soft">가장 보여 주고 싶은 곳부터 담아 보세요</p>
+          <ul className="plain"><li><b>공간 {PLAN.rooms}개</b></li><li>아파트나 주택 입구, 어울리는 집 바깥 모습</li><li>안내 친구 {Object.keys(GUIDES).length}가지</li><li>공간마다 다시 그리기 {DRAWS_PER_ROOM - 1}번</li><li>방명록과 초대 링크</li></ul>
+          <p className="cost">{won(PLAN.price)} · 1년 이용권</p><a className="btn" href="/buy">우리 집 짓기</a></article>
+        <article className="card plan"><h3>더하고 싶을 때만</h3><p className="soft">지은 뒤에 언제든 골라서 더해요</p>
+          <ul className="plain"><li><b>공간 추가</b> 하나에 {won(ADD.room)}, 모두 {ADD.max}개까지</li><li><b>입구 바꾸기</b> {won(ADD.door)}. 나무 문이나 우리 집 문 사진까지, 바깥 모습도 함께</li></ul>
+          <p className="soft" style={{ marginTop: 'auto', paddingTop: 12 }}>한 번만 내고, 저절로 결제되지 않아요.</p></article></div>
       </section>
       <Install />
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>궁금한 점</h2><div>
@@ -40,7 +42,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <details><summary>우리 집이 인터넷에 공개되나요?</summary><p>초대 링크를 아는 사람만 들어올 수 있고 검색에는 나오지 않아요. 주소는 어디에도 적지 않고, 언제든 문을 닫을 수 있어요.</p></details>
         <details><summary>올린 사진은 어떻게 되나요?</summary><p>그림을 그리는 데만 써요. 집들이를 열면 완성한 공간의 원본 사진을 서버에서 지워요.</p></details>
         <details><summary>그림이 마음에 안 들면요?</summary><p>공간마다 다시 그리기 {DRAWS_PER_ROOM - 1}번이 들어 있어요. 그래도 아쉬운 공간은 손님에게 안 보이게 숨길 수 있어요. 안내 친구의 말과 눌러 볼 물건은 횟수 제한 없이 고칠 수 있어요.</p></details>
-        <details><summary>따로 사는 것도 있나요?</summary><p>집은 기본 문과 안내 친구만으로 완성돼요. 크리스마스 리스나 산타 모자 같은 장식은 원할 때만 <a href="/shop">꾸미기 상점</a>에서 살 수 있어요.</p></details>
+        <details><summary>따로 사는 것도 있나요?</summary><p>네, 원할 때만요. 공간은 하나에 {won(ADD.room)}, 입구 바꾸기는 {won(ADD.door)}이에요. 더하지 않아도 집은 기본 입구와 안내 친구로 완성돼요. 크리스마스 리스나 산타 모자 같은 장식은 원할 때만 <a href="/shop">꾸미기 상점</a>에서 살 수 있어요.</p></details>
         <details><summary>1년이 지나면요?</summary><p>원하면 {won(RENEW.price)}에 1년씩 연장할 수 있어요. 저절로 결제되지 않아요. 연장하지 않으면 손님은 들어올 수 없지만 집은 지워지지 않고, 나중에 연장하면 다시 열려요.</p></details>
         <details><summary>환불할 수 있나요?</summary><p>공간을 그리기 전에는 &lsquo;내 집&rsquo;에서 바로 취소할 수 있어요. 낸 돈은 전액 돌려 드리고, 이용권은 다시 쓸 수 있게 돌아와요. 쓰지 않은 이용권은 산 곳에서 환불받아요.</p></details>
         <details><summary>더 물어보고 싶어요</summary><p><a href="/ask">문의와 제안</a>에 남겨 주세요. 나와 운영자만 볼 수 있어요.</p></details>

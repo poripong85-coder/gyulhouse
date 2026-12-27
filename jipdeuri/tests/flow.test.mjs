@@ -39,9 +39,10 @@ function person() {
     const c = r.headers.get('set-cookie'); if (c) cookie = c.split(';')[0]; const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { s: r.status, j, loc: r.headers.get('location'), h: r.headers };
   };
   go.join = async () => { const r = await go('/api/auth/join', 'POST', { email: `t${++n}@example.com`, name: '모카', password: 'pass-word-1', agree: true }, { 'x-forwarded-for': '10.0.0.' + n }); assert.equal(r.s, 200); return go; };
-  go.order = async (plan = 'small') => { const r = await go('/api/orders', 'POST', { plan, agree: true }); assert.equal(r.s, 200, JSON.stringify(r.j)); return r.j; };
+  go.order = async (plan = 'home') => { const r = await go('/api/orders', 'POST', { plan, agree: true }); assert.equal(r.s, 200, JSON.stringify(r.j)); return r.j; };
   go.confirm = (o, key, amount = o.amount) => go(`/api/pay/confirm?orderId=${o.orderId}&paymentKey=${key}&amount=${amount}`);
   go.buy = async plan => { const o = await go.order(plan), r = await go.confirm(o, 'key' + o.orderId); assert.match(r.loc, /\/make\//); return { o, id: r.loc.split('/').pop() }; };
+  go.old = async () => { const m = person(); await m('/api/admin', 'POST', { do: 'login', password: 'admin-pass-123' }); const c = (await m('/api/admin', 'POST', { do: 'codes', plan: 'small', count: 1, amount: 0, memo: '' })).j.codes[0]; return (await go('/api/codes', 'POST', { code: c, agree: true })).j.house; };
   go.photo = (id, f = jpg) => { const d = new FormData(); d.set('photo', new Blob([f]), 'a.jpg'); d.set('name', '거실'); return go(`/api/houses/${id}/rooms`, 'POST', d); };
   go.draw = async (id, room) => { assert.equal((await go(`/api/rooms/${room}/draw`, 'POST', { mode: 'pixel' })).s, 200); for (let i = 0; i < 60; i++) { const h = (await go('/api/houses/' + id)).j, r = h.rooms.find(x => x.id === room); if (r.status !== 'drawing') return r; await new Promise(z => setTimeout(z, 100)); } throw new Error('그리기가 안 끝나요'); };
   return go;
@@ -49,6 +50,7 @@ function person() {
 
 test('가입, 결제, 사진, 그리기, 집들이, 방명록까지 이어진다', async () => {
   const a = await person().join(), { id } = await a.buy();
+  assert.equal((await a('/api/orders', 'POST', { plan: 'small', agree: true })).s, 400, '예전 이용권은 새로 못 산다');
   const last = calls.at(-1); assert.equal(last.auth, 'Basic ' + Buffer.from('test_sk_x:').toString('base64')); assert.ok(last.idem);
   assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' })).s, 409, '공간 없이 열 수 없다');
   const room = (await a.photo(id)).j.id;
@@ -56,7 +58,7 @@ test('가입, 결제, 사진, 그리기, 집들이, 방명록까지 이어진다
   const { readFileSync } = await import('node:fs'); assert.ok(!readFileSync(path.join(dir, 'photos', room + '.jpg')).includes('SECRET-PLACE'), '숨은 정보가 지워진다');
   const r = await a.draw(id, room); assert.equal(r.status, 'done'); assert.equal(r.art.scene.type, 'pixels');
   let h = (await a('/api/houses/' + id, 'PATCH', { name: '모카네', owner: '세모와 네모'.repeat(4), sub: '첫 집', door: 'nope', home: 'house', guide: { kind: 'cat', name: '모카', color: 'red' }, ending: '' })).j;
-  assert.equal(h.config.door, 'apt'); assert.equal(h.config.owner, '세모와 네모'.repeat(4).slice(0, 12)); assert.equal(h.config.guide.color, '#F2A65A'); assert.equal((await a('/api/houses/' + id, 'PATCH', { name: '모카네', door: 'wood', guide: { kind: 'corn' } })).j.config.guide.kind, 'corn', '채소 친구도 고른다'); assert.equal((await a('/api/houses/' + id)).j.config.door, 'wood');
+  assert.equal(h.config.door, 'apt'); assert.equal(h.config.owner, '세모와 네모'.repeat(4).slice(0, 12)); assert.equal(h.config.guide.color, '#F2A65A'); assert.equal((await a('/api/houses/' + id, 'PATCH', { name: '모카네', door: 'house', guide: { kind: 'corn' } })).j.config.guide.kind, 'corn', '채소 친구도 고른다'); assert.equal((await a('/api/houses/' + id)).j.config.door, 'house');
   await a('/api/houses/' + id, 'PATCH', { name: '모카네', guide: { kind: 'cat', name: '모카' } });
   await a('/api/rooms/' + room, 'PATCH', { line: '어서 와', hint: '눌러 봐', spots: [{ name: '<b>소파', say: '폭신', fx: '__proto__', r: [-5, 5, 900, 20] }] });
   const guest = person(); assert.equal((await guest('/h/' + h.slug)).s, 404, '열기 전엔 손님이 못 본다'); assert.equal((await a('/h/' + h.slug)).s, 200, '주인은 미리 본다');
@@ -77,7 +79,7 @@ test('금액을 바꾸거나 거절된 결제로는 집이 생기지 않는다',
   assert.match((await a.confirm(o, 'k1', 100)).loc, /\/pay\/fail/); assert.equal(calls.length, before, '토스에 승인 요청도 보내지 않는다');
   assert.match(decodeURIComponent((await a.confirm(o, 'bad')).loc), /거절/); assert.match((await a('/api/pay/confirm?orderId=none&paymentKey=x&amount=1')).loc, /fail/);
   assert.equal((await a('/api/pay/test', 'POST', { orderId: o.orderId })).s, 404, '실제 결제 서버에서 시험 결제는 닫혀 있다');
-  assert.equal((await a('/api/orders', 'POST', { plan: 'small' })).s, 400); assert.equal((await a('/api/orders', 'POST', { plan: 'constructor', agree: true })).s, 400);
+  assert.equal((await a('/api/orders', 'POST', { plan: 'home' })).s, 400); assert.equal((await a('/api/orders', 'POST', { plan: 'constructor', agree: true })).s, 400);
 });
 test('두 번 승인돼도 집은 한 채, 응답이 끊겨도 결제를 확인한다', async () => {
   const a = await person().join(), o = await a.order(), r = await Promise.all([a.confirm(o, 'kk'), a.confirm(o, 'kk')]); assert.equal(r[0].loc, r[1].loc); assert.match(r[0].loc, /make/);
@@ -97,12 +99,12 @@ test('남의 집은 볼 수도 고칠 수도 없다', async () => {
 test('공간 개수, 사진 형식, 다른 사이트 요청을 막는다', async () => {
   const a = await person().join(), { id } = await a.buy(), had = photos();
   assert.equal((await a.photo(id, Buffer.from('hello'))).s, 415);
-  const all = await Promise.all(Array.from({ length: 8 }, () => a.photo(id))); assert.deepEqual(all.map(r => r.s).sort(), [200, 200, 200, 200, 200, 200, 409, 409]); assert.equal(photos(), had + 6);
+  const all = await Promise.all(Array.from({ length: 8 }, () => a.photo(id))); assert.deepEqual(all.map(r => r.s).sort(), [200, 200, 409, 409, 409, 409, 409, 409]); assert.equal(photos(), had + 2);
   assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' }, { origin: 'https://evil.example' })).s, 403);
   assert.equal((await a(`/api/rooms/${all.find(r => r.s === 200).j.id}/draw`, 'POST', { mode: 'ai' })).s, 503, 'AI 키가 없으면 안내한다');
 });
 test('현관문 사진은 공간 개수에 들지 않고, 문짝 자리를 고칠 수 있다', async () => {
-  const a = await person().join(), { id } = await a.buy(), up = () => { const d = new FormData(); d.set('photo', new Blob([jpg]), 'a.jpg'); d.set('kind', 'door'); return a(`/api/houses/${id}/rooms`, 'POST', d); };
+  const a = await person().join(), id = await a.old(), up = () => { const d = new FormData(); d.set('photo', new Blob([jpg]), 'a.jpg'); d.set('kind', 'door'); return a(`/api/houses/${id}/rooms`, 'POST', d); };
   const door = (await up()).j.id; assert.equal((await up()).s, 409); assert.equal((await a(`/api/rooms/${door}/draw`, 'POST', { mode: 'pixel' })).s, 200);
   let h; for (let i = 0; i < 60; i++) { h = (await a('/api/houses/' + id)).j; if (h.door.status !== 'drawing') break; await new Promise(z => setTimeout(z, 100)); }
   assert.equal(h.rooms.length, 0); assert.equal(h.door.art.scene.type, 'pixels'); assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' })).s, 409, '문만으로는 열 수 없다');

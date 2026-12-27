@@ -30,6 +30,6 @@ export const PATCH = api<P>(async (req, p) => {
 export const DELETE = api<P>(async (_req, p) => {
   const { room } = ownRoom(p.id, (await needUser()).id);
   /* 공간을 지웠다 다시 만들어 그리기 횟수를 늘리지 못하게, AI로 그린 공간은 새 사진으로만 바꿀 수 있어요. */
-  if (room.attempts > 0) throw new Oops(409, '이미 그린 공간은 지울 수 없어요. 대신 사진을 바꿔서 다시 그릴 수 있어요.');
+  if (room.attempts > 0) throw new Oops(409, '이미 그린 공간은 지울 수 없어요. 대신 손님에게 안 보이게 숨길 수 있어요.');
   await rm(photoPath(room.id), { force: true }); run('DELETE FROM rooms WHERE id=? AND attempts=0', room.id);
 });

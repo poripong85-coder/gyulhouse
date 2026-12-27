@@ -12,8 +12,7 @@ export const GET = api(async req => {
 export const POST = api(async req => {
   const u = await needUser(), b = await body(req); limit('order:' + u.id, 20, 36e5);
   if (b.do === 'drop') { dropBank(String(b.id), u.id); return; }
-  const plan = Object.hasOwn(PLANS, String(b.plan)) ? b.plan as PlanId : null;
-  if (!plan) throw new Oops(400, '집 크기를 골라 주세요.');
+  const plan: PlanId = 'home'; if (b.plan !== plan) throw new Oops(400, '가격이 바뀌었어요. 화면을 새로 고친 뒤 다시 해 주세요.');
   if (b.agree !== true) throw new Oops(400, '취소와 환불 안내를 확인하고 동의해 주세요.');
   if (b.bank === true) {
     if (!bankAccount()) throw new Oops(503, '아직 신청을 받을 준비를 하고 있어요.');

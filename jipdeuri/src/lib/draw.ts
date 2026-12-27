@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { FX, H, parseDraw, W } from '@/engine/scene.js';
 import { LIVING_DRAW, SAMPLE } from '@/engine/sample.js';
 import { one, run } from './db';
+import { MODELS, modelNow, WON, type ModelId } from './models';
 import { dropPhoto, photoPath, type RoomRow } from './houses';
 import type { Fx, Rect, RoomArt, Scene } from './types';
 
@@ -75,12 +76,12 @@ ${LIVING_DRAW}`;
 
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, Math.round(n)));
 
-async function byAI(r: RoomRow, photo: Buffer): Promise<RoomArt> {
-  const door = r.kind === 'door';
+export async function byAI(r: Pick<RoomRow, 'id' | 'kind' | 'name' | 'memo'>, photo: Buffer, pick: ModelId = modelNow(), cost?: (won: number) => void): Promise<RoomArt> {
+  const door = r.kind === 'door', m = MODELS[pick];
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, authToken: null, timeout: 10 * 60e3, maxRetries: 2 });
   const stream = client.beta.messages.stream({
-    model: 'claude-opus-5-6', max_tokens: 40000,
-    betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    model: m.model, max_tokens: 40000,
+    ...(m.fallback ? { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const } : {}),
     output_config: { effort: 'medium', format: betaZodOutputFormat(door ? DoorOut : Out) },
     system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: [
@@ -89,7 +90,10 @@ async function byAI(r: RoomRow, photo: Buffer): Promise<RoomArt> {
     ] }]
   });
   const msg = await stream.finalMessage();
-  console.log('draw', r.id, msg.stop_reason, 'in', msg.usage.input_tokens, 'out', msg.usage.output_tokens);
+  /* 실제로 쓴 토큰으로 값을 적어 둬요. 실패한 그림도 돈은 나가요. */
+  const u = msg.usage, won = (u.input_tokens * m.in + (u.cache_creation_input_tokens ?? 0) * m.in * 1.25 + (u.cache_read_input_tokens ?? 0) * m.read + u.output_tokens * m.out) / 1e6 * WON;
+  run('INSERT INTO ai(model,won,ok,created) VALUES(?,?,?,?)', pick, won, msg.stop_reason === 'end_turn' ? 1 : 0, Date.now()); cost?.(won);
+  console.log('draw', r.id, m.model, msg.stop_reason, 'in', msg.usage.input_tokens, 'out', msg.usage.output_tokens);
   if (msg.stop_reason !== 'end_turn') throw new Error('stop: ' + msg.stop_reason);
   const raw = JSON.parse(msg.content.map(b => (b.type === 'text' ? b.text : '')).join('')), o = Out.parse(raw), d = door ? DoorOut.parse(raw) : null;
   const { ops, bad } = parseDraw(o.draw);

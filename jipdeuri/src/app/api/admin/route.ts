@@ -1,9 +1,11 @@
+import { addPaid, cancelAdd, dropAdd } from '@/lib/adds';
 import { adminLogin, adminLogout, adminReady, makeReset } from '@/lib/auth';
 import { makeCodes, tidy, voidCode } from '@/lib/codes';
 import { one, run } from '@/lib/db';
 import { api, body, limit, needAdmin, Oops, text } from '@/lib/http';
 import { bankPaid, cancel, dropBank } from '@/lib/pay';
 import { PLANS, siteUrl, type Item } from '@/lib/site';
+import { isModel, setModel } from '@/lib/models';
 import { setTaste } from '@/lib/taste';
 import { refundGood } from '@/lib/goodspay';
 import { chargePaid, dropCharge, refundWallet } from '@/lib/wallet';
@@ -24,6 +26,9 @@ export const POST = api(async req => {
   }
   if (b.do === 'bank-paid') { bankPaid(String(b.order)); return; }
   if (b.do === 'bank-drop') { if (!dropBank(String(b.order))) throw new Oops(404, '이미 처리한 신청이에요.'); return; }
+  if (b.do === 'add-paid') { addPaid(String(b.order)); return; }
+  if (b.do === 'add-drop') { if (!dropAdd(String(b.order))) throw new Oops(404, '이미 처리한 신청이에요.'); return; }
+  if (b.do === 'add-refund') { await cancelAdd(String(b.order)); return; }
   if (b.do === 'charge-paid') { chargePaid(String(b.order)); return; }
   if (b.do === 'charge-drop') { if (!dropCharge(String(b.order))) throw new Oops(404, '이미 처리한 신청이에요.'); return; }
   if (b.do === 'goods-refund') { await refundGood(String(b.user), String(b.item), true); return; }
@@ -42,6 +47,7 @@ export const POST = api(async req => {
   }
   if (b.do === 'taste') { const max = Number(b.max); if (b.max === '' || !Number.isInteger(max) || max < 0 || max > 10000) throw new Oops(400, '받을 인원을 숫자로 적어 주세요.'); setTaste(b.on === true, max); return; }
   if (b.do === 'answer') { const t = text(b.text, 2000); if (!t) throw new Oops(400, '답변을 적어 주세요.'); if (!run('UPDATE asks SET answer=?, answered_at=?, seen=0 WHERE id=?', t, Date.now(), String(b.id))) throw new Oops(404, '글을 찾지 못했어요.'); return; }
+  if (b.do === 'model') { if (!isModel(b.model)) throw new Oops(400, 'AI를 골라 주세요.'); setModel(b.model); return; }
   if (b.do === 'void') return voidCode(tidy(b.code));
   throw new Oops(400, '잘못된 요청이에요.');
 });

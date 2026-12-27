@@ -173,7 +173,7 @@ ${pot(24, '#C9694A', '#FFD23F')}
 ${pot(126, '#7FA7B8', '#FFFFFF')}`;
 
 const door = (name, home, color, leaf, draw) => ({ name, home, door: { leaf, hinge: 'left', color, scene: { type: 'ops', draw } } });
-/* home은 이 문을 고를 때 함께 바뀌는 집 모양이에요. 따로 바꿀 수도 있어요. */
+/* home은 이 문을 고를 때 함께 바뀌는 집 바깥 모습이에요. */
 export const DOORS = {
   apt: door('아파트 문', 'apt', '#64808A', [54, 16, 52, 84], APT),
   house: door('주택 문', 'house', '#2F6B73', [54, 18, 52, 82], HOUSE),

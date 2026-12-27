@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
-import { AdminLogin, AdminOut, BankTools, GoodsRefund, TasteTools, OrderTools, Remind, ResetByEmail, WalletRefund } from '@/components/Admin';
+import { AddRefund, AdminLogin, AdminOut, BankTools, GoodsRefund, TasteTools, OrderTools, Remind, ResetByEmail, WalletRefund } from '@/components/Admin';
 import { Funnel } from '@/components/Funnel';
 import { AnswerBox } from '@/components/Ask';
+import { addName, type Add } from '@/lib/adds';
 import { asksFor } from '@/lib/asks';
+import { MODELS, modelNow, spent } from '@/lib/models';
+import { Models } from '@/components/Models';
 import { mailReady } from '@/lib/mail';
 import { tasteInfo } from '@/lib/taste';
 import { isAdmin } from '@/lib/auth';
@@ -32,6 +35,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const buys = all<{ id: string; items: string; amount: number; back: number; method: string; paid_at: number; email: string; user: string }>("SELECT b.id,b.items,b.amount,b.back,b.method,b.paid_at,u.email,u.name AS user FROM buys b JOIN users u ON u.id=b.user_id WHERE b.status='paid' AND (?='' OR instr(u.email,lower(?))>0 OR b.id=?) ORDER BY b.paid_at DESC LIMIT 50", q, q, q);
   const owned = all<{ user_id: string; item: string; price: number; used: number; created: number; buy: string | null; email: string; user: string }>("SELECT g.*,u.email,u.name AS user FROM goods g JOIN users u ON u.id=g.user_id WHERE ?='' OR instr(u.email,lower(?))>0 ORDER BY g.used<2, g.created DESC LIMIT 50", q, q);
   const decor = one<{ won: number; mwon: number }>("SELECT coalesce(sum(amount-back),0) won, coalesce(sum(CASE WHEN paid_at>=? THEN amount-back END),0) mwon FROM buys WHERE status='paid' AND method='kakao'", since)!;
+  const adds = all<Add & { email: string; user: string; house: string | null }>("SELECT a.*,u.email,u.name AS user,h.name AS house FROM adds a JOIN users u ON u.id=a.user_id LEFT JOIN houses h ON h.id=a.house_id WHERE (a.status<>'pending' OR a.method='bank') AND (a.status IN ('pending','canceling') OR ?='' OR instr(u.email,lower(?))>0 OR a.id=?) ORDER BY a.status IN ('pending','canceling') DESC, a.created DESC LIMIT 100", q, q, q), addWait = adds.filter(a => a.status === 'pending'), addDone = adds.filter(a => a.status !== 'pending');
+  const plus = one<{ won: number; mwon: number }>("SELECT coalesce(sum(amount),0) won, coalesce(sum(CASE WHEN paid_at>=? THEN amount END),0) mwon FROM adds WHERE status='paid' AND method<>'kakao-test'", since)!;
   const taste = tasteInfo(), tried = one<{ drew: number; bought: number }>("SELECT count(CASE WHEN EXISTS(SELECT 1 FROM rooms r WHERE r.house_id=t.house_id AND r.art IS NOT NULL) THEN 1 END) drew, count(CASE WHEN EXISTS(SELECT 1 FROM orders o WHERE o.house_id=t.house_id AND o.plan NOT IN ('taste','renew') AND o.status='paid') THEN 1 END) bought FROM orders t WHERE t.plan='taste'")!;
   const asks = asksFor(false), told = asksFor(true);
   const checks: [boolean, string, string][] = [
@@ -44,17 +49,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     [mailReady(), '비밀번호 메일', 'RESEND_API_KEY와 MAIL_FROM을 채우면 고객에게 링크가 저절로 가요. 그 전에는 아래에서 직접 만들어 보내요'],
     [!!talkKey(), '채팅 문의', 'CHANNEL_PLUGIN_KEY에 채널톡 플러그인 키를 넣으면 문의하기 단추가 나와요']
   ];
+  const ai = spent(since), avgAi = all<{ model: keyof typeof MODELS; n: number; w: number }>('SELECT model,count(*) n,avg(won) w FROM ai WHERE ok=1 GROUP BY model'), aiText = `이번 달 ${ai.n}번 · ${won(Math.round(ai.won))}` + avgAi.map(m => ` · ${MODELS[m.model]?.name ?? m.model} 한 장 평균 ${won(Math.round(m.w))}`).join('');
   const link = (p: number) => `/admin?p=${p}&q=${encodeURIComponent(q)}`;
   return <main className="narrow">
     <div className="row between"><h1>관리</h1><AdminOut /></div>
-    <section className="card"><h2>매출</h2><p>이번 달 <b>{won(sum.mwon)}</b> · {sum.mn}건</p><p>모두 <b>{won(sum.won)}</b> · {sum.n}건</p><p className="soft">환불한 주문과 앱의 시험 결제는 뺐어요. 토스 시험 키로 낸 주문은 들어 있어요. 이용권은 고객이 쓴 날 매출에 들어가요. 수수료와 부가세를 빼기 전 금액이에요.</p><p>꾸미기 카카오페이: 이번 달 <b>{won(decor.mwon)}</b> · 모두 <b>{won(decor.won)}</b></p><p>꾸미기 상점 충전: 이번 달 <b>{won(purse.mwon)}</b> · 모두 <b>{won(purse.won)}</b></p><p className="soft">꾸미기로 받은 돈은 위 매출에 더하지 않았어요. 카카오페이는 환불을 뺀 금액이고, 충전은 나중에 돌려준 돈을 빼지 않은 금액이에요.</p></section>
+    <section className="card"><h2>매출</h2><p>이번 달 <b>{won(sum.mwon)}</b> · {sum.mn}건</p><p>모두 <b>{won(sum.won)}</b> · {sum.n}건</p><p className="soft">환불한 주문과 앱의 시험 결제는 뺐어요. 토스 시험 키로 낸 주문은 들어 있어요. 이용권은 고객이 쓴 날 매출에 들어가요. 수수료와 부가세를 빼기 전 금액이에요.</p><p>공간 추가와 입구: 이번 달 <b>{won(plus.mwon)}</b> · 모두 <b>{won(plus.won)}</b></p><p>꾸미기 카카오페이: 이번 달 <b>{won(decor.mwon)}</b> · 모두 <b>{won(decor.won)}</b></p><p>꾸미기 상점 충전: 이번 달 <b>{won(purse.mwon)}</b> · 모두 <b>{won(purse.won)}</b></p><p className="soft">추가와 꾸미기로 받은 돈은 위 매출에 더하지 않았어요. 카카오페이는 환불을 뺀 금액이고, 충전은 나중에 돌려준 돈을 빼지 않은 금액이에요.</p></section>
     {checks.some(c => !c[0]) && <section className="card"><h2>문 열기 전에 채울 것</h2><ul className="plain">{checks.map(([ok, n, how]) => <li key={n}><b>{ok ? '됐어요' : '아직'}</b> {n}{!ok && <span className="soft">: {how}</span>}</li>)}</ul></section>}
     {waits.length > 0 && <section className="card peel"><h2>입금을 기다리는 신청 {waits.length}건</h2><p>통장에 들어온 이름과 금액이 맞으면 눌러 주세요. 고객 화면에서 바로 집 짓기가 열려요.</p>{waits.map(w => <div key={w.id} className="card"><h3>{w.payer} · {won(w.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>{itemName(w.plan)} · {day(w.created)} 신청{w.created < Date.now() - 3 * 864e5 && ' (3일 지남)'}<br />{w.user} · {w.email}</p><BankTools id={w.id} payer={w.payer} price={won(w.amount)} /></div>)}</section>}
+    {addWait.length > 0 && <section className="card peel"><h2>추가 결제 입금을 기다리는 신청 {addWait.length}건</h2>{addWait.map(a => <div key={a.id} className="card"><h3>{a.payment_key} · {won(a.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>{addName(a)} · {a.house} · {day(a.created)} 신청<br />{a.user} · {a.email}</p><BankTools add id={a.id} payer={a.payment_key || ''} price={won(a.amount)} /></div>)}</section>}
     {charges.length > 0 && <section className="card peel"><h2>충전을 기다리는 신청 {charges.length}건</h2>{charges.map(w => <div key={w.id} className="card"><h3>{w.payer} · {won(w.amount)}</h3><p style={{ overflowWrap: 'anywhere' }}>상점 충전 · {day(w.created)} 신청{w.created < Date.now() - 3 * 864e5 && ' (3일 지남)'}<br />{w.user} · {w.email}</p><BankTools charge id={w.id} payer={w.payer} price={won(w.amount)} /></div>)}</section>}
     {asks.length > 0 && <section className="card peel"><h2>답변을 기다리는 글 {asks.length}개</h2>{asks.map(a => <AnswerBox key={a.id} a={a} />)}</section>}
     {told.length > 0 && <details><summary>답변한 글 {told.length}개</summary>{told.map(a => <AnswerBox key={a.id} a={a} />)}</details>}
     <Funnel days={[30, 90].includes(Number(s.d)) ? Number(s.d) : 7} />
     <section className="card"><div className="row between"><h2>무료 맛보기</h2><span className="badge">{taste.open ? '받는 중' : taste.on ? '자리가 다 찼어요' : '닫혀 있어요'}</span></div><p>시작 <b>{taste.n}명</b> · 그림 완성 <b>{tried.drew}명</b> · 이용권으로 이어 지음 <b>{tried.bought}명</b></p><TasteTools on={taste.on} max={taste.max} n={taste.n} /></section>
+    {aiReady() && <Models now={modelNow()} list={Object.entries(MODELS).map(([id, m]) => ({ id, name: m.name }))} avg={aiText} />}
     <a className="btn" href="/admin/codes">이용권 만들기</a>
     {!tossReady() && <a className="btn ghost" href="/buy">시험으로 집 지어 보기</a>}
     {!tossReady() && <a className="btn ghost" href="/shop">시험으로 상점 써 보기</a>}
@@ -68,6 +76,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <p className="soft">{r.open === null ? '집을 지웠어요' : `${r.open === 'open' ? '집들이 중' : '짓는 중'} · 공간과 문 ${r.rooms}장 · AI 그림 ${r.draws}번`}{r.failed > 0 && ` · 실패한 그림 ${r.failed}장`}</p>
       {r.status !== 'canceled' && <OrderTools id={r.id} price={n} code={r.method === 'code'} renew={r.plan === 'renew'} bank={r.method === 'bank'} />}</article>; })}
     {(page > 0 || rows.length > PER) && <div className="row between">{page > 0 ? <a href={link(page - 1)}>최근 주문</a> : <span />}{rows.length > PER && <a href={link(page + 1)}>지난 주문</a>}</div>}
+    {addDone.length > 0 && <details open={addDone.some(a => a.status === 'canceling')}><summary>추가 결제 (최근 {addDone.length}건)</summary>{addDone.map(a => <div className="card" key={a.id} style={{ marginTop: 10 }}><p style={{ overflowWrap: 'anywhere' }}><b>{addName(a)}</b> · {won(a.amount)} · {a.method === 'bank' ? '계좌이체' : a.method === 'kakao-test' ? '카카오페이 시험' : '카카오페이'} · {LABEL[a.status]}<br />{a.house ?? '지운 집'} · {a.user} · {a.email}<br />{day(a.paid_at!)}</p>{a.status !== 'canceled' && <AddRefund id={a.id} name={addName(a)} price={won(a.amount)} bank={a.method === 'bank'} />}</div>)}</details>}
     {owned.length > 0 && <details><summary>꾸미기 물건 환불 (최근 {owned.length}개)</summary><p className="soft">산 지 7일 안이고 집에 단 적이 없으면 고객이 상점에서 직접 환불해요. 물건에 문제가 있어 돌려줄 때만 여기서 눌러 주세요. 위의 주문 찾기에 이메일을 적으면 그 고객 것만 보여요.</p>{owned.map(g => <div className="card" key={g.user_id + g.item} style={{ marginTop: 10 }}><p style={{ overflowWrap: 'anywhere' }}><b>{itemLabel(g.item)}</b> · {won(g.price)} · {g.buy ? '카카오페이' : '충전금'}<br />{g.user} · {g.email}<br />{day(g.created)} · {g.used >= 2 ? '환불을 확인하는 중' : g.used ? '집에 달았어요' : '아직 안 달았어요'}</p><GoodsRefund user={g.user_id} item={g.item} name={itemLabel(g.item)} price={won(g.price)} kakao={!!g.buy} /></div>)}</details>}
     {buys.length > 0 && <details><summary>꾸미기 카카오페이 주문 (최근 {buys.length}건)</summary>{buys.map(b => <div className="card" key={b.id} style={{ marginTop: 10 }}><p style={{ overflowWrap: 'anywhere' }}><b>{b.user}</b> · {itemNames(b)} · {won(b.amount)}{b.method === 'kakao-test' && ' (시험)'}<br />{b.email} · {day(b.paid_at)}{b.back > 0 && <><br />돌려준 돈 {won(b.back)}</>}<br /><span className="soft">{b.id}</span></p></div>)}</details>}
     {wallets.length > 0 && <details><summary>충전금이 남은 고객 {wallets.length}명</summary>{wallets.map(w => <div className="card" key={w.id} style={{ marginTop: 10 }}><p style={{ overflowWrap: 'anywhere' }}><b>{w.name}</b> · {won(w.n)}<br />{w.email}</p><WalletRefund user={w.id} amount={w.n} price={won(w.n)} /></div>)}</details>}

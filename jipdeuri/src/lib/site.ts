@@ -1,12 +1,17 @@
 /* 상품과 가격. 값을 바꿀 땐 이 파일만 고치면 돼요. */
-export type PlanId = 'small' | 'big';
-export const PLANS: Record<PlanId, { name: string; price: number; rooms: number; note: string }> = {
-  small: { name: '작은 집', price: 19900, rooms: 6, note: '원룸이나 투룸, 좋아하는 자리까지 담아요' },
-  big: { name: '넓은 집', price: 29900, rooms: 12, note: '마당, 베란다, 작업실까지 넉넉하게 담아요' }
+export type PlanId = 'home' | 'small' | 'big';
+export const PLANS: Record<PlanId, { name: string; price: number; rooms: number }> = {
+  home: { name: '우리 집', price: 3900, rooms: 2 },
+  /* 예전에 팔던 이용권. 이제 팔지 않지만, 산 분의 공간 수와 입구는 그대로 지켜요. */
+  small: { name: '작은 집', price: 19900, rooms: 6 },
+  big: { name: '넓은 집', price: 29900, rooms: 12 }
 };
+export const PLAN = PLANS.home;
+/* 지은 집에 돈을 더 내고 더하는 것. max는 한 집에 담을 수 있는 공간 수예요. */
+export const ADD = { room: 1500, door: 1500, max: 12 };
 /* 처음 산 이용권에 들어 있는 기간과, 그 뒤에 한 번 연장할 때의 값과 기간 */
 export const OPEN_DAYS = 365;
-export const RENEW = { name: '1년 연장', price: 9900, days: 365 };
+export const RENEW = { name: '1년 연장', price: 3900, days: 365 };
 /* 꾸미기 상점에서 한 번에 충전할 수 있는 금액. 카카오페이로 바로 살 수 있게 되면 충전은 닫혀요. 물건 값은 src/engine/decor.js에 있어요. */
 export const CHARGES = [1000, 3000, 5000];
 /* 무료 맛보기: 공간 하나, AI 그림 한 번, 집들이를 연 날부터 7일. 받을 인원은 관리 화면에서 정해요. */

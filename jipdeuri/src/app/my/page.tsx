@@ -11,10 +11,10 @@ import { balance, goods } from '@/lib/wallet';
 import { itemName } from '@/lib/goodspay';
 import { bankAccount, CONTACT, dayText, PLANS, TASTE_DAYS, shopUrl, won, type PlanId } from '@/lib/site';
 
-type Row = { id: string; plan: PlanId | 'taste'; amount: number; status: string; method: string; back: string | null; paid_at: number; house_id: string; name: string; slug: string; open: string; expires: number; started: number };
+type Row = { id: string; plan: PlanId | 'taste'; amount: number; status: string; method: string; back: string | null; paid_at: number; house_id: string; name: string; slug: string; open: string; rooms_max: number; expires: number; started: number };
 export default async function Page() {
   const u = await me(); if (!u) redirect('/login?next=/my');
-  const rows = all<Row>(`SELECT o.*, (SELECT code FROM codes c WHERE c.code=o.payment_key AND o.method='code' AND o.status='canceled' AND c.order_id IS NULL AND c.void_at IS NULL) AS back, h.name, h.slug, h.status AS open, h.expires, (SELECT count(*) FROM rooms r WHERE r.house_id=h.id AND ${DRAWN}) AS started FROM orders o JOIN houses h ON h.id=o.house_id WHERE o.user_id=? AND o.plan<>'renew' AND (h.order_id=o.id OR o.status='canceled') ORDER BY o.paid_at DESC`, u.id);
+  const rows = all<Row>(`SELECT o.*, (SELECT code FROM codes c WHERE c.code=o.payment_key AND o.method='code' AND o.status='canceled' AND c.order_id IS NULL AND c.void_at IS NULL) AS back, h.name, h.slug, h.status AS open, h.expires, h.rooms_max, (SELECT count(*) FROM rooms r WHERE r.house_id=h.id AND ${DRAWN}) AS started FROM orders o JOIN houses h ON h.id=o.house_id WHERE o.user_id=? AND o.plan<>'renew' AND (h.order_id=o.id OR o.status='canceled') ORDER BY o.paid_at DESC`, u.id);
   const left = balance(u.id), mine = goods(u.id), waits = bankAccount() ? waitingBanks(u.id) : [];
   const homes = rows.filter(r => r.status === 'paid').length, taste = tasteInfo().open, told = newAnswers(u.id);
   return <><Top /><main className="narrow"><h1>{u.name}님의 집</h1>{homes > 1 && <p className="soft">모두 {homes}채를 지었어요.</p>}
@@ -22,7 +22,7 @@ export default async function Page() {
     {rows.length === 0 && !waits.length && <div className="card"><h2>아직 지은 집이 없어요</h2><p>사진 몇 장이면 첫 집을 지을 수 있어요.</p><div className="row">{taste && <a className="btn" href="/taste">무료로 맛보기</a>}<a className={taste ? 'btn ghost' : 'btn'} href="/buy">우리 집 짓기</a></div></div>}
     {rows.map(r => <article className="card" key={r.id}>
       <div className="row between"><h2>{r.name}</h2><span className="badge">{r.status === 'canceled' ? '취소됨' : r.status === 'canceling' ? '취소 처리 중' : r.expires < Date.now() ? '기간 끝남' : r.open === 'open' ? '집들이 중' : '짓는 중'}</span></div>
-      <p className="soft">{r.plan === 'taste' ? '무료 맛보기' : PLANS[r.plan].name} · {r.plan === 'taste' ? '공간 1개' : r.method === 'code' ? '이용권' : won(r.amount)} · {new Date(r.paid_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}</p>
+      <p className="soft">{r.plan === 'taste' ? '무료 맛보기' : PLANS[r.plan].name} · {r.plan === 'taste' ? '공간 1개' : `공간 ${r.rooms_max}개` + ' · ' + (r.method === 'code' ? '이용권' : won(r.amount))} · {new Date(r.paid_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}</p>
       {r.status === 'paid' && <div className="row"><a className="btn small" href={'/make/' + r.house_id}>집 고치기</a>{r.open === 'open' && <a className="btn ghost small" href={'/h/' + r.slug}>집 보러 가기</a>}</div>}
       {r.plan === 'taste' && <><p>{r.expires < Date.now() ? '맛보기 기간이 끝나서 손님은 들어올 수 없어요. 집은 그대로 있어요.' : r.open === 'open' || r.expires < r.paid_at + 300 * 864e5 ? `${dayText(r.expires)}까지 친구를 초대할 수 있어요.` : `집들이를 연 날부터 ${TASTE_DAYS}일 동안 친구를 초대할 수 있어요.`} 1년 이용권으로 이 집에 이어서 지을 수 있어요.</p><a className="btn small" href="/buy">이어서 짓기</a></>}
       {r.status === 'paid' && r.plan !== 'taste' && <><p>{r.expires < Date.now() ? '기간이 끝나서 손님은 들어올 수 없어요. 집은 그대로 있고, 연장하면 다시 열려요.' : `${dayText(r.expires)}까지 열어 둘 수 있어요.`}</p><Renew key={r.expires} house={r.house_id} soon={r.expires - Date.now() < 30 * 864e5} shop={shopUrl()} contact={CONTACT} /></>}

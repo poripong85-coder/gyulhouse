@@ -42,7 +42,7 @@ function why(r: { status: number; body: Kakao } | null) {
   return ` (까닭: ${hint}${[r.status, b.error_code, b.error_message, b.extras?.method_result_message].filter(x => x !== undefined && x !== '').join(' ').slice(0, 200)})`;
 }
 /* 결제창을 열어요. to는 멈추거나 실패했을 때 돌아갈 곳이에요. */
-export async function openKakao(p: { id: string; user: string; name: string; amount: number; mobile: boolean; to: 'buy' | 'shop' }) {
+export async function openKakao(p: { id: string; user: string; name: string; amount: number; mobile: boolean; to: 'buy' | 'shop' | 'add' }) {
   const { cid } = kakaoKeys(), back = siteUrl(), fail = (why: string) => `${back}/pay/fail?to=${p.to}&why=${why}`;
   let r; try {
     r = await kakao('ready', { cid, partner_order_id: p.id, partner_user_id: p.user, item_name: p.name, quantity: 1, total_amount: p.amount, tax_free_amount: 0, approval_url: back + '/api/pay/kakao/' + p.id, cancel_url: fail('stop'), fail_url: fail('late') });
@@ -136,6 +136,7 @@ export async function cancel(orderId: string, by: { user: string } | { admin: st
   if (o && !admin && o.user_id !== by.user) throw new Oops(404, '주문을 찾지 못했어요.');
   if (!o || !o.house_id || o.plan === 'taste') throw new Oops(404, '주문을 찾지 못했어요.');
   if (o.status === 'canceled') return;
+  if (o.plan !== 'renew' && one("SELECT 1 FROM adds WHERE house_id=? AND status IN ('paid','canceling')", o.house_id)) throw new Oops(409, admin ? '이 집에 추가 결제가 있어요. 아래 ‘추가 결제’에서 먼저 환불해 주세요.' : '이 집에 더한 것이 있어요. ‘집 고치기’에서 추가 결제를 먼저 취소해 주세요.');
   if (o.plan === 'renew') {
     /* 연장 환불: 집은 그대로 두고 늘린 기간만 되돌려요. */
     if (!admin) throw new Oops(409, '연장은 문의해 주시면 취소를 도와드려요.');
@@ -161,6 +162,7 @@ export async function cancel(orderId: string, by: { user: string } | { admin: st
   if (!ok) { run("UPDATE orders SET status='paid' WHERE id=?", o.id); throw new Oops(502, '취소하지 못했어요. 잠시 뒤 다시 하거나 문의해 주세요.'); }
   const gone = tx(() => {
     run("UPDATE orders SET status='canceled', canceled_at=? WHERE id=?", Date.now(), o.id);
+    run("DELETE FROM adds WHERE house_id=? AND status='pending'", o.house_id);
     /* 고객이 취소하면 이용권이 되살아나고, 관리자가 환불하면 다시 못 쓰게 막아요. */
     if (admin) run('UPDATE codes SET void_at=? WHERE order_id=?', Date.now(), o.id); else run('UPDATE codes SET order_id=NULL, used_at=NULL WHERE order_id=?', o.id);
     /* 맛보기에서 이어 지은 집은 맛보기로 되돌려요. 이용권으로 더한 공간만 지워요. */
