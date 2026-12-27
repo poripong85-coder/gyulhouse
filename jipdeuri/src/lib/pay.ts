@@ -23,10 +23,12 @@ const lookup = async (orderId: string) => { try { const r = await toss('/v1/paym
 /* ---------- 카카오페이 단건결제: 준비(ready) → 고객이 카카오페이에서 확인 → 승인(approve) ---------- */
 type Kakao = { tid?: string; partner_order_id?: string; status?: string; amount?: { total: number }; cancel_available_amount?: { total: number }; next_redirect_pc_url?: string; next_redirect_mobile_url?: string; error_code?: string | number; error_message?: string; extras?: { method_result_message?: string } };
 async function kakao(what: 'ready' | 'approve' | 'order' | 'cancel', data: object): Promise<{ ok: boolean; status: number; body: Kakao }> {
-  const r = await fetch((process.env.KAKAOPAY_API_BASE || 'https://open-api.kakaopay.com') + '/online/v1/payment/' + what, {
+  const ask = (head: string) => fetch((process.env.KAKAOPAY_API_BASE || 'https://open-api.kakaopay.com') + '/online/v1/payment/' + what, {
     method: 'POST', signal: AbortSignal.timeout(30_000), cache: 'no-store',
-    headers: { Authorization: 'SECRET_KEY ' + kakaoKeys().secret, 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+    headers: { Authorization: head + ' ' + kakaoKeys().secret, 'Content-Type': 'application/json' }, body: JSON.stringify(data)
   });
+  /* 시험용 키는 머리말을 DEV_SECRET_KEY로 받는 경우가 있어서, 401이면 한 번만 바꿔서 물어봐요. 401은 처리되지 않은 요청이라 겹치지 않아요. */
+  let r = await ask('SECRET_KEY'); if (r.status === 401 && kakaoTest()) r = await ask('DEV_SECRET_KEY');
   const body: Kakao = await r.json().catch(() => ({})); if (!r.ok) console.error('카카오페이', what, r.status, JSON.stringify(body).slice(0, 300));
   return { ok: r.ok, status: r.status, body };
 }
@@ -36,7 +38,7 @@ const kakaoLook = async (o: { payment_key: string | null }) => { try { const r =
 /* 시험용 코드일 때만 붙이는 까닭. 시험 버튼은 관리자와 심사용 계정에만 보여요. 키 값은 적지 않아요. */
 function why(r: { status: number; body: Kakao } | null) {
   if (!r) return ' (까닭: 카카오페이 서버에 닿지 못했어요)';
-  const b = r.body, hint = r.status === 401 || r.status === 403 ? 'Secret Key(dev)가 맞는지 봐 주세요. ' : '';
+  const b = r.body, k = kakaoKeys().secret, hint = r.status !== 401 && r.status !== 403 ? '' : k.startsWith('DEV') ? `서버에 든 키는 DEV로 시작하는 ${k.length}글자예요. ` : `서버에 든 키가 DEV로 시작하지 않아요(${k.length}글자). `;
   return ` (까닭: ${hint}${[r.status, b.error_code, b.error_message, b.extras?.method_result_message].filter(x => x !== undefined && x !== '').join(' ').slice(0, 200)})`;
 }
 /* 결제창을 열어요. to는 멈추거나 실패했을 때 돌아갈 곳이에요. */

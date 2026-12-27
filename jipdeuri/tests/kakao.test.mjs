@@ -23,6 +23,7 @@ test('카카오페이', async t => {
   const pay = createServer(async (q, s) => {
     let x = ''; for await (const c of q) x += c; const b = JSON.parse(x), what = q.url.split('/').pop(), send = (c, o) => { s.writeHead(c, { 'Content-Type': 'application/json' }); s.end(JSON.stringify(o)); };
     calls.push({ url: q.url, auth: q.headers.authorization, b });
+    if (mode === 'devonly' && !q.headers.authorization.startsWith('DEV_SECRET_KEY ') || mode === 'nokey') return send(401, { error_code: -401, error_message: '권한 없음' });
     if (what === 'ready') { if (mode === 'noready') return send(400, { error_code: -1, error_message: 'x' }); const tid = 'T' + calls.length; pays.set(tid, { ...b, status: 'AUTH' }); return send(200, { tid, next_redirect_pc_url: 'https://kakao.example/pc', next_redirect_mobile_url: 'https://kakao.example/m' }); }
     const p = pays.get(b.tid); if (!p || p.cid !== b.cid) return send(400, { error_code: -2 });
     const out = () => ({ tid: b.tid, partner_order_id: p.partner_order_id, status: p.status, cancel_available_amount: { total: p.total_amount - (p.back || 0) }, amount: { total: mode === 'less' ? 100 : p.total_amount } });
@@ -68,7 +69,7 @@ test('카카오페이', async t => {
       const b = await join(); assert.equal((await b('/api/admin', { do: 'goods-refund', id })).s, 401);
     }));
     await t.test('시험 코드: 관리자와 심사용 계정에만 열린다', () => open(4332, 'TC0ONETIME', async join => {
-      const k3 = await join(); assert.equal(n, 5); assert.match((await k3('/buy')).t, /카카오페이 시험하기/); assert.doesNotMatch((await k3('/shop')).t, /충전하기/); assert.ok((await k3('/api/shop', { do: 'kakao', items: ['crown'] })).j.url); mode = 'noready'; assert.match((await k3('/api/shop', { do: 'kakao', items: ['crown'] })).j.error, /까닭: 400 -1 x/); mode = ''; assert.ok((await k3('/api/orders', buy)).j.url);
+      const k3 = await join(); assert.equal(n, 5); assert.match((await k3('/buy')).t, /카카오페이 시험하기/); assert.doesNotMatch((await k3('/shop')).t, /충전하기/); assert.ok((await k3('/api/shop', { do: 'kakao', items: ['crown'] })).j.url); mode = 'noready'; assert.match((await k3('/api/shop', { do: 'kakao', items: ['crown'] })).j.error, /까닭: 400 -1 x/); mode = 'devonly'; assert.ok((await k3('/api/shop', { do: 'kakao', items: ['crown'] })).j.url); mode = 'nokey'; const bad = (await k3('/api/shop', { do: 'kakao', items: ['crown'] })).j.error; assert.match(bad, /DEV로 시작하는 6글자.*401 -401 권한 없음/); assert.doesNotMatch(bad, /DEVkey/); mode = ''; assert.ok((await k3('/api/orders', buy)).j.url);
       const a = await join(); assert.doesNotMatch((await a('/buy')).t, /카카오페이 시험하기|카카오페이로 결제/); assert.equal((await a('/api/orders', buy)).s, 503); assert.equal((await a('/api/shop', { do: 'kakao', items: ['crown'] })).s, 503); assert.match((await a('/shop')).t, /충전하기/, '카카오페이가 열리기 전에는 충전으로 산다');
       await a('/api/admin', { do: 'login', password: 'admin-pass-123' }); assert.match((await a('/buy')).t, /카카오페이 시험하기/); assert.ok((await a('/api/orders', buy)).j.url);
       assert.match((await a(new URL(calls.at(-1).b.approval_url).pathname + '?pg_token=good')).loc, /make/); const adm = (await a('/admin')).t; assert.match(adm, /카카오페이 시험/); assert.match(adm, /모두 <b>0원/, '시험 결제는 매출에 넣지 않는다');
