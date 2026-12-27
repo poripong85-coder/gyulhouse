@@ -8,7 +8,7 @@ import { DRAWN, waitingBanks } from '@/lib/pay';
 import { newAnswers } from '@/lib/asks';
 import { tasteInfo } from '@/lib/taste';
 import { balance } from '@/lib/wallet';
-import { bankAccount, CONTACT, dayText, PLANS, TASTE_DAYS, shopUrl, won, type PlanId } from '@/lib/site';
+import { bankAccount, CONTACT, dayText, PLANS, TASTE_DAYS, shopUrl, coins, won, type PlanId } from '@/lib/site';
 
 type Row = { id: string; plan: PlanId | 'taste'; amount: number; status: string; method: string; back: string | null; paid_at: number; house_id: string; name: string; slug: string; open: string; expires: number; started: number };
 export default async function Page() {
@@ -30,7 +30,7 @@ export default async function Page() {
       {r.status === 'paid' && r.plan !== 'taste' && !r.started && <CancelOrder id={r.id} code={r.method === 'code'} bank={r.method === 'bank'} contact={CONTACT} />}
     </article>)}
     {rows.some(r => r.plan !== 'taste') && <a className="btn ghost" href="/buy">집 한 채 더 짓기</a>}
-    <div className="card"><div className="row between"><h2>꾸미기 상점</h2><a className="btn small" href="/shop">구경하기</a></div><p>충전금 {won(left)}</p></div>
+    <div className="card"><div className="row between"><h2>꾸미기 상점</h2><a className="btn small" href="/shop">구경하기</a></div><p>내 코인 {coins(left)}</p></div>
     <div className={told ? 'card peel' : 'card'}><div className="row between"><h2>{told ? '새 답변이 왔어요' : '문의와 제안'}</h2><a className="btn small" href="/ask">{told ? '답변 보기' : '보내기'}</a></div></div>
     <Install /><Leave left={left} contact={CONTACT} />
   </main><Foot /></>;

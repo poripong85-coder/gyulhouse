@@ -30,4 +30,5 @@ export function limit(key: string, n: number, ms: number) {
   if (a.length >= n) throw new Oops(429, '너무 자주 시도했어요. 잠시 뒤에 다시 해 주세요.');
   a.push(now); hits.set(key, a); if (hits.size > 5000) for (const [k, v] of hits) if (v[v.length - 1] < now - 36e5) hits.delete(k);
 }
+export const onPhone = (req: Request) => /iPhone|iPad|Android|Mobile/i.test(req.headers.get('user-agent') || '');
 export const ip = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';

@@ -1,7 +1,8 @@
-import { mayTest } from '@/lib/auth';
+import { mayKakao, mayTest } from '@/lib/auth';
+import { refundCoins, startCharge } from '@/lib/coins';
 import { one } from '@/lib/db';
-import { api, body, limit, needUser, Oops, text } from '@/lib/http';
-import { bankAccount } from '@/lib/site';
+import { api, body, limit, needUser, onPhone, Oops, text } from '@/lib/http';
+import { bankAccount, kakaoCoins } from '@/lib/site';
 import { askCharge, balance, buy, dropCharge, giveBack, testCharge } from '@/lib/wallet';
 
 /* 충전을 기다리는 화면이 물어봐요. */
@@ -11,6 +12,12 @@ export const GET = api(async req => {
 });
 export const POST = api(async req => {
   const u = await needUser(), b = await body(req); limit('shop:' + u.id, 120, 36e5);
+  if (b.do === 'charge' && b.pay === 'kakao') {
+    if (!kakaoCoins() || !(await mayKakao())) throw new Oops(503, '아직 카카오페이를 준비하고 있어요.');
+    if (b.agree !== true) throw new Oops(400, '충전과 환불 안내를 확인하고 동의해 주세요.');
+    return { url: await startCharge(u.id, b.amount, onPhone(req)) };
+  }
+  if (b.do === 'refund') return { sent: await refundCoins(u.id), balance: balance(u.id) };
   if (b.do === 'charge') {
     if (!bankAccount()) throw new Oops(503, '아직 충전을 준비하고 있어요.');
     if (b.agree !== true) throw new Oops(400, '충전과 환불 안내를 확인하고 동의해 주세요.');

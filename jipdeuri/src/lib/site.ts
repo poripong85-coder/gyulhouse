@@ -7,7 +7,10 @@ export const PLANS: Record<PlanId, { name: string; price: number; rooms: number;
 /* 처음 산 이용권에 들어 있는 기간과, 그 뒤에 한 번 연장할 때의 값과 기간 */
 export const OPEN_DAYS = 365;
 export const RENEW = { name: '1년 연장', price: 9900, days: 365 };
-/* 꾸미기 상점에서 한 번에 충전할 수 있는 금액. 물건 값은 src/engine/decor.js에 있어요. */
+/* 코인: 100원이 1코인이에요. 장부에는 원으로 적고 화면에서만 코인으로 보여요. */
+export const COIN = 100;
+export const coins = (n: number) => (n / COIN).toLocaleString('ko-KR') + '코인';
+/* 꾸미기 상점에서 한 번에 충전할 수 있는 금액(원). 물건 값은 src/engine/decor.js에 있어요. */
 export const CHARGES = [1000, 3000, 5000];
 /* 무료 맛보기: 공간 하나, AI 그림 한 번, 집들이를 연 날부터 7일. 받을 인원은 관리 화면에서 정해요. */
 export const TASTE_DAYS = 7, TASTE_BYE = '놀러 와 줘서 고마워! 다음에는 더 많은 공간을 보여 줄게.';
@@ -31,6 +34,8 @@ export const shopUrl = () => (/^https:\/\/\S+$/.test(process.env.SHOP_URL || '')
 /* 카카오페이: 시크릿 키와 가맹점 코드(CID)가 다 있어야 켜져요. 시험용 코드(TC로 시작)는 돈이 나가지 않아서 관리자에게만 보여요. */
 export const kakaoReady = () => !!(process.env.KAKAOPAY_SECRET_KEY && process.env.KAKAOPAY_CID);
 export const kakaoTest = () => kakaoReady() && process.env.KAKAOPAY_CID!.startsWith('TC');
+/* 코인 충전에도 쓸지. 카카오페이가 충전 상품을 허락한 뒤에만 KAKAOPAY_COINS=1로 켜요. 시험용 코드에서는 바로 써 볼 수 있어요. */
+export const kakaoCoins = () => kakaoTest() || (kakaoReady() && process.env.KAKAOPAY_COINS === '1');
 /* 고객이 바로 결제할 수 있는지 */
 export const payReady = () => tossReady() || (kakaoReady() && !kakaoTest());
 export const testPay = () => !tossReady() && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAY === '1');
