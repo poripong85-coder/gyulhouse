@@ -22,7 +22,7 @@ before(async () => {
       const p = { paymentKey: b.paymentKey, orderId: b.orderId, status: 'DONE', totalAmount: b.amount, method: '카드' }; paid.set(b.orderId, p);
       return down ? s.destroy() : send(200, p);
     }
-    if (q.url.endsWith('/cancel')) { if (!cancelOk) return send(500, { message: 'x' }); const p = [...paid.values()].find(p => q.url.includes(p.paymentKey)); p.status = 'CANCELED'; return send(200, p); }
+    if (q.url.endsWith('/cancel')) { if (!cancelOk) return send(500, { message: 'x' }); const p = [...paid.values()].find(p => q.url.split('/').at(-2) === p.paymentKey); p.status = 'CANCELED'; return send(200, p); }
     const p = paid.get(q.url.split('/').pop()); return p ? send(200, p) : send(404, { message: '없음' });
   }).listen(PORT + 1);
   next = spawn('node_modules/.bin/next', ['start', '-p', PORT], { env: { ...process.env, NODE_ENV: 'production', DATA_DIR: dir, SITE_URL: BASE, TOSS_CLIENT_KEY: 'test_ck_x', TOSS_SECRET_KEY: 'test_sk_x', TOSS_API_BASE: `http://localhost:${PORT + 1}`, ANTHROPIC_API_KEY: '', ADMIN_PASSWORD: 'admin-pass-123', CONTACT_EMAIL: 'help@example.com' }, stdio: 'ignore' });

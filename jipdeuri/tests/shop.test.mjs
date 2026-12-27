@@ -11,7 +11,7 @@ import { inSeason, ITEMS, monthNow, SLOTS } from '../src/engine/decor.js';
 
 const one1 = dir => { const d = new DatabaseSync(path.join(dir, 'jipdeuri.db')), id = d.prepare("SELECT id FROM users WHERE email='a@example.com'").get().id; d.close(); return id; };
 test('물건 목록이 바르다', () => {
-  for (const [k, i] of Object.entries(ITEMS)) { assert.ok(SLOTS[i.slot], k); assert.ok(Number.isInteger(i.price) && i.price >= 100); assert.ok(i.months.every(m => m >= 1 && m <= 12)); }
+  for (const [k, i] of Object.entries(ITEMS)) { assert.ok(SLOTS[i.slot], k); assert.ok([100, 150, 200].includes(i.price)); assert.ok(i.months.every(m => m >= 1 && m <= 12)); }
   assert.equal(monthNow(Date.UTC(2026, 10, 30, 15)), 12, '한국 시각으로 센다'); assert.equal(inSeason(ITEMS.xmasWreath, 12), true); assert.equal(inSeason(ITEMS.xmasWreath, 7), false); assert.equal(inSeason(ITEMS.crown, 7), true);
 });
 
@@ -35,13 +35,13 @@ test('충전하고 사고 단다', async () => {
     assert.equal((await adm({ do: 'charge-drop', order: c })).s, 404);
     const badmin = jar.adm; delete jar.adm; Object.assign(jar, a); assert.equal(await bal(), 5000, '두 번 눌러도 한 번만 충전된다'); assert.equal((await go('/api/shop?id=' + c)).j.status, 'paid');
     /* 사기와 환불 */
-    await Promise.all([1, 2, 3].map(() => shop({ do: 'buy', item: 'crown' }))); assert.equal(await bal(), 4700, '여러 번 눌러도 한 번만 산다');
+    await Promise.all([1, 2, 3].map(() => shop({ do: 'buy', item: 'crown' }))); assert.equal(await bal(), 4850, '여러 번 눌러도 한 번만 산다');
     assert.match((await go('/shop')).t, /산 물건/); assert.equal((await shop({ do: 'return', item: 'crown' })).j.balance, 5000); assert.equal((await shop({ do: 'return', item: 'crown' })).s, 404, '두 번 환불할 수 없다'); await shop({ do: 'buy', item: 'crown' }); assert.equal((await adm({ do: 'goods-refund', user: 'x', item: 'crown' })).s, 401);
     { const me = one1(dir), back = () => adm({ do: 'goods-refund', user: me, item: 'crown' }); jar.adm = badmin; assert.match((await go('/admin')).t, /아직 안 달았어요/); assert.equal((await back()).s, 200); assert.equal((await back()).s, 404, '두 번 돌려줄 수 없다'); delete jar.adm; assert.equal(await bal(), 5000); }
     const off = Object.keys(ITEMS).find(k => !inSeason(ITEMS[k], monthNow())); assert.equal((await shop({ do: 'buy', item: off })).s, 409, '철이 지난 물건은 안 판다'); assert.equal((await shop({ do: 'buy', item: 'constructor' })).s, 404);
-    await shop({ do: 'buy', item: 'crown' }); await shop({ do: 'buy', item: 'flags' }); assert.equal(await bal(), 4400);
+    await shop({ do: 'buy', item: 'crown' }); await shop({ do: 'buy', item: 'flags' }); assert.equal(await bal(), 4700);
     /* 동시에 사도 충전금보다 많이 쓸 수 없다: 100원만 남기고 100원짜리 둘 */
-    const db = new DatabaseSync(path.join(dir, 'jipdeuri.db')), uid = db.prepare("SELECT id FROM users WHERE email='a@example.com'").get().id; db.prepare("INSERT INTO wallet VALUES('x',?,-4300,'t','',0)").run(uid);
+    const db = new DatabaseSync(path.join(dir, 'jipdeuri.db')), uid = db.prepare("SELECT id FROM users WHERE email='a@example.com'").get().id; db.prepare("INSERT INTO wallet VALUES('x',?,-4600,'t','',0)").run(uid);
     assert.deepEqual((await Promise.all(['cone', 'bowtie'].map(item => shop({ do: 'buy', item })))).map(x => x.s).sort(), [200, 402]); assert.equal(await bal(), 0);
     /* 달기 */
     jar.adm = badmin; const code = (await adm({ do: 'codes', plan: 'small', count: 1, amount: 0, memo: '' })).j.codes[0]; delete jar.adm;

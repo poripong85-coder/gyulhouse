@@ -52,21 +52,21 @@ test('카카오페이', async t => {
       const a = await join(), shop = d => a('/api/shop', d), start = async items => { const r = await shop({ do: 'kakao', items }); assert.equal(r.s, 200, r.t); const b = calls.at(-1).b; return [new URL(b.approval_url).pathname + '?pg_token=good', pays.get('T' + calls.length)]; }, mine = async () => (await a('/shop')).t.split('가지고 있어요').length - 1;
       assert.doesNotMatch((await a('/shop')).t, /충전/, '충전은 보이지 않는다'); assert.equal((await shop({ do: 'charge', amount: 1000, payer: '모카', agree: true })).s, 409);
       for (const [items, s] of [[[], 400], ['crown', 400], [['constructor'], 404], [[{}], 404], [[OFF], 409]]) assert.equal((await shop({ do: 'kakao', items })).s, s);
-      const [u1, p1] = await start(['crown', 'flags', 'cone', 'crown']); assert.equal(p1.item_name, '꾸미기 왕관 외 2개'); assert.equal(p1.total_amount, 700); const base = await mine();
+      const [u1, p1] = await start(['crown', 'flags', 'cone', 'crown']); assert.equal(p1.item_name, '꾸미기 왕관 외 2개'); assert.equal(p1.total_amount, 400); const base = await mine();
       assert.match((await a(u1.replace('good', 'bad'))).loc, /to=shop/); assert.equal(await mine(), base, '승인 전에는 없다');
       for (const r of await Promise.all([a(u1), a(u1)])) assert.match(r.loc, /shop\?done=1/); assert.ok(await mine() > base);
       assert.equal((await shop({ do: 'kakao', items: ['crown'] })).s, 409, '가진 물건은 다시 안 판다');
       /* 다른 창에서 이미 샀으면 승인하지 않는다 */
       const [u2] = await start(['bowtie']), [u3, p3] = await start(['bowtie']); await a(u2); assert.match((await a(u3)).loc, /빠져나가지 않았어요/); assert.equal(p3.status, 'AUTH');
       const user = p1.partner_user_id, back = item => shop({ do: 'return', item }), boss = item => a('/api/admin', { do: 'goods-refund', user, item }); assert.equal((await boss('crown')).s, 401);
-      mode = 'nocancel'; assert.equal((await back('crown')).s, 502); mode = ''; const two = await Promise.all([back('crown'), back('crown')]); assert.equal(two.filter(r => r.s === 200).length, 1); assert.equal(p1.back, 300, '그 물건 값만 돌아간다');
-      mode = 'cutcancel'; assert.equal((await back('cone')).s, 200); assert.equal(p1.back, 400, '응답이 끊겨도 두 번 돌려주지 않는다'); mode = 'dead'; assert.equal((await back('flags')).s, 502); mode = '';
-      assert.equal((await a('/api/auth/leave', { password: 'pass-word-1' })).s, 409); assert.equal((await back('flags')).s, 200); assert.equal(p1.back, 700); assert.equal((await back('flags')).s, 404);
+      mode = 'nocancel'; assert.equal((await back('crown')).s, 502); mode = ''; const two = await Promise.all([back('crown'), back('crown')]); assert.equal(two.filter(r => r.s === 200).length, 1); assert.equal(p1.back, 150, '그 물건 값만 돌아간다');
+      mode = 'cutcancel'; assert.equal((await back('cone')).s, 200); assert.equal(p1.back, 250, '응답이 끊겨도 두 번 돌려주지 않는다'); mode = 'dead'; assert.equal((await back('flags')).s, 502); mode = '';
+      assert.equal((await a('/api/auth/leave', { password: 'pass-word-1' })).s, 409); assert.equal((await back('flags')).s, 200); assert.equal(p1.back, 400); assert.equal((await back('flags')).s, 404);
       /* 관리자가 환불하면 집에서도 떨어지고, 같이 산 다른 물건은 그대로다 */
       const [u4, p4] = await start(['crown', 'flags']); await a(u4); assert.equal((await a('/api/admin', { do: 'login', password: 'admin-pass-123' })).s, 200);
       const code = (await a('/api/admin', { do: 'codes', plan: 'small', count: 1, amount: 0, memo: '' })).j.codes[0], h = (await a('/api/codes', { code, agree: true })).j.house, put = wear => fetchPatch(a, h, wear);
       assert.equal((await put({ hat: 'crown' })).s, 200); assert.match((await a('/admin')).t, /왕관, 축하 깃발/); assert.match((await a('/my')).t, /산 물건<\/b>[^/]*왕관/, '내 집에서도 산 물건이 보인다');
-      assert.equal((await put({ hat: 'crown', top: 'flags' })).s, 200); assert.equal((await back('crown')).s, 409, '단 물건은 고객이 환불하지 못한다'); assert.equal((await a('/api/admin', { do: 'login', password: 'admin-pass-123' })).s, 200); assert.equal((await boss('crown')).s, 200); assert.equal(p4.back, 300); assert.deepEqual((await a('/api/houses/' + h)).j.config.wear, { top: 'flags' }); assert.equal((await back('crown')).s, 404);
+      assert.equal((await put({ hat: 'crown', top: 'flags' })).s, 200); assert.equal((await back('crown')).s, 409, '단 물건은 고객이 환불하지 못한다'); assert.equal((await a('/api/admin', { do: 'login', password: 'admin-pass-123' })).s, 200); assert.equal((await boss('crown')).s, 200); assert.equal(p4.back, 150); assert.deepEqual((await a('/api/houses/' + h)).j.config.wear, { top: 'flags' }); assert.equal((await back('crown')).s, 404);
       const b = await join(); assert.equal((await b('/api/admin', { do: 'goods-refund', user, item: 'flags' })).s, 401);
     }));
     await t.test('시험 코드: 관리자와 심사용 계정에만 열린다', () => open(4332, 'TC0ONETIME', async join => {
