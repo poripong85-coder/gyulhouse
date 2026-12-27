@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { me } from '@/lib/auth';
-import { BUSINESS, CONTACT } from '@/lib/site';
+import { BUSINESS, CONTACT, talkKey } from '@/lib/site';
 import { Logout } from './forms';
+import { Talk } from './Talk';
 
 export async function Top() {
   const u = await me();
@@ -17,6 +18,7 @@ export function Foot() {
       {lines[1] && <p>{lines[1]}</p>}
       <p>호스팅 제공 Render</p>
       <p><Link href="/ask">문의와 제안</Link> · {CONTACT} · <Link href="/terms">이용약관과 환불</Link> · <Link href="/privacy">개인정보 안내</Link></p>
+      {talkKey() && <Talk pluginKey={talkKey()} />}
     </footer>
   );
 }

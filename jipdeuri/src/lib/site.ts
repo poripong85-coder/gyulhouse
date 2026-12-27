@@ -19,6 +19,8 @@ export const ATTEMPTS_PER_ROOM = 4;   // 실패까지 합친 상한
 export const TASTE_ATTEMPTS = 2;      // 맛보기는 그림 한 번, 실패까지 합치면 두 번
 export const CONTACT = process.env.CONTACT_EMAIL || '(문의 이메일 준비 중)';
 
+/* 채널톡 플러그인 키. 화면에 그대로 나가는 공개 값이고, 비어 있으면 채팅 단추가 나오지 않아요. */
+export const talkKey = () => { const k = (process.env.CHANNEL_PLUGIN_KEY || '').trim(); return /^[\w-]{8,80}$/.test(k) ? k : ''; };
 /* 사업자 정보는 공개 저장소에 남지 않게 서버 설정값(BIZ_*)에서 읽어요. 비어 있으면 화면 아래에 '준비 중'으로 나와요. */
 const E = process.env;
 export const BUSINESS = { company: E.BIZ_COMPANY || '', owner: E.BIZ_OWNER || '', bizNo: E.BIZ_NO || '', salesNo: E.BIZ_SALES_NO || '', address: E.BIZ_ADDRESS || '', phone: E.BIZ_PHONE || '' };

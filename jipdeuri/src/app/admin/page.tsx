@@ -7,7 +7,7 @@ import { tasteInfo } from '@/lib/taste';
 import { isAdmin } from '@/lib/auth';
 import { all, one } from '@/lib/db';
 import { itemName as itemLabel, itemNames } from '@/lib/goodspay';
-import { aiReady, bankAccount, BUSINESS, dayText, itemName, siteUrl, testPay, won, tossReady, type Item } from '@/lib/site';
+import { aiReady, bankAccount, BUSINESS, dayText, itemName, siteUrl, testPay, won, tossReady, type Item, talkKey } from '@/lib/site';
 
 export const metadata: Metadata = { title: '관리 · 온라인 집들이', robots: { index: false, follow: false } };
 type Row = { id: string; plan: Item; amount: number; status: string; method: string | null; paid_at: number; email: string; user: string; open: string | null; rooms: number; draws: number; failed: number };
@@ -40,7 +40,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     [aiReady(), 'AI 그림', 'ANTHROPIC_API_KEY가 없어서 사진을 도트로 바꾸기만 해요'],
     [Object.values(BUSINESS).every(Boolean), '사업자 정보', 'BIZ_로 시작하는 여섯 칸을 모두 채워요'],
     [!!process.env.CONTACT_EMAIL, '문의 이메일', 'CONTACT_EMAIL을 채워요'],
-    [mailReady(), '비밀번호 메일', 'RESEND_API_KEY와 MAIL_FROM을 채우면 고객에게 링크가 저절로 가요. 그 전에는 아래에서 직접 만들어 보내요']
+    [mailReady(), '비밀번호 메일', 'RESEND_API_KEY와 MAIL_FROM을 채우면 고객에게 링크가 저절로 가요. 그 전에는 아래에서 직접 만들어 보내요'],
+    [!!talkKey(), '채팅 문의', 'CHANNEL_PLUGIN_KEY에 채널톡 플러그인 키를 넣으면 문의하기 단추가 나와요']
   ];
   const link = (p: number) => `/admin?p=${p}&q=${encodeURIComponent(q)}`;
   return <main className="narrow">

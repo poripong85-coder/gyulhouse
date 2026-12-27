@@ -21,6 +21,7 @@ http://localhost:3000 을 열어요. 키를 하나도 안 넣어도 시험 결�
    카드 결제까지 붙일 때만: 토스페이먼츠에서 'API 개별 연동 키'를 받아 `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY`에 넣어요. `test_` 키로 결제와 취소를 먼저 해 보고 `live_` 키로 바꿔요.
 3. Claude Console에서 받은 키를 `ANTHROPIC_API_KEY`에 넣고, 실제 집 사진 여러 장으로 그림 품질과 비용을 확인해요. 서버 로그의 `draw ... out` 뒤 숫자가 비용을 정하는 토큰 수예요.
 4. `SITE_URL`을 실제 https 주소로 바꾸고, `CONTACT_EMAIL`에 문의 이메일을 넣어요. 비밀번호 링크를 저절로 보내려면 Resend에서 도메인을 인증하고 `RESEND_API_KEY`, `MAIL_FROM`을 넣어요. 비어 있으면 관리 화면에서 링크를 만들어 답장으로 보내요.
+   채팅 문의를 받으려면 채널톡의 플러그인 키를 `CHANNEL_PLUGIN_KEY`에 넣어요. 문의하기 단추를 누른 손님에게만 채널톡을 불러와요.
 5. `/terms`와 `/privacy`는 초안이에요. 법률 검토를 받고 확정해요.
 
 ## 인터넷에 올리기
