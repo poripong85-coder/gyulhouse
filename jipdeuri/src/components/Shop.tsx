@@ -9,8 +9,7 @@ import { call, say } from './client';
 import { Friend, ItemPic, type ItemId } from './ItemPic';
 
 const send = <T,>(d: object) => call<T>('/api/shop', 'POST', d);
-export type Mine = { item: string; back: boolean };
-type Props = { kakao: '' | 'test' | 'live'; login: boolean; balance: number; mine: Mine[]; month: number; look: Guide; door: Door | null };
+type Props = { kakao: '' | 'test' | 'live'; login: boolean; balance: number; mine: string[]; month: number; look: Guide; door: Door | null };
 
 /* 산 물건이든 아니든 우리 집 문과 친구에게 먼저 달아 봐요. 저장은 되지 않아요. */
 function TryOn({ wear, look, door }: { wear: Wear; look: Guide; door: Door | null }) {
@@ -22,21 +21,33 @@ function TryOn({ wear, look, door }: { wear: Wear; look: Guide; door: Door | nul
   return <div className="pair"><canvas ref={big} width={32} height={24} className="paint" aria-hidden="true" /><canvas ref={ref} width={160} height={120} className="paint" role="img" aria-label={'미리보기: ' + (Object.values(wear).map(k => ITEMS[k as ItemId].name).join(', ') || '장식 없음')} /></div>;
 }
 
+/* 산 물건과 환불. 집에 단 적이 없고 7일 안이면 바로 돌려받아요. */
+export type Have = { item: string; price: number; used: number; back: boolean; kakao: boolean };
+export function Bought({ list, open }: { list: Have[]; open: boolean }) {
+  const [ask, setAsk] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const go = async (item: string) => { setBusy(true); setErr(''); try { await send({ do: 'return', item }); location.href = '/shop'; } catch (x) { setErr(say(x)); setBusy(false); } };
+  return <details className="card" open={open}><summary>산 물건 {list.length}개</summary><div className="page" style={{ gap: 14, marginTop: 12 }}>
+    <p className="soft">산 지 7일 안이고 집에 단 적이 없으면 환불할 수 있어요.</p>
+    {list.map(g => { const name = ITEMS[g.item as ItemId].name; return <div key={g.item}><div className="row between"><span><b>{name}</b> · {won(g.price)}<br /><span className="soft">{g.used >= 2 ? '환불을 확인하는 중' : g.used ? '집에 달았어요' : '아직 안 달았어요'}</span></span>{g.back && ask !== g.item && <button className="btn ghost small" disabled={busy} aria-label={name + ' 환불하기'} onClick={() => { setErr(''); setAsk(g.item); }}>환불하기</button>}</div>
+      {ask === g.item && <div className="note" style={{ marginTop: 8 }}><p>{name} 값 {won(g.price)}을 {g.kakao ? '결제한 카카오페이로' : '충전금으로'} 돌려받을까요? 물건은 사라져요.</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={() => go(g.item)}>{busy ? '환불하는 중' : won(g.price) + ' 환불받기'}</button><button className="btn ghost small" disabled={busy} onClick={() => setAsk('')}>그대로 둘게요</button></div></div>}</div>; })}
+  </div></details>;
+}
+
 export function Shop({ kakao, login, balance, mine, month, look: first, door }: Props) {
   const [look, setLook] = useState(first), G = GUIDES as Record<string, { name: string; colors: string[] }>;
   const [wear, setWear] = useState<Wear>({}), [ask, setAsk] = useState<ItemId | null>(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
-  const have = new Map(mine.map(m => [m.item, m])), ids = Object.keys(ITEMS) as ItemId[], now = ids.filter(k => inSeason(ITEMS[k], month)), later = ids.filter(k => !inSeason(ITEMS[k], month));
+  const have = new Set(mine), ids = Object.keys(ITEMS) as ItemId[], now = ids.filter(k => inSeason(ITEMS[k], month)), later = ids.filter(k => !inSeason(ITEMS[k], month));
   const go = async (d: object) => { setBusy(true); setErr(''); try { await send(d); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } };
   /* 카카오페이로는 지금 입혀 본 것 가운데 아직 없는 물건을 한꺼번에 사요. */
   const cart = kakao && login ? (Object.values(wear) as ItemId[]).filter(k => !have.has(k) && inSeason(ITEMS[k], month)) : [], total = cart.reduce((n, k) => n + ITEMS[k].price, 0);
   const pay = async () => { setBusy(true); setErr(''); try { location.href = (await send<{ url: string }>({ do: 'kakao', items: cart })).url; } catch (x) { setErr(say(x)); setBusy(false); } };
   /* 카카오페이 창에서 뒤로 돌아오면 버튼을 다시 켜요. */
   useEffect(() => { const f = (e: PageTransitionEvent) => { if (e.persisted) setBusy(false); }; addEventListener('pageshow', f); return () => removeEventListener('pageshow', f); }, []);
-  const card = (k: ItemId, sell: boolean) => { const it = ITEMS[k], slot = it.slot as keyof Wear, on = wear[slot] === k, m = have.get(k), flip = () => { const w = { ...wear }; if (on) delete w[slot]; else w[slot] = k; setWear(w); if (ask && ask !== k) setAsk(null); }; return <article className="good" key={k}>
+  const card = (k: ItemId, sell: boolean) => { const it = ITEMS[k], slot = it.slot as keyof Wear, on = wear[slot] === k, m = have.has(k), flip = () => { const w = { ...wear }; if (on) delete w[slot]; else w[slot] = k; setWear(w); if (ask && ask !== k) setAsk(null); }; return <article className="good" key={k}>
     <button type="button" className="try" aria-pressed={on} aria-label={it.name + (on ? ' 벗기' : ' 달아 보기')} onClick={flip}><ItemPic id={k} /></button>
     <h3>{it.name}</h3><p className="soft">{(SLOTS as Record<string, string>)[slot]}</p>
     <button type="button" className="btn ghost small" aria-hidden="true" tabIndex={-1} onClick={flip}>{slot === 'hat' || slot === 'neck' ? (on ? '벗기' : '입혀 보기') : on ? '떼기' : '달아 보기'}</button>
-    {m ? <><p><b>가지고 있어요</b></p>{m.back && <button className="link" disabled={busy} onClick={() => go({ do: 'return', item: k })}>무르기</button>}</>
+    {m ? <p><b>가지고 있어요</b></p>
       : !sell ? <p className="soft">{it.months[0]}월에 나와요</p>
       : <button className="btn small" disabled={busy} aria-label={it.name + ' ' + won(it.price) + '에 사기'} onClick={() => { setErr(''); setAsk(k); setWear({ ...wear, [slot]: k }); }}>{won(it.price)} 사기</button>}
   </article>; };
@@ -44,12 +55,12 @@ export function Shop({ kakao, login, balance, mine, month, look: first, door }: 
   return <div className="narrow">
     <fieldset className="f"><legend>누구에게 입혀 볼까요?</legend><div className="pick friends">{Object.entries(G).map(([k, g]) => { const color = first.kind === k ? first.color : g.colors[0]; return <label key={k}><input type="radio" className="sr" name="who" checked={look.kind === k} onChange={() => setLook({ kind: k, name: g.name, color })} /><Friend kind={k} color={color} />{g.name}</label>; })}</div></fieldset>
     <div className="stick"><TryOn wear={wear} look={look} door={door} />
-      {cart.length > 0 ? <div className="note" role="status"><p><b>{cart.map(k => ITEMS[k].name).join(', ')}</b></p><p className="soft">산 지 7일 안에, 집에 달기 전이면 무를 수 있어요.{kakao === 'test' && ' 시험용이라 돈은 나가지 않아요.'}</p>
+      {cart.length > 0 ? <div className="note" role="status"><p><b>{cart.map(k => ITEMS[k].name).join(', ')}</b></p><p className="soft">집에 달기 전이면 7일 안에 환불할 수 있어요.{kakao === 'test' && ' 시험용이라 돈은 나가지 않아요.'}</p>
           <div className="row" style={{ marginTop: 8 }}><button className="btn kakao small" disabled={busy} onClick={pay}>{kakao === 'test' ? `카카오페이 시험하기 ${won(total)}` : `카카오페이로 ${won(total)} 결제`}</button><button className="btn ghost small" disabled={busy} onClick={() => { setWear({}); setAsk(null); }}>초기화하기</button>
             {cur && ask && cart.includes(ask) && balance >= cur.price && <button className="link" disabled={busy} onClick={() => go({ do: 'buy', item: ask })}>{cur.name}만 충전금으로 사기</button>}</div></div>
         : cur && !(kakao && login) ? <div className="note" role="status">{!login ? <><p>{cur.name}, {won(cur.price)}. 사려면 먼저 로그인해 주세요.</p><div className="row" style={{ marginTop: 8 }}><Link className="btn small" href="/login?next=/shop">로그인</Link><button className="btn ghost small" onClick={() => setAsk(null)}>닫기</button></div></>
           : balance < cur.price ? <><p>{cur.name}은 {won(cur.price)}인데 충전금이 {won(balance)} 있어요.</p><div className="row" style={{ marginTop: 8 }}><a className="btn small" href="#charge">충전하러 가기</a><button className="btn ghost small" onClick={() => setAsk(null)}>닫기</button></div></>
-          : <><p>{cur.name}을 살까요? 충전금 {won(cur.price)}을 쓰고 {won(balance - cur.price)}이 남아요. 7일 안에, 집에 달기 전이면 무를 수 있어요.</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={() => go({ do: 'buy', item: ask })}>사기</button><button className="btn ghost small" onClick={() => setAsk(null)}>닫기</button></div></>}</div>
+          : <><p>{cur.name}을 살까요? 충전금 {won(cur.price)}을 쓰고 {won(balance - cur.price)}이 남아요. 집에 달기 전이면 7일 안에 환불할 수 있어요.</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={() => go({ do: 'buy', item: ask })}>사기</button><button className="btn ghost small" onClick={() => setAsk(null)}>닫기</button></div></>}</div>
         : Object.keys(wear).length ? <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setWear({})}>초기화하기</button> : <p className="soft">사기 전에 마음껏 입혀 보세요. 돈이 들지 않아요.</p>}
       {err && <p className="err" role="alert">{err}</p>}</div>
     {groups.map(g => <section key={g} className="page" style={{ gap: 14, margin: 0 }}><h2>{g === '언제나' ? '언제나 살 수 있어요' : g}</h2><div className="goods">{now.filter(k => ITEMS[k].season === g).map(k => card(k, true))}</div></section>)}

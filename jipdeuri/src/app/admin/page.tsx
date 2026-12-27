@@ -6,7 +6,7 @@ import { mailReady } from '@/lib/mail';
 import { tasteInfo } from '@/lib/taste';
 import { isAdmin } from '@/lib/auth';
 import { all, one } from '@/lib/db';
-import { itemNames } from '@/lib/goodspay';
+import { itemName as itemLabel, itemNames } from '@/lib/goodspay';
 import { aiReady, bankAccount, BUSINESS, dayText, itemName, siteUrl, testPay, won, tossReady, type Item } from '@/lib/site';
 
 export const metadata: Metadata = { title: '관리 · 온라인 집들이', robots: { index: false, follow: false } };
@@ -29,6 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   /* 시험 충전만 한 사람은 돌려줄 돈이 없어서 빼요. */
   const wallets = all<{ id: string; name: string; email: string; n: number }>("SELECT u.id,u.name,u.email,sum(w.delta) n FROM wallet w JOIN users u ON u.id=w.user_id WHERE EXISTS(SELECT 1 FROM charges c WHERE c.user_id=u.id AND c.status='paid' AND c.method='bank') GROUP BY u.id HAVING n>0 ORDER BY u.email LIMIT 200");
   const buys = all<{ id: string; items: string; amount: number; back: number; method: string; paid_at: number; email: string; user: string }>("SELECT b.id,b.items,b.amount,b.back,b.method,b.paid_at,u.email,u.name AS user FROM buys b JOIN users u ON u.id=b.user_id WHERE b.status='paid' AND (?='' OR instr(u.email,lower(?))>0 OR b.id=?) ORDER BY b.paid_at DESC LIMIT 50", q, q, q);
+  const owned = all<{ user_id: string; item: string; price: number; used: number; created: number; buy: string | null; email: string; user: string }>("SELECT g.*,u.email,u.name AS user FROM goods g JOIN users u ON u.id=g.user_id WHERE ?='' OR instr(u.email,lower(?))>0 ORDER BY g.used<2, g.created DESC LIMIT 50", q, q);
   const decor = one<{ won: number; mwon: number }>("SELECT coalesce(sum(amount-back),0) won, coalesce(sum(CASE WHEN paid_at>=? THEN amount-back END),0) mwon FROM buys WHERE status='paid' AND method='kakao'", since)!;
   const taste = tasteInfo(), tried = one<{ drew: number; bought: number }>("SELECT count(CASE WHEN EXISTS(SELECT 1 FROM rooms r WHERE r.house_id=t.house_id AND r.art IS NOT NULL) THEN 1 END) drew, count(CASE WHEN EXISTS(SELECT 1 FROM orders o WHERE o.house_id=t.house_id AND o.plan NOT IN ('taste','renew') AND o.status='paid') THEN 1 END) bought FROM orders t WHERE t.plan='taste'")!;
   const asks = asksFor(false), told = asksFor(true);
@@ -64,7 +65,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <p className="soft">{r.open === null ? '집을 지웠어요' : `${r.open === 'open' ? '집들이 중' : '짓는 중'} · 공간과 문 ${r.rooms}장 · AI 그림 ${r.draws}번`}{r.failed > 0 && ` · 실패한 그림 ${r.failed}장`}</p>
       {r.status !== 'canceled' && <OrderTools id={r.id} price={n} code={r.method === 'code'} renew={r.plan === 'renew'} bank={r.method === 'bank'} />}</article>; })}
     {(page > 0 || rows.length > PER) && <div className="row between">{page > 0 ? <a href={link(page - 1)}>최근 주문</a> : <span />}{rows.length > PER && <a href={link(page + 1)}>지난 주문</a>}</div>}
-    {buys.length > 0 && <details><summary>꾸미기 카카오페이 주문 (최근 {buys.length}건)</summary>{buys.map(b => <div className="card" key={b.id} style={{ marginTop: 10 }}><p style={{ overflowWrap: 'anywhere' }}><b>{b.user}</b> · {itemNames(b)} · {won(b.amount)}{b.method === 'kakao-test' && ' (시험)'}<br />{b.email} · {day(b.paid_at)}{b.back > 0 && <><br />돌려준 돈 {won(b.back)}</>}<br /><span className="soft">{b.id}</span></p>{b.back < b.amount && <GoodsRefund id={b.id} price={won(b.amount - b.back)} />}</div>)}</details>}
+    {owned.length > 0 && <details><summary>꾸미기 물건 환불 (최근 {owned.length}개)</summary><p className="soft">산 지 7일 안이고 집에 단 적이 없으면 고객이 상점에서 직접 환불해요. 물건에 문제가 있어 돌려줄 때만 여기서 눌러 주세요. 위의 주문 찾기에 이메일을 적으면 그 고객 것만 보여요.</p>{owned.map(g => <div className="card" key={g.user_id + g.item} style={{ marginTop: 10 }}><p style={{ overflowWrap: 'anywhere' }}><b>{itemLabel(g.item)}</b> · {won(g.price)} · {g.buy ? '카카오페이' : '충전금'}<br />{g.user} · {g.email}<br />{day(g.created)} · {g.used >= 2 ? '환불을 확인하는 중' : g.used ? '집에 달았어요' : '아직 안 달았어요'}</p><GoodsRefund user={g.user_id} item={g.item} name={itemLabel(g.item)} price={won(g.price)} kakao={!!g.buy} /></div>)}</details>}
+    {buys.length > 0 && <details><summary>꾸미기 카카오페이 주문 (최근 {buys.length}건)</summary>{buys.map(b => <div className="card" key={b.id} style={{ marginTop: 10 }}><p style={{ overflowWrap: 'anywhere' }}><b>{b.user}</b> · {itemNames(b)} · {won(b.amount)}{b.method === 'kakao-test' && ' (시험)'}<br />{b.email} · {day(b.paid_at)}{b.back > 0 && <><br />돌려준 돈 {won(b.back)}</>}<br /><span className="soft">{b.id}</span></p></div>)}</details>}
     {wallets.length > 0 && <details><summary>충전금이 남은 고객 {wallets.length}명</summary>{wallets.map(w => <div className="card" key={w.id} style={{ marginTop: 10 }}><p style={{ overflowWrap: 'anywhere' }}><b>{w.name}</b> · {won(w.n)}<br />{w.email}</p><WalletRefund user={w.id} amount={w.n} price={won(w.n)} /></div>)}</details>}
     <ResetByEmail />
     <section className="card"><h3>데이터 백업</h3><p>서버가 날마다 복사해 7일치를 갖고 있어요. 서버가 고장 날 때를 대비해 가끔 받아 두세요. 고객 정보가 들어 있으니 안전한 곳에 두세요.</p><a className="btn ghost small" href="/api/admin/backup" download>지금 백업 받기</a></section>

@@ -1,6 +1,6 @@
 import { mayKakao, mayTest } from '@/lib/auth';
 import { one } from '@/lib/db';
-import { returnGood, startGoods } from '@/lib/goodspay';
+import { refundGood, startGoods } from '@/lib/goodspay';
 import { api, body, limit, needUser, onPhone, Oops, text } from '@/lib/http';
 import { bankAccount, kakaoLive } from '@/lib/site';
 import { askCharge, balance, buy, dropCharge, testCharge } from '@/lib/wallet';
@@ -26,7 +26,7 @@ export const POST = api(async req => {
   if (b.do === 'test') { if (!(await mayTest())) throw new Oops(404, '없는 주소예요.'); testCharge(u.id, b.amount); }
   else if (b.do === 'drop') dropCharge(String(b.id), u.id);
   else if (b.do === 'buy') buy(u.id, String(b.item));
-  else if (b.do === 'return') await returnGood(u.id, String(b.item));
+  else if (b.do === 'return') await refundGood(u.id, String(b.item));
   else throw new Oops(400, '잘못된 요청이에요.');
   return { balance: balance(u.id) };
 });

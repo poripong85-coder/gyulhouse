@@ -28,10 +28,10 @@ export function WalletRefund({ user, amount, price }: { user: string; amount: nu
   if (!ask) return <button className="link" onClick={() => setAsk(true)}>충전금 돌려주기</button>;
   return <div className="note"><p>먼저 고객 계좌로 {price}을 직접 보낸 다음 눌러 주세요. 남은 충전금이 0원이 돼요. 되돌릴 수 없어요.</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await send({ do: 'wallet-refund', user, amount }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>돌려줬어요</button><button className="btn ghost small" onClick={() => setAsk(false)}>닫기</button></div></div>;
 }
-export function GoodsRefund({ id, price }: { id: string; price: string }) {
+export function GoodsRefund({ user, item, name, price, kakao }: { user: string; item: string; name: string; price: string; kakao: boolean }) {
   const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   if (!ask) return <button className="link" onClick={() => setAsk(true)}>환불하기</button>;
-  return <div className="note"><p>카카오페이로 {price}을 돌려주고, 이 주문으로 산 물건을 고객 집에서 떼요. 되돌릴 수 없어요.</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await send({ do: 'goods-refund', id }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>{price} 돌려주기</button><button className="btn ghost small" onClick={() => setAsk(false)}>닫기</button></div></div>;
+  return <div className="note"><p>{name} 값 {price}을 {kakao ? '카카오페이로' : '충전금으로'} 돌려주고, 물건을 거둬요. 집에 달았으면 떼요. 되돌릴 수 없어요.</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await send({ do: 'goods-refund', user, item }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>{price} 돌려주기</button><button className="btn ghost small" onClick={() => setAsk(false)}>닫기</button></div></div>;
 }
 export function OrderTools({ id, price, code, renew, bank }: { id: string; price: string; code: boolean; renew: boolean; bank: boolean }) {
   const [ask, setAsk] = useState(false), [reason, setReason] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);

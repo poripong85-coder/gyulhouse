@@ -7,13 +7,14 @@ import type { Wear } from './types';
 
 /* 충전금: 드나든 기록(wallet)을 모두 더한 값이 남은 돈이에요. 이 서비스의 꾸미기 상점에서만 써요. */
 export type Charge = { id: string; user_id: string; amount: number; status: 'pending' | 'paid'; payer: string; method: 'bank' | 'test'; created: number; paid_at: number | null };
-/* used: 0 안 달았어요, 1 달았어요, 2 카카오페이로 환불하는 중이에요. */
-export type Good = { item: string; price: number; used: number; created: number; buy: string | null };
+/* 고객이 상점에서 바로 환불받을 수 있는 기간(일)과 조건: 집에 단 적이 없어야 해요. */
 export const RETURN_DAYS = 7;
-const move = (user: string, delta: number, why: string, ref: string) => run('INSERT INTO wallet(id,user_id,delta,why,ref,created) VALUES(?,?,?,?,?,?)', newId(18), user, delta, why, ref, Date.now());
+export const canReturn = (g: Good) => g.used !== 1 && (g.used >= 2 || Date.now() - g.created < RETURN_DAYS * 864e5);
+/* used: 0 안 달았어요, 1 달았어요, 2부터는 환불하는 중이에요(원래 값 + 2). */
+export type Good = { user_id: string; item: string; price: number; used: number; created: number; buy: string | null };
+export const move = (user: string, delta: number, why: string, ref: string) => run('INSERT INTO wallet(id,user_id,delta,why,ref,created) VALUES(?,?,?,?,?,?)', newId(18), user, delta, why, ref, Date.now());
 export const balance = (user: string) => one<{ n: number }>('SELECT coalesce(sum(delta),0) n FROM wallet WHERE user_id=?', user)!.n;
 export const goods = (user: string) => all<Good>('SELECT * FROM goods WHERE user_id=? ORDER BY created', user).filter(g => Object.hasOwn(ITEMS, g.item));
-export const canReturn = (g: Good) => g.used === 2 || !g.used && Date.now() - g.created < RETURN_DAYS * 864e5;
 
 /* 계좌이체 충전 신청. 기다리는 신청은 한 사람에 하나만 둬요. */
 export const waitingCharge = (user: string) => one<Charge>("SELECT * FROM charges WHERE user_id=? AND status='pending'", user);
@@ -48,13 +49,6 @@ export function buy(user: string, item: string) {
     if (!inSeason(it, monthNow())) throw new Oops(409, '지금은 팔지 않는 계절 물건이에요.');
     if (balance(user) < it.price) throw new Oops(402, '충전금이 모자라요. 먼저 충전해 주세요.');
     run('INSERT INTO goods(user_id,item,price,created) VALUES(?,?,?,?)', user, item, it.price, Date.now()); move(user, -it.price, 'buy', item);
-  });
-}
-export function giveBack(user: string, item: string) {
-  tx(() => {
-    const g = one<Good>('SELECT * FROM goods WHERE user_id=? AND item=?', user, item); if (!g) throw new Oops(404, '산 물건을 찾지 못했어요.');
-    if (!canReturn(g)) throw new Oops(409, `산 지 ${RETURN_DAYS}일 안이고 집에 달지 않은 물건만 무를 수 있어요.`);
-    run('DELETE FROM goods WHERE user_id=? AND item=?', user, item); move(user, g.price, 'return', item);
   });
 }
 /* 산 물건만, 맞는 자리에 달 수 있어요. 처음 달 때 쓴 물건으로 적어요. tx 안에서 불러요. */
