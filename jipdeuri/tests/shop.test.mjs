@@ -52,10 +52,10 @@ test('충전하고 사고 단다', async () => {
     /* 남은 돈 환불과 탈퇴 */
     const c2 = (await shop({ do: 'charge', amount: 3000, payer: '김세모', agree: true })).j.id; jar.adm = badmin; await adm({ do: 'charge-paid', order: c2 });
     assert.equal((await go('/api/auth/leave', { password: 'pass-word-1' })).s, 409, '돈이 남으면 알려 준다');
-    assert.match((await go('/admin')).t, /코인이 남은 고객/); assert.equal((await adm({ do: 'wallet-refund', user: uid, amount: 2999 })).s, 409); assert.equal((await adm({ do: 'wallet-refund', user: uid, amount: 3000 })).s, 200); assert.equal(await bal(), 0); assert.equal((await adm({ do: 'wallet-refund', user: uid, amount: 0 })).s, 409);
+    assert.match((await go('/admin')).t, /충전금이 남은 고객/); assert.equal((await adm({ do: 'wallet-refund', user: uid, amount: 2999 })).s, 409); assert.equal((await adm({ do: 'wallet-refund', user: uid, amount: 3000 })).s, 200); assert.equal(await bal(), 0); assert.equal((await adm({ do: 'wallet-refund', user: uid, amount: 0 })).s, 409);
     assert.equal((await go('/api/auth/leave', { password: 'pass-word-1' })).s, 200);
     /* 관리자 시험 충전 */
-    Object.assign(jar, b, { adm: badmin }); assert.equal((await shop({ do: 'test', amount: 5000 })).j.balance, 5000); assert.doesNotMatch((await go('/admin')).t, /코인이 남은 고객/);
+    Object.assign(jar, b, { adm: badmin }); assert.equal((await shop({ do: 'test', amount: 5000 })).j.balance, 5000); assert.doesNotMatch((await go('/admin')).t, /충전금이 남은 고객/);
     assert.equal((await go('/api/auth/leave', { password: 'pass-word-1', giveUp: true })).s, 200); db.close();
   } finally { srv.kill(); rmSync(dir, { recursive: true, force: true }); }
 });

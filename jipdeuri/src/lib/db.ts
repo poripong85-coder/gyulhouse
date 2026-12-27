@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS codes(code TEXT PRIMARY KEY, plan TEXT NOT NULL, amou
 CREATE TABLE IF NOT EXISTS charges(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), amount INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', payer TEXT NOT NULL, method TEXT NOT NULL, created INTEGER NOT NULL, paid_at INTEGER);
 CREATE TABLE IF NOT EXISTS wallet(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), delta INTEGER NOT NULL, why TEXT NOT NULL, ref TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS goods(user_id TEXT NOT NULL REFERENCES users(id), item TEXT NOT NULL, price INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY(user_id, item));
+CREATE TABLE IF NOT EXISTS buys(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), items TEXT NOT NULL, amount INTEGER NOT NULL, back INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', payment_key TEXT NOT NULL, method TEXT NOT NULL, created INTEGER NOT NULL, paid_at INTEGER);
 CREATE INDEX IF NOT EXISTS wallet_user ON wallet(user_id);
 CREATE INDEX IF NOT EXISTS rooms_house ON rooms(house_id, pos);
 CREATE INDEX IF NOT EXISTS notes_house ON notes(house_id, created);
@@ -42,8 +43,8 @@ export function db(): DatabaseSync {
     if (!d.prepare('PRAGMA table_info(rooms)').all().some(c => c.name === 'hidden')) d.exec('BEGIN; ALTER TABLE rooms ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0; UPDATE houses SET rooms_max=CASE rooms_max WHEN 4 THEN 6 WHEN 8 THEN 12 ELSE rooms_max END; COMMIT;');
     /* base: 맛보기에서 넘어온 공간이면 그때까지 AI로 그린 횟수, 아니면 -1. 이용권으로 새로 그린 것이 있는지 가릴 때 써요. */
     if (!d.prepare('PRAGMA table_info(rooms)').all().some(c => c.name === 'base')) d.exec('ALTER TABLE rooms ADD COLUMN base INTEGER NOT NULL DEFAULT -1');
-    /* 카카오페이 충전: 결제 번호, 돌려준 금액, 환불 답을 기다리는 금액 */
-    if (!d.prepare('PRAGMA table_info(charges)').all().some(c => c.name === 'payment_key')) d.exec('BEGIN; ALTER TABLE charges ADD COLUMN payment_key TEXT; ALTER TABLE charges ADD COLUMN back INTEGER NOT NULL DEFAULT 0; ALTER TABLE charges ADD COLUMN moving INTEGER NOT NULL DEFAULT 0; COMMIT;');
+    /* buy: 카카오페이로 바로 산 물건이면 그 결제 번호(buys.id). 충전금으로 산 물건은 비어 있어요. */
+    if (!d.prepare('PRAGMA table_info(goods)').all().some(c => c.name === 'buy')) d.exec('ALTER TABLE goods ADD COLUMN buy TEXT');
     g.__jipdb = d; backup(); setInterval(() => backup(), 36e5).unref();
   }
   return g.__jipdb;
