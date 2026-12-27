@@ -1,7 +1,7 @@
 /* 상품과 가격. 값을 바꿀 땐 이 파일만 고치면 돼요. */
 export type PlanId = 'home' | 'small' | 'big';
 export const PLANS: Record<PlanId, { name: string; price: number; rooms: number }> = {
-  home: { name: '우리 집', price: 4900, rooms: 2 },
+  home: { name: '우리 집', price: 4900, rooms: 1 },
   /* 예전에 팔던 이용권. 이제 팔지 않지만, 산 분의 공간 수와 입구는 그대로 지켜요. */
   small: { name: '작은 집', price: 19900, rooms: 6 },
   big: { name: '넓은 집', price: 29900, rooms: 12 }

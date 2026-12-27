@@ -99,7 +99,7 @@ test('남의 집은 볼 수도 고칠 수도 없다', async () => {
 test('공간 개수, 사진 형식, 다른 사이트 요청을 막는다', async () => {
   const a = await person().join(), { id } = await a.buy(), had = photos();
   assert.equal((await a.photo(id, Buffer.from('hello'))).s, 415);
-  const all = await Promise.all(Array.from({ length: 8 }, () => a.photo(id))); assert.deepEqual(all.map(r => r.s).sort(), [200, 200, 409, 409, 409, 409, 409, 409]); assert.equal(photos(), had + 2);
+  const all = await Promise.all(Array.from({ length: 8 }, () => a.photo(id))); assert.deepEqual(all.map(r => r.s).sort(), [200, 409, 409, 409, 409, 409, 409, 409]); assert.equal(photos(), had + 1);
   assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' }, { origin: 'https://evil.example' })).s, 403);
   assert.equal((await a(`/api/rooms/${all.find(r => r.s === 200).j.id}/draw`, 'POST', { mode: 'ai' })).s, 503, 'AI 키가 없으면 안내한다');
 });
@@ -112,7 +112,7 @@ test('현관문 사진은 공간 개수에 들지 않고, 문짝 자리를 고�
   for (let i = 0; i < 6; i++) assert.equal((await a.photo(id)).s, 200); assert.equal((await a.photo(id)).s, 409);
 });
 test('숨긴 공간은 손님에게 보내지 않고, 하나는 꼭 남는다', async () => {
-  const a = await person().join(), b = await person().join(), guest = person(), { id } = await a.buy(), one = (await a.photo(id)).j.id, two = (await a.photo(id)).j.id, hide = (r, hidden, who = a) => who('/api/rooms/' + r, 'PATCH', { hidden });
+  const a = await person().join(), b = await person().join(), guest = person(), id = await a.old(), one = (await a.photo(id)).j.id, two = (await a.photo(id)).j.id, hide = (r, hidden, who = a) => who('/api/rooms/' + r, 'PATCH', { hidden });
   await a.draw(id, one); await a.draw(id, two); await a('/api/rooms/' + two, 'PATCH', { name: '비밀 다락' });
   assert.equal((await hide(two, true, b)).s, 404); await hide(one, true); await hide(two, true); assert.equal((await a('/api/houses/' + id, 'PATCH', { status: 'open' })).s, 409, '모두 숨기면 열 수 없다');
   await hide(one, false); const h = (await a('/api/houses/' + id, 'PATCH', { status: 'open' })).j; assert.equal(h.status, 'open'); assert.equal(h.rooms.length, 2);

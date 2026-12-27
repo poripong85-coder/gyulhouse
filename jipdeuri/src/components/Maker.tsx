@@ -204,7 +204,7 @@ export function Maker({ first, ai, base, more, mine, start }: { first: HouseView
         <p className="note">공간 전체가 보이게 정면에서 찍은 사진이 가장 잘 나와요. 얼굴, 서류, 택배 송장이 안 보이는지 확인해 주세요. {ai && <>그림을 그리려고 사진을 미국 Anthropic의 AI로 보내요. </>}<Link href="/privacy" target="_blank">사진을 다루는 방법</Link></p>
         {todo.length > 1 && <button className="btn" onClick={drawAll}>공간 {todo.length}개 한꺼번에 그리기</button>}
         {h.rooms.map(r => <RoomCard key={r.id} r={r} ai={ai} reload={reload} fail={setErr} keep={keep} />)}
-        {h.taste && done > 0 && !drawing && <p className="note">공간을 더 담거나 다시 그리고 싶다면 <Link href="/buy">1년 이용권으로 이어서 지을 수 있어요</Link>. 지금 그림은 그대로 남아요.</p>}
+        {h.taste && done > 0 && !drawing && <p className="note">다시 그리고 1년 동안 열어 두고 싶다면 <Link href="/buy">이용권으로 이어서 지을 수 있어요</Link>. 지금 그림은 그대로 남고, 공간은 그 뒤에 하나 {won(ADD.room)}으로 더해요.</p>}
         {!h.taste && <More info={more} house={h.id} max={h.roomsMax} entry={h.entry} />}
         {done > 0 && !drawing && <button className="btn" onClick={() => setTab(1)}>다음: 꾸미기</button>}
       </>}
