@@ -47,7 +47,7 @@ test('작게 시작하고 더하고 취소한다', async () => {
     /* 계좌이체로 더하기 */
     for (const [x, s] of [[{ rooms: 0 }, 400], [{ rooms: 1.5 }, 400], [{ rooms: -1, door: true }, 400], [{ rooms: 11 }, 409], [{ rooms: 1, agree: false }, 400], [{ rooms: 1, payer: ' ' }, 400]]) assert.equal((await add(x)).s, s, JSON.stringify(x));
     assert.equal((await add({ rooms: 1 }, b)).s, 404); assert.equal((await add({ rooms: 1 }, person())).s, 401);
-    const n1 = (await add({ rooms: 1, door: true })).j.id; assert.ok(n1); assert.equal((await add({ rooms: 1 })).s, 409); assert.equal((await view()).roomsMax, 2); assert.match((await a('/make/' + h)).t, /3,000원/); assert.match((await adm('/admin')).t, /추가 결제 입금을 기다리는 신청 1건/);
+    const n1 = (await add({ rooms: 1, door: true })).j.id; assert.ok(n1); assert.equal((await add({ rooms: 1 })).s, 409); assert.equal((await view()).roomsMax, 2); assert.match((await a('/make/' + h)).t, /3,400원/); assert.match((await adm('/admin')).t, /추가 결제 입금을 기다리는 신청 1건/);
     await b('/api/adds', { do: 'drop', id: n1 }); assert.equal((await a('/api/adds?id=' + n1)).j.waiting, true); assert.equal((await a('/api/admin', { do: 'add-paid', order: n1 })).s, 401);
     assert.deepEqual((await Promise.all([1, 2].map(() => adm('/api/admin', { do: 'add-paid', order: n1 })))).map(x => x.s), [200, 200]); v = await view(); assert.equal(v.roomsMax, 3, '두 번 눌러도 한 번만'); assert.equal(v.entry, true); assert.equal(v.locked, false);
     /* 쓰기 전 취소: 입구도 되돌아간다 */
@@ -57,8 +57,8 @@ test('작게 시작하고 더하고 취소한다', async () => {
     assert.equal((await a('/api/auth/leave', { password: 'pass-word-1' })).s, 409); assert.equal((await adm('/api/admin', { do: 'add-refund', order: n1 })).s, 200); assert.equal(d.prepare('SELECT status s FROM adds WHERE id=?').get(n1).s, 'canceled');
     /* 카카오페이로 더하기 */
     const kakao = async x => { assert.equal((await add({ pay: 'kakao', ...x })).s, 200); const p = pays.get('T' + tid); return { p, back: new URL(p.approval_url).pathname }; };
-    const k = await kakao({ rooms: 1 }), kid = k.back.split('/').pop(); assert.equal(k.p.total_amount, 1500); assert.match((await a(k.back + '?pg_token=bad')).loc, /to=add/); assert.equal((await view()).roomsMax, 2); assert.match((await a(k.back + '?pg_token=good')).loc, new RegExp('/make/' + h)); await a(k.back + '?pg_token=good'); assert.equal((await view()).roomsMax, 3);
-    dead = true; assert.equal((await cancel(kid)).s, 502); assert.equal((await view()).roomsMax, 2); dead = false; assert.equal((await cancel(kid)).s, 200); assert.equal(k.p.back, 1500, '두 번 돌려주지 않는다'); assert.equal((await view()).roomsMax, 2);
+    const k = await kakao({ rooms: 1 }), kid = k.back.split('/').pop(); assert.equal(k.p.total_amount, 1900); assert.match((await a(k.back + '?pg_token=bad')).loc, /to=add/); assert.equal((await view()).roomsMax, 2); assert.match((await a(k.back + '?pg_token=good')).loc, new RegExp('/make/' + h)); await a(k.back + '?pg_token=good'); assert.equal((await view()).roomsMax, 3);
+    dead = true; assert.equal((await cancel(kid)).s, 502); assert.equal((await view()).roomsMax, 2); dead = false; assert.equal((await cancel(kid)).s, 200); assert.equal(k.p.back, 1900, '두 번 돌려주지 않는다'); assert.equal((await view()).roomsMax, 2);
     const e = await kakao({ door: true }); assert.match((await a(e.back + '?pg_token=good')).loc, /tab=1/); assert.equal((await add({ door: true })).s, 409); assert.equal((await door('apt')).j.config.home, 'apt'); const dr = (await photo(a, h, 'door')).j.id; assert.equal(await draw(dr), 200); assert.equal((await cancel(e.back.split('/').pop())).s, 409, '그린 문은 바로 취소 못 한다');
     assert.match((await adm('/admin')).t, /공간 추가와 입구: 이번 달 <b>1,500원/);
     /* 예전 이용권은 그대로 */
