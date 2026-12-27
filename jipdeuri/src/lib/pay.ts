@@ -2,7 +2,7 @@ import { all, one, run, tx } from './db';
 import { dropPhoto } from './houses';
 import { newId } from './auth';
 import { Oops } from './http';
-import { OPEN_DAYS, PLANS, RENEW, kakaoTest, siteUrl, type Item, type PlanId } from './site';
+import { OPEN_DAYS, PLANS, RENEW, kakaoKeys, kakaoTest, siteUrl, type Item, type PlanId } from './site';
 import type { HouseConfig } from './types';
 
 export type Order = { id: string; user_id: string; plan: Item | 'taste'; amount: number; status: 'pending' | 'paid' | 'canceling' | 'canceled'; payment_key: string | null; method: string | null; house_id: string | null; created: number; paid_at: number | null };
@@ -21,26 +21,32 @@ async function toss(path: string, data?: object, idem?: string): Promise<{ ok: b
 const lookup = async (orderId: string) => { try { const r = await toss('/v1/payments/orders/' + encodeURIComponent(orderId)); return r.ok ? r.body : null; } catch { return null; } };
 
 /* ---------- 카카오페이 단건결제: 준비(ready) → 고객이 카카오페이에서 확인 → 승인(approve) ---------- */
-type Kakao = { tid?: string; partner_order_id?: string; status?: string; amount?: { total: number }; cancel_available_amount?: { total: number }; next_redirect_pc_url?: string; next_redirect_mobile_url?: string; error_message?: string };
-async function kakao(what: 'ready' | 'approve' | 'order' | 'cancel', data: object): Promise<{ ok: boolean; body: Kakao }> {
+type Kakao = { tid?: string; partner_order_id?: string; status?: string; amount?: { total: number }; cancel_available_amount?: { total: number }; next_redirect_pc_url?: string; next_redirect_mobile_url?: string; error_code?: string | number; error_message?: string; extras?: { method_result_message?: string } };
+async function kakao(what: 'ready' | 'approve' | 'order' | 'cancel', data: object): Promise<{ ok: boolean; status: number; body: Kakao }> {
   const r = await fetch((process.env.KAKAOPAY_API_BASE || 'https://open-api.kakaopay.com') + '/online/v1/payment/' + what, {
     method: 'POST', signal: AbortSignal.timeout(30_000), cache: 'no-store',
-    headers: { Authorization: 'SECRET_KEY ' + process.env.KAKAOPAY_SECRET_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+    headers: { Authorization: 'SECRET_KEY ' + kakaoKeys().secret, 'Content-Type': 'application/json' }, body: JSON.stringify(data)
   });
-  const body: Kakao = await r.json(); if (!r.ok) console.error('카카오페이', what, r.status, JSON.stringify(body).slice(0, 300));
-  return { ok: r.ok, body };
+  const body: Kakao = await r.json().catch(() => ({})); if (!r.ok) console.error('카카오페이', what, r.status, JSON.stringify(body).slice(0, 300));
+  return { ok: r.ok, status: r.status, body };
 }
 /* 주문의 payment_key에는 '가맹점 코드:결제 번호'를 적어 둬요. 나중에 가맹점 코드를 바꿔도 예전 결제를 환불할 수 있어요. */
 const kakaoKey = (o: { payment_key: string | null }) => { const [cid, tid] = (o.payment_key || '').split(':'); return { cid, tid }; };
 const kakaoLook = async (o: { payment_key: string | null }) => { try { const r = await kakao('order', kakaoKey(o)); return r.ok ? r.body : null; } catch { return null; } };
+/* 시험용 코드일 때만 붙이는 까닭. 시험 버튼은 관리자와 심사용 계정에만 보여요. 키 값은 적지 않아요. */
+function why(r: { status: number; body: Kakao } | null) {
+  if (!r) return ' (까닭: 카카오페이 서버에 닿지 못했어요)';
+  const b = r.body, hint = r.status === 401 || r.status === 403 ? 'Secret Key(dev)가 맞는지 봐 주세요. ' : '';
+  return ` (까닭: ${hint}${[r.status, b.error_code, b.error_message, b.extras?.method_result_message].filter(x => x !== undefined && x !== '').join(' ').slice(0, 200)})`;
+}
 /* 결제창을 열어요. to는 멈추거나 실패했을 때 돌아갈 곳이에요. */
 export async function openKakao(p: { id: string; user: string; name: string; amount: number; mobile: boolean; to: 'buy' | 'shop' }) {
-  const cid = process.env.KAKAOPAY_CID!, back = siteUrl(), fail = (m: string) => `${back}/pay/fail?${p.to === 'shop' ? 'to=shop&' : ''}message=${encodeURIComponent(m)}`;
+  const { cid } = kakaoKeys(), back = siteUrl(), fail = (why: string) => `${back}/pay/fail?to=${p.to}&why=${why}`;
   let r; try {
-    r = await kakao('ready', { cid, partner_order_id: p.id, partner_user_id: p.user, item_name: p.name, quantity: 1, total_amount: p.amount, tax_free_amount: 0, approval_url: back + '/api/pay/kakao/' + p.id, cancel_url: fail('결제를 멈췄어요. 돈은 빠져나가지 않았어요.'), fail_url: fail('결제 시간이 지났거나 결제하지 못했어요.') });
+    r = await kakao('ready', { cid, partner_order_id: p.id, partner_user_id: p.user, item_name: p.name, quantity: 1, total_amount: p.amount, tax_free_amount: 0, approval_url: back + '/api/pay/kakao/' + p.id, cancel_url: fail('stop'), fail_url: fail('late') });
   } catch { r = null; }
   const url = p.mobile ? r?.body.next_redirect_mobile_url : r?.body.next_redirect_pc_url;
-  if (!r?.ok || !r.body.tid || !url?.startsWith('https://')) throw new Oops(502, '카카오페이를 열지 못했어요. 잠시 뒤 다시 해 주세요.');
+  if (!r?.ok || !r.body.tid || !url?.startsWith('https://')) throw new Oops(502, '카카오페이를 열지 못했어요. 잠시 뒤 다시 해 주세요.' + (kakaoTest() ? why(r) : ''));
   return { url, key: cid + ':' + r.body.tid, method: kakaoTest() ? 'kakao-test' : 'kakao' };
 }
 type Paid = { id: string; user_id: string; amount: number; payment_key: string | null };

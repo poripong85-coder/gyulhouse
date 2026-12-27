@@ -29,8 +29,11 @@ export const tossReady = () => !!(process.env.TOSS_CLIENT_KEY && process.env.TOS
 /* 이용권을 살 수 있는 곳(스마트스토어 상품 주소 등). 비어 있으면 문의 이메일을 안내해요. */
 export const shopUrl = () => (/^https:\/\/\S+$/.test(process.env.SHOP_URL || '') ? process.env.SHOP_URL! : '');
 /* 카카오페이: 시크릿 키와 가맹점 코드(CID)가 다 있어야 켜져요. 시험용 코드(TC로 시작)는 돈이 나가지 않아서 관리자에게만 보여요. */
-export const kakaoReady = () => !!(process.env.KAKAOPAY_SECRET_KEY && process.env.KAKAOPAY_CID);
-export const kakaoTest = () => kakaoReady() && process.env.KAKAOPAY_CID!.startsWith('TC');
+/* 복사할 때 딸려 온 빈칸, 따옴표, 'SECRET_KEY ' 머리말은 지우고 써요. */
+const clean = (v?: string) => (v || '').replace(/["'\s\u200b\ufeff]/g, '');
+export const kakaoKeys = () => ({ secret: clean((process.env.KAKAOPAY_SECRET_KEY || '').replace(/^\s*SECRET_KEY\s+/, '')), cid: clean(process.env.KAKAOPAY_CID) });
+export const kakaoReady = () => { const k = kakaoKeys(); return !!(k.secret && k.cid); };
+export const kakaoTest = () => kakaoReady() && kakaoKeys().cid.startsWith('TC');
 /* 고객이 바로 결제할 수 있는지 */
 export const kakaoLive = () => kakaoReady() && !kakaoTest();
 export const payReady = () => tossReady() || kakaoLive();
