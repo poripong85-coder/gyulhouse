@@ -4,7 +4,7 @@ import { Install } from '@/components/Install';
 import { CancelOrder, Leave, Renew } from '@/components/forms';
 import { me } from '@/lib/auth';
 import { all } from '@/lib/db';
-import { DRAWN, waitingBank } from '@/lib/pay';
+import { DRAWN, waitingBanks } from '@/lib/pay';
 import { newAnswers } from '@/lib/asks';
 import { tasteInfo } from '@/lib/taste';
 import { balance } from '@/lib/wallet';
@@ -14,11 +14,11 @@ type Row = { id: string; plan: PlanId | 'taste'; amount: number; status: string;
 export default async function Page() {
   const u = await me(); if (!u) redirect('/login?next=/my');
   const rows = all<Row>(`SELECT o.*, (SELECT code FROM codes c WHERE c.code=o.payment_key AND o.method='code' AND o.status='canceled' AND c.order_id IS NULL AND c.void_at IS NULL) AS back, h.name, h.slug, h.status AS open, h.expires, (SELECT count(*) FROM rooms r WHERE r.house_id=h.id AND ${DRAWN}) AS started FROM orders o JOIN houses h ON h.id=o.house_id WHERE o.user_id=? AND o.plan<>'renew' AND (h.order_id=o.id OR o.status='canceled') ORDER BY o.paid_at DESC`, u.id);
-  const left = balance(u.id), wait = bankAccount() ? waitingBank(u.id) : undefined;
-  const taste = tasteInfo().open, told = newAnswers(u.id);
-  return <><Top /><main className="narrow"><h1>{u.name}님의 집</h1>
-    {wait && <div className="card peel"><h2>입금을 기다리고 있어요</h2><p>{PLANS[wait.plan as PlanId].name} · {won(wait.amount)}. 확인되면 여기에 집이 생겨요.</p><a className="btn small" href="/buy">계좌 다시 보기</a></div>}
-    {rows.length === 0 && !wait && <div className="card"><h2>아직 지은 집이 없어요</h2><p>사진 몇 장이면 첫 집을 지을 수 있어요.</p><div className="row">{taste && <a className="btn" href="/taste">무료로 맛보기</a>}<a className={taste ? 'btn ghost' : 'btn'} href="/buy">우리 집 짓기</a></div></div>}
+  const left = balance(u.id), waits = bankAccount() ? waitingBanks(u.id) : [];
+  const homes = rows.filter(r => r.status === 'paid').length, taste = tasteInfo().open, told = newAnswers(u.id);
+  return <><Top /><main className="narrow"><h1>{u.name}님의 집</h1>{homes > 1 && <p className="soft">모두 {homes}채를 지었어요.</p>}
+    {waits.map(wait => <div className="card peel" key={wait.id}><h2>입금을 기다리고 있어요</h2><p>{PLANS[wait.plan as PlanId].name} · {won(wait.amount)}. 확인되면 여기에 집이 생겨요.</p><a className="btn small" href="/buy">계좌 다시 보기</a></div>)}
+    {rows.length === 0 && !waits.length && <div className="card"><h2>아직 지은 집이 없어요</h2><p>사진 몇 장이면 첫 집을 지을 수 있어요.</p><div className="row">{taste && <a className="btn" href="/taste">무료로 맛보기</a>}<a className={taste ? 'btn ghost' : 'btn'} href="/buy">우리 집 짓기</a></div></div>}
     {rows.map(r => <article className="card" key={r.id}>
       <div className="row between"><h2>{r.name}</h2><span className="badge">{r.status === 'canceled' ? '취소됨' : r.status === 'canceling' ? '취소 처리 중' : r.expires < Date.now() ? '기간 끝남' : r.open === 'open' ? '집들이 중' : '짓는 중'}</span></div>
       <p className="soft">{r.plan === 'taste' ? '무료 맛보기' : PLANS[r.plan].name} · {r.plan === 'taste' ? '공간 1개' : r.method === 'code' ? '이용권' : won(r.amount)} · {new Date(r.paid_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}</p>

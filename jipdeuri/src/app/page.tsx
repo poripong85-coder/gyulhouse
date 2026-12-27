@@ -35,6 +35,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>궁금한 점</h2><div>
         <details><summary>우리 집도 귤 하우스처럼 나오나요?</summary><p>귤 하우스는 손으로 다듬은 예시예요. 우리 집은 AI가 사진을 보고 그려서, 사진에 따라 느낌이 다르거나 더 단순할 수 있어요.</p></details>
         {taste && <details><summary>먼저 해 볼 수 있나요?</summary><p>네, <a href="/taste">무료 맛보기</a>로 공간 하나를 지어 볼 수 있어요. AI 그림 1번이 들어 있고, 친구도 {TASTE_DAYS}일 동안 초대할 수 있어요. 마음에 들면 그 집에 이어서 지어요.</p></details>}
+        <details><summary>집을 여러 채 지을 수 있나요?</summary><p>네, 한 번 가입하고 여러 채를 지을 수 있어요. 자취방, 부모님 댁, 작업실처럼 집마다 이용권이 하나씩 필요해요. 초대 링크와 방명록도 집마다 따로예요.</p></details>
         <details><summary>우리 집이 인터넷에 공개되나요?</summary><p>초대 링크를 아는 사람만 들어올 수 있고 검색에는 나오지 않아요. 주소는 어디에도 적지 않고, 언제든 문을 닫을 수 있어요.</p></details>
         <details><summary>올린 사진은 어떻게 되나요?</summary><p>그림을 그리는 데만 써요. 집들이를 열면 완성한 공간의 원본 사진을 서버에서 지워요.</p></details>
         <details><summary>그림이 마음에 안 들면요?</summary><p>공간마다 다시 그리기 {DRAWS_PER_ROOM - 1}번이 들어 있어요. 그래도 아쉬운 공간은 손님에게 안 보이게 숨길 수 있어요. 안내 친구의 말과 눌러 볼 물건은 횟수 제한 없이 고칠 수 있어요.</p></details>

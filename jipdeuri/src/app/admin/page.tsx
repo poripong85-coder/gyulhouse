@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { AdminLogin, AdminOut, BankTools, TasteTools, OrderTools, Remind, ResetByEmail, WalletRefund } from '@/components/Admin';
 import { AnswerBox } from '@/components/Ask';
 import { asksFor } from '@/lib/asks';
+import { mailReady } from '@/lib/mail';
 import { tasteInfo } from '@/lib/taste';
 import { isAdmin } from '@/lib/auth';
 import { all, one } from '@/lib/db';
@@ -34,7 +35,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     [!!bankAccount() || !!key, '입금받을 계좌', 'BANK_ACCOUNT에 은행, 계좌번호, 예금주를 적으면 신청을 받을 수 있어요'],
     [aiReady(), 'AI 그림', 'ANTHROPIC_API_KEY가 없어서 사진을 도트로 바꾸기만 해요'],
     [Object.values(BUSINESS).every(Boolean), '사업자 정보', 'BIZ_로 시작하는 여섯 칸을 모두 채워요'],
-    [!!process.env.CONTACT_EMAIL, '문의 이메일', 'CONTACT_EMAIL을 채워요']
+    [!!process.env.CONTACT_EMAIL, '문의 이메일', 'CONTACT_EMAIL을 채워요'],
+    [mailReady(), '비밀번호 메일', 'RESEND_API_KEY와 MAIL_FROM을 채우면 고객에게 링크가 저절로 가요. 그 전에는 아래에서 직접 만들어 보내요']
   ];
   const link = (p: number) => `/admin?p=${p}&q=${encodeURIComponent(q)}`;
   return <main className="narrow">

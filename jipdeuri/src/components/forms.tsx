@@ -91,7 +91,7 @@ export function BankWait({ id, plan, amount, payer, account, contact }: { id: st
     <p>이 화면을 닫아도 괜찮아요. 나중에 로그인해서 &lsquo;내 집&rsquo;을 눌러 보세요.</p>
     <p className="soft">다른 이름이나 금액으로 보냈거나 현금영수증이 필요하면 {contact}로 알려 주세요.</p>
     {err && <p className="err" role="alert">{err}</p>}
-    {ask ? <div className="note"><p>신청을 지울까요? 이미 입금했다면 지우지 말고 기다려 주세요.</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" onClick={async () => { try { await call('/api/orders', 'POST', { do: 'drop', id }); location.reload(); } catch (x) { setErr(say(x)); } }}>신청 지우기</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></div></div> : <button className="link" onClick={() => setAsk(true)}>신청 지우고 다시 하기</button>}
+    {ask ? <div className="note"><p>신청을 지울까요? 이미 입금했다면 지우지 말고 기다려 주세요.</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" onClick={async () => { try { await call('/api/orders', 'POST', { do: 'drop', id }); location.reload(); } catch (x) { setErr(say(x)); } }}>신청 지우기</button><button className="btn ghost small" onClick={() => setAsk(false)}>그대로 둘게요</button></div></div> : <button className="link" onClick={() => setAsk(true)}>신청 지우기</button>}
   </section>;
 }
 
@@ -143,4 +143,14 @@ export function Leave({ left, contact }: { left: number; contact: string }) {
 export function TasteForm() {
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   return <>{err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { location.href = '/make/' + (await call<{ house: string }>('/api/taste', 'POST', {})).house; } catch (x) { setErr(say(x)); setBusy(false); } }}>맛보기 시작</button></>;
+}
+
+/* 비밀번호를 새로 정하는 링크를 메일로 받아요. 가입한 이메일인지 알려 주지 않아요. */
+export function ForgotForm({ contact }: { contact: string }) {
+  const [sent, setSent] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  if (sent) return <div className="card" role="status"><h2>메일함을 확인해 주세요</h2><p style={{ overflowWrap: 'anywhere' }}><b>{sent}</b>로 가입했다면 비밀번호를 새로 정하는 링크가 곧 도착해요. 1시간 동안 한 번 쓸 수 있어요.</p><p className="soft">몇 분이 지나도 없으면 스팸함을 보거나, 가입한 이메일이 맞는지 확인해 주세요. 그래도 안 되면 {contact}로 알려 주세요.</p><button className="link" onClick={() => setSent('')}>이메일 다시 적기</button></div>;
+  return <form className="card" onSubmit={async e => { e.preventDefault(); const email = String(new FormData(e.currentTarget).get('email')).trim(); setBusy(true); setErr(''); try { await call('/api/auth/forgot', 'POST', { email }); setSent(email); } catch (x) { setErr(say(x)); } setBusy(false); }}>
+    <p>가입한 이메일을 적어 주세요. 비밀번호를 새로 정하는 링크를 보내 드려요.</p>
+    <label className="f">이메일<input name="email" type="email" required autoComplete="email" /></label>{err && <p className="err" role="alert">{err}</p>}
+    <button className="btn" disabled={busy}>{busy ? '보내는 중' : '링크 받기'}</button><p className="soft"><Link href="/login">로그인으로 돌아가기</Link></p></form>;
 }

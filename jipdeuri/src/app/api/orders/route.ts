@@ -1,13 +1,13 @@
 import { mayKakao, mayTest, newId } from '@/lib/auth';
 import { one, run } from '@/lib/db';
 import { api, body, limit, needUser, Oops, text } from '@/lib/http';
-import { applyBank, dropBank, startKakao, waitingBank } from '@/lib/pay';
+import { applyBank, dropBank, startKakao } from '@/lib/pay';
 import { bankAccount, PLANS, siteUrl, tossReady, type PlanId } from '@/lib/site';
 
 /* 신청한 화면이 입금 확인을 기다리며 물어봐요. */
 export const GET = api(async req => {
   const u = await needUser(), o = one<{ status: string; house_id: string | null }>("SELECT status,house_id FROM orders WHERE id=? AND user_id=? AND method='bank'", new URL(req.url).searchParams.get('id') || '', u.id);
-  return { house: o?.status === 'paid' ? o.house_id : null, waiting: !!waitingBank(u.id) };
+  return { house: o?.status === 'paid' ? o.house_id : null, waiting: o?.status === 'pending' };
 });
 export const POST = api(async req => {
   const u = await needUser(), b = await body(req); limit('order:' + u.id, 20, 36e5);

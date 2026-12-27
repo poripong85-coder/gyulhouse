@@ -70,17 +70,19 @@ export function build(orderId: string, paymentKey: string, method: string): stri
   }
   const user = one<{ name: string }>('SELECT name FROM users WHERE id=?', o.user_id)!, owner = user.name.slice(0, 12);
   const config: HouseConfig = { owner, sub: '', door: 'apt', home: 'apt', guide: { kind: 'cat', name: '고양이', color: '#F2A65A' }, ending: '' };
-  run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, owner + '네 집', JSON.stringify(config), o.plan === 'taste' ? 1 : PLANS[o.plan as PlanId].rooms, now, now + OPEN_DAYS * 864e5);
+  /* 여러 채를 지어도 헷갈리지 않게, 같은 이름이 있으면 번호를 붙여요. */
+  const names = new Set(all<{ name: string }>('SELECT name FROM houses WHERE user_id=?', o.user_id).map(h => h.name)); let name = owner + '네 집'; for (let i = 2; names.has(name); i++) name = `${owner}네 집 ${i}`;
+  run('INSERT INTO houses(id,slug,user_id,order_id,name,config,rooms_max,created,expires) VALUES(?,?,?,?,?,?,?,?,?)', id, newId(14), o.user_id, o.id, name, JSON.stringify(config), o.plan === 'taste' ? 1 : PLANS[o.plan as PlanId].rooms, now, now + OPEN_DAYS * 864e5);
   run("UPDATE orders SET status='paid', payment_key=?, method=?, house_id=?, paid_at=? WHERE id=?", paymentKey, method, id, now, o.id);
   return id;
 }
 
-/* 계좌이체 신청: 입금을 기다리는 주문(pending, bank)이고, 입금 전에는 payment_key에 입금자 이름을 적어 둬요. 한 사람에 하나만 둬요. */
+/* 계좌이체 신청: 입금을 기다리는 주문(pending, bank)이고, 입금 전에는 payment_key에 입금자 이름을 적어 둬요. 집마다 하나씩, 한 사람이 다섯 건까지 기다릴 수 있어요. */
 export function applyBank(userId: string, plan: PlanId, payer: string) {
-  return tx(() => { run("DELETE FROM orders WHERE user_id=? AND status='pending' AND method='bank'", userId); const id = 'jip_' + newId(18); run("INSERT INTO orders(id,user_id,plan,amount,method,payment_key,created) VALUES(?,?,?,?,'bank',?,?)", id, userId, plan, PLANS[plan].price, payer, Date.now()); return id; });
+  return tx(() => { if (waitingBanks(userId).length >= 5) throw new Oops(409, '입금을 기다리는 신청이 다섯 건이에요. 먼저 입금하거나 지워 주세요.'); const id = 'jip_' + newId(18); run("INSERT INTO orders(id,user_id,plan,amount,method,payment_key,created) VALUES(?,?,?,?,'bank',?,?)", id, userId, plan, PLANS[plan].price, payer, Date.now()); return id; });
 }
 export const dropBank = (id: string, userId?: string) => run("DELETE FROM orders WHERE id=? AND status='pending' AND method='bank' AND (? IS NULL OR user_id=?)", id, userId ?? null, userId ?? null);
-export const waitingBank = (userId: string) => one<Order>("SELECT * FROM orders WHERE user_id=? AND status='pending' AND method='bank'", userId);
+export const waitingBanks = (userId: string) => all<Order>("SELECT * FROM orders WHERE user_id=? AND status='pending' AND method='bank' ORDER BY created", userId);
 export function bankPaid(orderId: string) {
   const o = one<Order>("SELECT * FROM orders WHERE id=? AND method='bank'", orderId);
   if (!o || !['pending', 'paid'].includes(o.status)) throw new Oops(404, '신청을 찾지 못했어요. 고객이 신청을 바꾸거나 지웠을 수 있어요.');

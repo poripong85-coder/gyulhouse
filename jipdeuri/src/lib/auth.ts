@@ -25,10 +25,10 @@ export async function me(): Promise<User | null> {
   return one<User>('SELECT u.id,u.email,u.name FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?', sha(t), Date.now()) ?? null;
 }
 
-/* 비밀번호 새로 정하기: 하루 동안 한 번만 쓸 수 있는 링크. 링크 원문은 저장하지 않아요. */
-export function makeReset(userId: string) {
+/* 비밀번호 새로 정하기: 정한 시간 동안 한 번만 쓸 수 있는 링크. 링크 원문은 저장하지 않아요. */
+export function makeReset(userId: string, hours = 24) {
   const token = randomBytes(24).toString('base64url');
-  run('DELETE FROM resets WHERE user_id=? OR expires<?', userId, Date.now()); run('INSERT INTO resets VALUES(?,?,?)', sha(token), userId, Date.now() + 864e5); return token;
+  run('DELETE FROM resets WHERE user_id=? OR expires<?', userId, Date.now()); run('INSERT INTO resets VALUES(?,?,?)', sha(token), userId, Date.now() + hours * 36e5); return token;
 }
 export async function spendReset(token: string, pw: string) {
   const hash = await hashPw(pw);
