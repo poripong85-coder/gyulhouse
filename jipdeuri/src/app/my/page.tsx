@@ -7,14 +7,15 @@ import { all } from '@/lib/db';
 import { DRAWN, waitingBanks } from '@/lib/pay';
 import { newAnswers } from '@/lib/asks';
 import { tasteInfo } from '@/lib/taste';
-import { balance } from '@/lib/wallet';
+import { balance, goods } from '@/lib/wallet';
+import { itemName } from '@/lib/goodspay';
 import { bankAccount, CONTACT, dayText, PLANS, TASTE_DAYS, shopUrl, won, type PlanId } from '@/lib/site';
 
 type Row = { id: string; plan: PlanId | 'taste'; amount: number; status: string; method: string; back: string | null; paid_at: number; house_id: string; name: string; slug: string; open: string; expires: number; started: number };
 export default async function Page() {
   const u = await me(); if (!u) redirect('/login?next=/my');
   const rows = all<Row>(`SELECT o.*, (SELECT code FROM codes c WHERE c.code=o.payment_key AND o.method='code' AND o.status='canceled' AND c.order_id IS NULL AND c.void_at IS NULL) AS back, h.name, h.slug, h.status AS open, h.expires, (SELECT count(*) FROM rooms r WHERE r.house_id=h.id AND ${DRAWN}) AS started FROM orders o JOIN houses h ON h.id=o.house_id WHERE o.user_id=? AND o.plan<>'renew' AND (h.order_id=o.id OR o.status='canceled') ORDER BY o.paid_at DESC`, u.id);
-  const left = balance(u.id), waits = bankAccount() ? waitingBanks(u.id) : [];
+  const left = balance(u.id), mine = goods(u.id), waits = bankAccount() ? waitingBanks(u.id) : [];
   const homes = rows.filter(r => r.status === 'paid').length, taste = tasteInfo().open, told = newAnswers(u.id);
   return <><Top /><main className="narrow"><h1>{u.name}님의 집</h1>{homes > 1 && <p className="soft">모두 {homes}채를 지었어요.</p>}
     {waits.map(wait => <div className="card peel" key={wait.id}><h2>입금을 기다리고 있어요</h2><p>{PLANS[wait.plan as PlanId].name} · {won(wait.amount)}. 확인되면 여기에 집이 생겨요.</p><a className="btn small" href="/buy">계좌 다시 보기</a></div>)}
@@ -30,7 +31,7 @@ export default async function Page() {
       {r.status === 'paid' && r.plan !== 'taste' && !r.started && <CancelOrder id={r.id} code={r.method === 'code'} bank={r.method === 'bank'} contact={CONTACT} />}
     </article>)}
     {rows.some(r => r.plan !== 'taste') && <a className="btn ghost" href="/buy">집 한 채 더 짓기</a>}
-    <div className="card"><div className="row between"><h2>꾸미기 상점</h2><a className="btn small" href="/shop">구경하기</a></div>{left > 0 ? <p>충전금 {won(left)}</p> : <p className="soft">문 앞 장식과 안내 친구 옷을 달아 보세요.</p>}</div>
+    <div className="card"><div className="row between"><h2>꾸미기 상점</h2><a className="btn small" href="/shop">구경하기</a></div>{mine.length > 0 && <p><b>산 물건</b> {mine.map(g => itemName(g.item)).join(', ')}</p>}{left > 0 ? <p>충전금 {won(left)}</p> : !mine.length && <p className="soft">문 앞 장식과 안내 친구 옷을 달아 보세요.</p>}</div>
     <div className={told ? 'card peel' : 'card'}><div className="row between"><h2>{told ? '새 답변이 왔어요' : '문의와 제안'}</h2><a className="btn small" href="/ask">{told ? '답변 보기' : '보내기'}</a></div></div>
     <Install /><Leave left={left} contact={CONTACT} />
   </main><Foot /></>;

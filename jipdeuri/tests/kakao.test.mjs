@@ -65,7 +65,7 @@ test('카카오페이', async t => {
       /* 관리자가 환불하면 집에서도 떨어지고, 같이 산 다른 물건은 그대로다 */
       const [u4, p4] = await start(['crown', 'flags']); await a(u4); assert.equal((await a('/api/admin', { do: 'login', password: 'admin-pass-123' })).s, 200);
       const code = (await a('/api/admin', { do: 'codes', plan: 'small', count: 1, amount: 0, memo: '' })).j.codes[0], h = (await a('/api/codes', { code, agree: true })).j.house, put = wear => fetchPatch(a, h, wear);
-      assert.equal((await put({ hat: 'crown' })).s, 200); assert.match((await a('/admin')).t, /왕관, 축하 깃발/);
+      assert.equal((await put({ hat: 'crown' })).s, 200); assert.match((await a('/admin')).t, /왕관, 축하 깃발/); assert.match((await a('/my')).t, /산 물건<\/b>[^/]*왕관/, '내 집에서도 산 물건이 보인다');
       assert.equal((await put({ hat: 'crown', top: 'flags' })).s, 200); assert.equal((await back('crown')).s, 409, '단 물건은 고객이 환불하지 못한다'); assert.equal((await a('/api/admin', { do: 'login', password: 'admin-pass-123' })).s, 200); assert.equal((await boss('crown')).s, 200); assert.equal(p4.back, 300); assert.deepEqual((await a('/api/houses/' + h)).j.config.wear, { top: 'flags' }); assert.equal((await back('crown')).s, 404);
       const b = await join(); assert.equal((await b('/api/admin', { do: 'goods-refund', user, item: 'flags' })).s, 401);
     }));
