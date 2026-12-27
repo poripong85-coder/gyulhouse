@@ -2,7 +2,7 @@ import { all, one, run, tx } from './db';
 import { dropPhoto } from './houses';
 import { newId } from './auth';
 import { Oops } from './http';
-import { OPEN_DAYS, PLANS, RENEW, type Item, type PlanId } from './site';
+import { OPEN_DAYS, PLANS, RENEW, kakaoTest, siteUrl, type Item, type PlanId } from './site';
 import type { HouseConfig } from './types';
 
 export type Order = { id: string; user_id: string; plan: Item | 'taste'; amount: number; status: 'pending' | 'paid' | 'canceling' | 'canceled'; payment_key: string | null; method: string | null; house_id: string | null; created: number; paid_at: number | null };
@@ -19,6 +19,40 @@ async function toss(path: string, data?: object, idem?: string): Promise<{ ok: b
 }
 /* 응답을 못 받았거나 이미 처리됐다고 할 때, 토스에 실제 상태를 물어봐요. */
 const lookup = async (orderId: string) => { try { const r = await toss('/v1/payments/orders/' + encodeURIComponent(orderId)); return r.ok ? r.body : null; } catch { return null; } };
+
+/* ---------- 카카오페이 단건결제: 준비(ready) → 고객이 카카오페이에서 확인 → 승인(approve) ---------- */
+type Kakao = { tid?: string; partner_order_id?: string; status?: string; amount?: { total: number }; next_redirect_pc_url?: string; next_redirect_mobile_url?: string; error_message?: string };
+async function kakao(what: 'ready' | 'approve' | 'order' | 'cancel', data: object): Promise<{ ok: boolean; body: Kakao }> {
+  const r = await fetch((process.env.KAKAOPAY_API_BASE || 'https://open-api.kakaopay.com') + '/online/v1/payment/' + what, {
+    method: 'POST', signal: AbortSignal.timeout(30_000), cache: 'no-store',
+    headers: { Authorization: 'SECRET_KEY ' + process.env.KAKAOPAY_SECRET_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+  });
+  const body: Kakao = await r.json(); if (!r.ok) console.error('카카오페이', what, r.status, JSON.stringify(body).slice(0, 300));
+  return { ok: r.ok, body };
+}
+/* 주문의 payment_key에는 '가맹점 코드:결제 번호'를 적어 둬요. 나중에 가맹점 코드를 바꿔도 예전 결제를 환불할 수 있어요. */
+const kakaoKey = (o: Order) => { const [cid, tid] = (o.payment_key || '').split(':'); return { cid, tid }; };
+const kakaoLook = async (o: Order) => { try { const r = await kakao('order', kakaoKey(o)); return r.ok ? r.body : null; } catch { return null; } };
+export async function startKakao(userId: string, plan: PlanId, mobile: boolean) {
+  const id = 'jip_' + newId(18), p = PLANS[plan], cid = process.env.KAKAOPAY_CID!, back = siteUrl(), fail = (m: string) => back + '/pay/fail?message=' + encodeURIComponent(m);
+  let r; try {
+    r = await kakao('ready', { cid, partner_order_id: id, partner_user_id: userId, item_name: '온라인 집들이 ' + p.name, quantity: 1, total_amount: p.price, tax_free_amount: 0, approval_url: back + '/api/pay/kakao/' + id, cancel_url: fail('결제를 멈췄어요. 돈은 빠져나가지 않았어요.'), fail_url: fail('결제 시간이 지났거나 결제하지 못했어요.') });
+  } catch { r = null; }
+  const url = mobile ? r?.body.next_redirect_mobile_url : r?.body.next_redirect_pc_url;
+  if (!r?.ok || !r.body.tid || !url?.startsWith('https://')) throw new Oops(502, '카카오페이를 열지 못했어요. 잠시 뒤 다시 해 주세요.');
+  run('INSERT INTO orders(id,user_id,plan,amount,method,payment_key,created) VALUES(?,?,?,?,?,?,?)', id, userId, plan, p.price, kakaoTest() ? 'kakao-test' : 'kakao', cid + ':' + r.body.tid, Date.now());
+  return url;
+}
+export async function confirmKakao(orderId: string, token: string): Promise<string> {
+  const o = one<Order>("SELECT * FROM orders WHERE id=? AND method LIKE 'kakao%'", orderId);
+  if (!o) throw new Oops(404, '주문을 찾지 못했어요.');
+  if (o.house_id) return o.house_id;
+  let done: Kakao | null = null;
+  try { const r = await kakao('approve', { ...kakaoKey(o), partner_order_id: o.id, partner_user_id: o.user_id, pg_token: token }); if (r.ok) done = r.body; } catch { /* 아래에서 확인 */ }
+  if (!done) { const r = await kakaoLook(o); if (r?.status === 'SUCCESS_PAYMENT') done = r; }
+  if (!done || done.partner_order_id !== o.id || done.amount?.total !== o.amount) throw new Oops(402, '결제가 끝나지 않았어요. 카카오페이 내역을 확인하고, 결제됐다면 문의해 주세요.');
+  return settle(o.id, o.payment_key!, o.method!);
+}
 
 export const settle = (orderId: string, paymentKey: string, method: string) => tx(() => build(orderId, paymentKey, method));
 /* 주문을 끝내고 집을 만들어요. 반드시 tx 안에서 불러요. 이용권 주문은 method가 code이고 payment_key에 번호가 들어가요. */
@@ -90,7 +124,10 @@ export async function cancel(orderId: string, by: { user: string } | { admin: st
   /* 계좌로 받은 돈은 저절로 돌아가지 않아요. 관리자가 돌려준 뒤 환불을 누르면 끝나요. */
   if (o.method === 'bank' && !admin) return;
   let ok = o.method === 'test' || o.method === 'code' || o.method === 'bank';
-  if (!ok) {
+  if (!ok && o.method?.startsWith('kakao')) {
+    try { ok = (await kakao('cancel', { ...kakaoKey(o), cancel_amount: o.amount, cancel_tax_free_amount: 0 })).ok; } catch { /* 아래에서 확인 */ }
+    if (!ok) ok = (await kakaoLook(o))?.status === 'CANCEL_PAYMENT';
+  } else if (!ok) {
     try { ok = (await toss(`/v1/payments/${encodeURIComponent(o.payment_key!)}/cancel`, { cancelReason: admin ? by.admin : '제작 시작 전 고객 취소' }, (admin ? 'refund-' : 'cancel-') + o.id)).ok; } catch { /* 아래에서 확인 */ }
     if (!ok) ok = (await lookup(o.id))?.status === 'CANCELED';
   }

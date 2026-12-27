@@ -5,7 +5,7 @@ import { Install } from '@/components/Install';
 import { me } from '@/lib/auth';
 import { tasteInfo } from '@/lib/taste';
 import { DOORS, GUIDES } from '@/engine/house.js';
-import { bankAccount, DRAWS_PER_ROOM, PLANS, RENEW, TASTE_DAYS, tossReady, won } from '@/lib/site';
+import { bankAccount, DRAWS_PER_ROOM, PLANS, RENEW, TASTE_DAYS, payReady, won } from '@/lib/site';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ app?: string }> }) {
   /* 설치한 앱으로 열면, 로그인한 사람은 바로 내 집으로 가요. */
@@ -23,7 +23,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <div className="show"><p>예시인 귤 하우스예요. 문을 두드려 보세요.</p><Sample /><p>다른 집도 궁금하다면 <a href="/cyan">시안 북스테이 온라인 집들이</a></p></div>
       </section>
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>네 걸음이면 집들이 준비 끝</h2>
-        <ol className="steps"><li><b>가입</b>이메일로 간단하게</li><li><b>{tossReady() ? '결제' : bankAccount() ? '신청하고 입금' : '이용권 넣기'}</b>집 크기를 골라요</li><li><b>집 사진</b>공간마다 한 장씩 올리고 이야기를 적어요</li><li><b>온라인 집 완성</b>초대 링크를 친구들에게 보내요</li></ol>
+        <ol className="steps"><li><b>가입</b>이메일로 간단하게</li><li><b>{payReady() ? '결제' : bankAccount() ? '신청하고 입금' : '이용권 넣기'}</b>집 크기를 골라요</li><li><b>집 사진</b>공간마다 한 장씩 올리고 이야기를 적어요</li><li><b>온라인 집 완성</b>초대 링크를 친구들에게 보내요</li></ol>
       </section>
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>집 크기를 골라 주세요</h2>
         <div className="cards">{Object.entries(PLANS).map(([k, p]) => <article className="card plan" key={k}>

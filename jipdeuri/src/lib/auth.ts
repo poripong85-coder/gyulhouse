@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, scrypt as _scrypt, timingSafeEqual
 import { promisify } from 'node:util';
 import { cookies } from 'next/headers';
 import { one, run, tx } from './db';
-import { siteUrl, testPay, tossReady } from './site';
+import { kakaoReady, kakaoTest, siteUrl, testPay, tossReady } from './site';
 
 const scrypt = promisify(_scrypt) as (p: string, s: Buffer, n: number) => Promise<Buffer>;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -50,4 +50,5 @@ export async function adminLogin(pw: string) {
 export async function adminLogout() { (await cookies()).delete('adm'); }
 export async function isAdmin() { if (!adminPw()) return false; const [exp, sig] = ((await cookies()).get('adm')?.value || '').split('.'); return !!sig && Number(exp) > Date.now() && same(sig, sign(exp)); }
 /* 토스 키를 넣기 전에는 관리자만 돈 없이 끝까지 지어 볼 수 있어요. */
+export const mayKakao = async () => kakaoReady() && (!kakaoTest() || await isAdmin());
 export const mayTest = async () => testPay() || (!tossReady() && await isAdmin());

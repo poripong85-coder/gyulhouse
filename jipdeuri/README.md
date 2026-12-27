@@ -17,7 +17,8 @@ http://localhost:3000 을 열어요. 키를 하나도 안 넣어도 시험 결�
 ## 유료로 열기 전에 할 일
 
 1. 사업자 정보를 `BIZ_`로 시작하는 설정값에 넣어요. 가격과 공간 개수는 `src/lib/site.ts`에 있어요.
-2. 카드 결제를 붙일 때만: 토스페이먼츠에서 'API 개별 연동 키'를 받아 `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY`에 넣어요. `test_` 키로 결제와 취소를 먼저 해 보고 `live_` 키로 바꿔요.
+2. 카카오페이를 붙일 때만: 카카오페이 온라인 단건결제에 가맹하고 `KAKAOPAY_SECRET_KEY`, `KAKAOPAY_CID`를 넣어요. 먼저 dev 키와 `TC0ONETIME`으로 넣으면 관리자에게만 버튼이 보여요. 결제와 취소를 해 본 뒤 실제 키와 코드로 바꿔요.
+   카드 결제까지 붙일 때만: 토스페이먼츠에서 'API 개별 연동 키'를 받아 `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY`에 넣어요. `test_` 키로 결제와 취소를 먼저 해 보고 `live_` 키로 바꿔요.
 3. Claude Console에서 받은 키를 `ANTHROPIC_API_KEY`에 넣고, 실제 집 사진 여러 장으로 그림 품질과 비용을 확인해요. 서버 로그의 `draw ... out` 뒤 숫자가 비용을 정하는 토큰 수예요.
 4. `SITE_URL`을 실제 https 주소로 바꾸고, `CONTACT_EMAIL`에 문의 이메일을 넣어요.
 5. `/terms`와 `/privacy`는 초안이에요. 법률 검토를 받고 확정해요.

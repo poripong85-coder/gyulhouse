@@ -29,8 +29,12 @@ export function AuthForm({ join, next }: { join: boolean; next: string }) {
 }
 
 type Order = { orderId: string; amount: number; orderName: string; customerKey: string; customerEmail: string; customerName: string; clientKey: string | null; base: string };
-export function BuyForm({ first, test }: { first: PlanId; test: boolean }) {
+export function BuyForm({ first, test, card, kakao, trial }: { first: PlanId; test: boolean; card: boolean; kakao: boolean; trial: boolean }) {
   const [plan, setPlan] = useState<PlanId>(first), [agree, setAgree] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  async function payKakao() {
+    setBusy(true); setErr('');
+    try { location.href = (await call<{ url: string }>('/api/orders', 'POST', { pay: 'kakao', plan, agree })).url; } catch (x) { setErr(say(x)); setBusy(false); }
+  }
   async function pay() {
     setBusy(true); setErr('');
     try {
@@ -54,8 +58,10 @@ export function BuyForm({ first, test }: { first: PlanId; test: boolean }) {
       <p className="note">공간을 그리기 전에는 &lsquo;내 집&rsquo;에서 바로 전액 취소할 수 있어요. 첫 공간을 그리기 시작하면 맞춤 제작이 시작되어 단순 변심으로는 환불되지 않아요. 결과물이 안내와 다르면 언제든 문의해 주세요.</p>
       <label className="check"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>주문 내용과 취소, 환불 안내를 확인했어요</span></label>
       {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn" disabled={busy || !agree} onClick={pay}>{busy ? '결제창을 여는 중' : test ? '시험 결제하기' : '결제하기'}</button>
-      <p className="soft">신용카드, 체크카드, 카카오페이, 네이버페이, 토스페이 같은 간편결제를 쓸 수 있어요.</p>
+      {kakao && <><button className="btn kakao" disabled={busy || !agree} onClick={payKakao}>{busy ? '결제창을 여는 중' : trial ? '카카오페이 시험하기' : '카카오페이로 결제하기'}</button>
+        <p className="soft">{trial ? '관리자에게만 보이는 시험 버튼이에요. 돈은 나가지 않아요.' : '카카오페이에 등록한 카드나 카카오페이머니로 결제해요.'}</p></>}
+      {(card || test) && <button className="btn" disabled={busy || !agree} onClick={pay}>{busy ? '결제창을 여는 중' : test ? '시험 결제하기' : '카드로 결제하기'}</button>}
+      {card && <p className="soft">신용카드, 체크카드, 여러 간편결제를 쓸 수 있어요.</p>}
     </div>
   );
 }

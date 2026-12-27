@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (!(await isAdmin())) return <main className="narrow"><h1>관리</h1><AdminLogin /></main>;
   const s = await searchParams, q = String(s.q ?? '').trim().slice(0, 100), page = Math.max(0, Math.floor(Number(s.p)) || 0), key = process.env.TOSS_CLIENT_KEY || '';
   const start = new Date(Date.now() + 9 * 36e5); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0); const since = +start - 9 * 36e5;
-  const sum = one<{ n: number; won: number; mn: number; mwon: number }>("SELECT count(*) n, coalesce(sum(amount),0) won, coalesce(sum(paid_at>=?),0) mn, coalesce(sum(CASE WHEN paid_at>=? THEN amount END),0) mwon FROM orders WHERE status='paid' AND plan<>'taste' AND method<>'test'", since, since)!;
+  const sum = one<{ n: number; won: number; mn: number; mwon: number }>("SELECT count(*) n, coalesce(sum(amount),0) won, coalesce(sum(paid_at>=?),0) mn, coalesce(sum(CASE WHEN paid_at>=? THEN amount END),0) mwon FROM orders WHERE status='paid' AND plan<>'taste' AND method NOT IN ('test','kakao-test')", since, since)!;
   const rows = all<Row>(`SELECT o.id,o.plan,o.amount,o.status,o.method,o.paid_at,u.email,u.name AS user,h.status AS open,
     (SELECT count(*) FROM rooms r WHERE r.house_id=h.id) rooms,(SELECT coalesce(sum(attempts),0) FROM rooms r WHERE r.house_id=h.id) draws,(SELECT count(*) FROM rooms r WHERE r.house_id=h.id AND r.status='failed') failed
     FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN houses h ON h.id=o.house_id WHERE o.status<>'pending' AND o.plan<>'taste' AND (?='' OR instr(u.email,lower(?))>0 OR o.id=?) ORDER BY o.paid_at DESC LIMIT ? OFFSET ?`, q, q, q, PER + 1, page * PER);
@@ -55,7 +55,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     {rows.length === 0 && <p className="soft">{q ? '찾는 주문이 없어요.' : '아직 주문이 없어요.'}</p>}
     {rows.slice(0, PER).map(r => { const n = won(r.amount); return <article className="card" key={r.id}>
       <div className="row between"><h3>{r.user}</h3><span className="badge">{LABEL[r.status]}</span></div>
-      <p style={{ overflowWrap: 'anywhere' }}>{r.email}<br />{itemName(r.plan)} · {n} · {r.method === 'test' ? '시험 결제' : r.method === 'code' ? '이용권' : r.method === 'bank' ? '계좌이체' : r.method}<br />{day(r.paid_at)}<br /><span className="soft">{r.id}</span></p>
+      <p style={{ overflowWrap: 'anywhere' }}>{r.email}<br />{itemName(r.plan)} · {n} · {r.method === 'test' ? '시험 결제' : r.method === 'code' ? '이용권' : r.method === 'bank' ? '계좌이체' : r.method === 'kakao' ? '카카오페이' : r.method === 'kakao-test' ? '카카오페이 시험' : r.method}<br />{day(r.paid_at)}<br /><span className="soft">{r.id}</span></p>
       <p className="soft">{r.open === null ? '집을 지웠어요' : `${r.open === 'open' ? '집들이 중' : '짓는 중'} · 공간과 문 ${r.rooms}장 · AI 그림 ${r.draws}번`}{r.failed > 0 && ` · 실패한 그림 ${r.failed}장`}</p>
       {r.status !== 'canceled' && <OrderTools id={r.id} price={n} code={r.method === 'code'} renew={r.plan === 'renew'} bank={r.method === 'bank'} />}</article>; })}
     {(page > 0 || rows.length > PER) && <div className="row between">{page > 0 ? <a href={link(page - 1)}>최근 주문</a> : <span />}{rows.length > PER && <a href={link(page + 1)}>지난 주문</a>}</div>}

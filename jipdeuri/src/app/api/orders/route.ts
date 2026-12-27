@@ -1,7 +1,7 @@
-import { mayTest, newId } from '@/lib/auth';
+import { mayKakao, mayTest, newId } from '@/lib/auth';
 import { one, run } from '@/lib/db';
 import { api, body, limit, needUser, Oops, text } from '@/lib/http';
-import { applyBank, dropBank, waitingBank } from '@/lib/pay';
+import { applyBank, dropBank, startKakao, waitingBank } from '@/lib/pay';
 import { bankAccount, PLANS, siteUrl, tossReady, type PlanId } from '@/lib/site';
 
 /* 신청한 화면이 입금 확인을 기다리며 물어봐요. */
@@ -19,6 +19,10 @@ export const POST = api(async req => {
     if (!bankAccount()) throw new Oops(503, '아직 신청을 받을 준비를 하고 있어요.');
     const payer = text(b.payer, 20).replace(/\s+/g, ' '); if (!payer) throw new Oops(400, '입금하실 분의 이름을 적어 주세요.');
     return { orderId: applyBank(u.id, plan, payer) };
+  }
+  if (b.pay === 'kakao') {
+    if (!(await mayKakao())) throw new Oops(503, '아직 카카오페이를 준비하고 있어요.');
+    return { url: await startKakao(u.id, plan, /iPhone|iPad|Android|Mobile/i.test(req.headers.get('user-agent') || '')) };
   }
   if (!tossReady() && !(await mayTest())) throw new Oops(503, '아직 결제를 준비하고 있어요.');
   const id = 'jip_' + newId(18), p = PLANS[plan];
