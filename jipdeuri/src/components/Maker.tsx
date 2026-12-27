@@ -20,6 +20,19 @@ async function shrink(f: File): Promise<Blob> {
   } catch { return f; }
 }
 
+/* 사진 올리는 칸. 눌러서 고르거나, 컴퓨터에서는 끌어다 놓아요. */
+function Drop({ title, off, many, onFiles, fail, children }: { title: string; off: boolean; many?: boolean; onFiles: (f: File[]) => void; fail: (s: string) => void; children: React.ReactNode }) {
+  const [over, setOver] = useState(false);
+  const drop = (e: React.DragEvent) => {
+    setOver(false); if (off) return;
+    const all = [...e.dataTransfer.files], ok = all.filter(f => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name));
+    if (!ok.length) fail('사진 파일을 끌어다 놓아 주세요.'); else if (!many && ok.length > 1) fail('여기에는 사진을 한 장만 놓아 주세요.'); else onFiles(ok);
+  };
+  return <label className={'drop' + (over ? ' over' : '')} onDragOver={e => { if (!off && e.dataTransfer.types.includes('Files')) setOver(true); }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }} onDrop={drop}>
+    <b>{over ? '여기에 놓아 주세요' : title}</b><span>{children}</span><span className="mouse">사진을 끌어다 놓아도 돼요</span>
+    <input type="file" className="sr" accept="image/*" multiple={many} disabled={off} onChange={e => { const f = [...(e.target.files || [])]; e.target.value = ''; if (f.length) onFiles(f); }} /></label>;
+}
+
 type Rect = [number, number, number, number];
 function Paint({ room, spots, onDraw, sel }: { room: RoomView; spots: Spot[]; onDraw?: (r: Rect) => void; sel: number }) {
   const ref = useRef<HTMLCanvasElement>(null), start = useRef<[number, number] | null>(null), [drag, setDrag] = useState<Rect | null>(null);
@@ -113,7 +126,7 @@ function DoorCard({ h, ai, max, reload, fail }: { h: HouseView; ai: boolean; max
   const set = (p: object) => go(() => call('/api/rooms/' + d!.id, 'PATCH', { leaf, hinge, ...p }));
   return (
     <div className="room door-card">
-      <label className="drop"><b>{busy ? '잠시만요' : d ? '문 사진 바꾸기' : '현관문 사진 올리기'}</b><span>문 전체가 보이게 정면에서 찍어 주세요. 호수나 비밀번호 숫자는 안 보이게요.</span><input type="file" className="sr" accept="image/*" disabled={busy || drawing} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
+      <Drop title={busy ? '잠시만요' : d ? '문 사진 바꾸기' : '현관문 사진 올리기'} off={busy || drawing} onFiles={f => upload(f[0])} fail={fail}>문 전체가 보이게 정면에서 찍어 주세요. 호수나 비밀번호 숫자는 안 보이게요.</Drop>
       {drawing && <p className="note" role="status">문을 그리는 중이에요. 몇 분 걸릴 수 있고, 화면을 닫아도 계속 그려요.</p>}
       {d?.error && !drawing && <p className="err">{d.error}</p>}
       {d?.hasPhoto && !drawing && <div className="row">{ai && left > 0 && <button type="button" className={'btn small' + (d.art ? ' ghost' : '')} disabled={busy} onClick={() => go(() => call(`/api/rooms/${d.id}/draw`, 'POST', { mode: 'ai' }))}>{d.art ? `다시 그리기 (${left}번 남음)` : '문 그리기'}</button>}{ai && d.art?.scene.type !== 'ops' && <button type="button" className="btn ghost small" disabled={busy} onClick={() => go(() => call(`/api/rooms/${d.id}/draw`, 'POST', { mode: 'pixel' }))}>사진 그대로 도트로</button>}</div>}
@@ -169,9 +182,11 @@ export function Maker({ first, ai, base, draws, mine, start }: { first: HouseVie
   const drawing = [...h.rooms, h.door].some(r => r?.status === 'drawing'), drawn = h.rooms.filter(r => r.art), done = drawn.length, shown = drawn.filter(r => !r.hidden);
   useEffect(() => { if (!drawing) return; const t = setInterval(() => reload().catch(() => {}), 2500); return () => clearInterval(t); }, [drawing, reload]);
   const save = async (d: object) => { setErr(''); try { setH(await call<HouseView>('/api/houses/' + h.id, 'PATCH', d)); return true; } catch (x) { setErr(say(x)); return false; } };
+  /* 사진을 칸 밖에 놓쳐도 화면이 사진으로 바뀌지 않게 막아요. */
+  useEffect(() => { const no = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); }; addEventListener('dragover', no); addEventListener('drop', no); return () => { removeEventListener('dragover', no); removeEventListener('drop', no); }; }, []);
   const pending = useRef<Promise<unknown>>(Promise.resolve()), keep = (p: Promise<unknown>) => (pending.current = Promise.all([pending.current, p]));
-  async function add(files: FileList | null) {
-    const list = [...(files || [])].slice(0, h.roomsMax - h.rooms.length); setErr('');
+  async function add(files: File[]) {
+    const list = files.slice(0, h.roomsMax - h.rooms.length); setErr(files.length > list.length ? `공간이 ${list.length}개 남아서 앞의 사진 ${list.length}장만 올려요.` : '');
     try { for (const [i, f] of list.entries()) { setUp(`사진 올리는 중 ${i + 1} / ${list.length}`); const d = new FormData(); d.set('photo', await shrink(f), 'photo.jpg'); d.set('name', '공간 ' + (h.rooms.length + i + 1)); await call(`/api/houses/${h.id}/rooms`, 'POST', d); } } catch (x) { setErr(say(x)); }
     setUp(''); await reload().catch(() => {});
   }
@@ -184,7 +199,7 @@ export function Maker({ first, ai, base, draws, mine, start }: { first: HouseVie
       <div className="tabs" role="tablist" aria-label="집 짓는 순서">{['공간 사진', '꾸미기', '집들이 열기'].map((t, i) => <button key={t} role="tab" aria-selected={tab === i} onClick={() => { setTab(i); setErr(''); }}>{t}</button>)}</div>
       {err && <p className="err" role="alert">{err}</p>}
       {tab === 0 && <>
-        {h.rooms.length < h.roomsMax && <label className="drop"><b>{up || '집 사진 올리기'}</b><span>방, 마당, 작업실, 좋아하는 구석 어디든 좋아요. {h.taste ? '맛보기는 공간 하나, AI 그림 한 번이에요. 가장 보여 주고 싶은 곳을 골라 주세요' : `사진 한 장이 공간 하나가 되고, ${h.roomsMax - h.rooms.length}개 더 올릴 수 있어요`}</span><input type="file" className="sr" accept="image/*" multiple disabled={!!up} onChange={e => { void add(e.target.files); e.target.value = ''; }} /></label>}
+        {h.rooms.length < h.roomsMax && <Drop title={up || '집 사진 올리기'} off={!!up} many onFiles={f => void add(f)} fail={setErr}>방, 마당, 작업실, 좋아하는 구석 어디든 좋아요. {h.taste ? '맛보기는 공간 하나, AI 그림 한 번이에요. 가장 보여 주고 싶은 곳을 골라 주세요' : `사진 한 장이 공간 하나가 되고, ${h.roomsMax - h.rooms.length}개 더 올릴 수 있어요`}</Drop>}
         <p className="note">공간 전체가 보이게 정면에서 찍은 사진이 가장 잘 나와요. 얼굴, 서류, 택배 송장이 안 보이는지 확인해 주세요. {ai && <>그림을 그리려고 사진을 미국 Anthropic의 AI로 보내요. </>}<Link href="/privacy" target="_blank">사진을 다루는 방법</Link></p>
         {todo.length > 1 && <button className="btn" onClick={drawAll}>공간 {todo.length}개 한꺼번에 그리기</button>}
         {h.rooms.map(r => <RoomCard key={r.id} r={r} ai={ai} max={draws} reload={reload} fail={setErr} keep={keep} />)}
