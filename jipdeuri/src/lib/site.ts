@@ -11,7 +11,7 @@ export const PLANS: Record<PlanId, { name: string; price: number; rooms: number 
 export const SELL = ['home', 'wide'] as const;
 export const onSale = (k: unknown): k is (typeof SELL)[number] => (SELL as readonly unknown[]).includes(k);
 /* 지은 집에 돈을 더 내고 더하는 것. max는 한 집에 담을 수 있는 공간 수예요. */
-export const ADD = { room: 1900, door: 1500, max: 12 };
+export const ADD = { room: 2400, door: 1500, max: 12 };
 /* 처음 산 이용권에 들어 있는 기간과, 그 뒤에 한 번 연장할 때의 값과 기간 */
 export const OPEN_DAYS = 365;
 export const RENEW = { name: '1년 연장', price: 3900, days: 365 };
