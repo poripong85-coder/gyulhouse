@@ -12,9 +12,8 @@ const A = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // 헷갈리는 0 O 1 I L 은 빼
 function fresh() { let s = ''; while (s.length < 12) for (const b of randomBytes(16)) if (b < 248 && s.length < 12) s += A[b % 31]; return s; }
 export const tidy = (v: unknown) => { const s = (typeof v === 'string' ? v : '').slice(0, 60).toUpperCase().replace(/[^A-Z0-9]/g, ''); return s.length === 12 ? s.match(/.{4}/g)!.join('-') : ''; };
 
-export function makeCodes(plan: Item, count: number, amount: number, memo: string) {
-  return tx(() => Array.from({ length: count }, () => { const c = tidy(fresh()); run('INSERT INTO codes(code,plan,amount,memo,created) VALUES(?,?,?,?,?)', c, plan, amount, memo, Date.now()); return c; }));
-}
+export function newCode(plan: Item, amount: number, memo: string) { const c = tidy(fresh()); run('INSERT INTO codes(code,plan,amount,memo,created) VALUES(?,?,?,?,?)', c, plan, amount, memo, Date.now()); return c; }
+export const makeCodes = (plan: Item, count: number, amount: number, memo: string) => tx(() => Array.from({ length: count }, () => newCode(plan, amount, memo)));
 export function voidCode(code: string) { if (!run('UPDATE codes SET void_at=? WHERE code=? AND order_id IS NULL AND void_at IS NULL', Date.now(), code)) throw new Oops(409, '이미 썼거나 막은 이용권이에요.'); }
 
 function find(code: string): Code {

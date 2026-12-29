@@ -17,11 +17,11 @@ function Reset({ by }: { by: object }) {
 }
 export function ResetByEmail() { const [email, setEmail] = useState(''); return <div className="card"><h3>비밀번호를 잊은 고객</h3><label className="f">가입한 이메일<input type="email" value={email} onChange={e => setEmail(e.target.value)} /></label><Reset key={email} by={{ email }} /></div>; }
 /* 통장에 돈이 들어온 걸 눈으로 보고 누르는 버튼 */
-export function BankTools({ id, payer, price, charge, add }: { id: string; payer: string; price: string; charge?: boolean; add?: boolean }) {
-  const what = charge ? 'charge' : add ? 'add' : 'bank';
+export function BankTools({ id, payer, price, charge, add, gift }: { id: string; payer: string; price: string; charge?: boolean; add?: boolean; gift?: boolean }) {
+  const what = charge ? 'charge' : add ? 'add' : gift ? 'gift' : 'bank';
   const [ask, setAsk] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const go = async (d: string) => { setBusy(true); setErr(''); try { await send({ do: d, order: id }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } };
-  return <>{ask ? <div className="note"><p>{ask === what + '-paid' ? `통장에 '${payer}' 이름으로 ${price}이 들어왔나요? 누르면 바로 ${charge ? '충전돼요' : add ? '더한 것을 쓸 수 있어요' : '집 짓기가 열려요'}.` : '이 신청을 지울까요? 입금한 분이 아닌지 통장을 먼저 봐 주세요.'}</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={() => go(ask)}>{ask === what + '-paid' ? '네, 들어왔어요' : '신청 지우기'}</button><button className="btn ghost small" onClick={() => setAsk('')}>닫기</button></div></div> : <div className="row"><button className="btn small" onClick={() => setAsk(what + '-paid')}>입금 확인</button><button className="link" onClick={() => setAsk(what + '-drop')}>신청 지우기</button></div>}{err && <p className="err" role="alert">{err}</p>}</>;
+  return <>{ask ? <div className="note"><p>{ask === what + '-paid' ? `통장에 '${payer}' 이름으로 ${price}이 들어왔나요? 누르면 바로 ${charge ? '충전돼요' : add ? '더한 것을 쓸 수 있어요' : gift ? '고객이 친구에게 보낼 수 있는 선물이 생겨요' : '집 짓기가 열려요'}.` : '이 신청을 지울까요? 입금한 분이 아닌지 통장을 먼저 봐 주세요.'}</p><div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={() => go(ask)}>{ask === what + '-paid' ? '네, 들어왔어요' : '신청 지우기'}</button><button className="btn ghost small" onClick={() => setAsk('')}>닫기</button></div></div> : <div className="row"><button className="btn small" onClick={() => setAsk(what + '-paid')}>입금 확인</button><button className="link" onClick={() => setAsk(what + '-drop')}>신청 지우기</button></div>}{err && <p className="err" role="alert">{err}</p>}</>;
 }
 export function WalletRefund({ user, amount, price }: { user: string; amount: number; price: string }) {
   const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
@@ -37,6 +37,11 @@ export function AddRefund({ id, name, price, bank }: { id: string; name: string;
   const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   if (!ask) return <button className="link" onClick={() => setAsk(true)}>환불하기</button>;
   return <div className="note"><p>{bank ? `먼저 고객 계좌로 ${price}을 직접 보낸 다음 눌러 주세요.` : `카카오페이로 ${price}을 돌려줘요.`} {name}을 거둬요. 이미 그린 공간은 남고, 문 사진은 지워져요. 되돌릴 수 없어요.</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await send({ do: 'add-refund', order: id }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>{bank ? '돌려줬어요' : `${price} 돌려주기`}</button><button className="btn ghost small" onClick={() => setAsk(false)}>닫기</button></div></div>;
+}
+export function GiftRefund({ id, price, waiting }: { id: string; price: string; waiting: boolean }) {
+  const [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  if (!ask) return <button className={waiting ? 'btn small' : 'link'} onClick={() => setAsk(true)}>{waiting ? '환불 끝내기' : '환불하기'}</button>;
+  return <div className="note"><p>먼저 선물을 산 분의 계좌로 {price}을 직접 보낸 다음 눌러 주세요. {waiting ? '번호는 이미 막았어요.' : '선물 번호를 막아서 더는 열 수 없어요.'} 되돌릴 수 없어요.</p>{err && <p className="err" role="alert">{err}</p>}<div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await send({ do: 'gift-refund', order: id }); location.reload(); } catch (x) { setErr(say(x)); setBusy(false); } }}>돌려줬어요</button><button className="btn ghost small" onClick={() => setAsk(false)}>닫기</button></div></div>;
 }
 export function OrderTools({ id, price, code, renew, bank }: { id: string; price: string; code: boolean; renew: boolean; bank: boolean }) {
   const [ask, setAsk] = useState(false), [reason, setReason] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);

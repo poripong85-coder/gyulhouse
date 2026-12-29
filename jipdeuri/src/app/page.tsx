@@ -34,6 +34,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <ul className="plain"><li><b>공간 추가</b> 하나에 {won(ADD.room)}, 모두 {ADD.max}개까지</li><li><b>입구 바꾸기</b> {won(ADD.door)}. 나무 문이나 우리 집 문 사진까지, 바깥 모습도 함께</li></ul>
           <p className="soft" style={{ marginTop: 'auto', paddingTop: 12 }}>한 번만 내고, 저절로 결제되지 않아요.</p></article></div>
       </section>
+      {bankAccount() && <section className="narrow" style={{ maxWidth: 'none' }}><h2>집들이 선물, 뭐 살지 고민된다면</h2><div className="card peel"><p>이사한 친구에게 온라인 집을 선물해 보세요. 한마디를 적은 카드를 카카오톡이나 문자로 보내면, 친구가 열어서 자기 집을 지어요.</p><a className="btn" href="/gift">특별한 집들이 선물하기</a></div></section>}
       <Install />
       <section className="narrow" style={{ maxWidth: 'none' }}><h2>궁금한 점</h2><div>
         <details><summary>우리 집도 귤 하우스처럼 나오나요?</summary><p>귤 하우스는 손으로 다듬은 예시예요. 우리 집은 AI가 사진을 보고 그려서, 사진에 따라 느낌이 다르거나 더 단순할 수 있어요.</p></details>
@@ -46,6 +47,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <details><summary>따로 사는 것도 있나요?</summary><p>네, 원할 때만요. 공간은 하나에 {won(ADD.room)}, 입구 바꾸기는 {won(ADD.door)}이에요. 더하지 않아도 집은 기본 입구와 안내 친구로 완성돼요. 크리스마스 리스나 산타 모자 같은 장식은 원할 때만 <a href="/shop">꾸미기 상점</a>에서 살 수 있어요.</p></details>
         <details><summary>1년이 지나면요?</summary><p>원하면 {won(RENEW.price)}에 1년씩 연장할 수 있어요. 저절로 결제되지 않아요. 연장하지 않으면 손님은 들어올 수 없지만 집은 지워지지 않고, 나중에 연장하면 다시 열려요.</p></details>
         <details><summary>환불할 수 있나요?</summary><p>공간을 그리기 전에는 &lsquo;내 집&rsquo;에서 바로 취소할 수 있어요. 낸 돈은 전액 돌려 드리고, 이용권은 다시 쓸 수 있게 돌아와요. 쓰지 않은 이용권은 산 곳에서 환불받아요.</p></details>
+        {bankAccount() && <details><summary>친구에게 선물할 수 있나요?</summary><p>네, <a href="/gift">집들이 선물하기</a>에서 카드에 한마디를 적고 계좌로 입금하면 선물 링크가 생겨요. 기한은 없고, 친구가 열기 전에는 취소하고 전액 돌려받을 수 있어요.</p></details>}
         <details><summary>더 물어보고 싶어요</summary><p><a href="/ask">문의와 제안</a>에 남겨 주세요. 나와 운영자만 볼 수 있어요.</p></details>
       </div></section>
     </main>

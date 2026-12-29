@@ -20,6 +20,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     {taste ? <p className="note">맛보기로 지은 집에 이어서 지어요. 이미 그린 공간은 그대로 남아요.</p> : homes > 0 && <p className="note">새 집을 따로 지어요. 지금 있는 {homes}채는 그대로 있고, 1년 이용 기간도 집마다 따로예요.</p>}
     {code && useCode}
     {waits.map(w => <BankWait key={w.id} id={w.id} plan={w.plan as PlanId} amount={w.amount} payer={w.payment_key || ''} account={account} contact={CONTACT} />)}
-    {waits.length ? <details><summary>다른 집도 한 채 더 짓기</summary><div className="narrow" style={{ marginTop: 14 }}>{ways}</div></details> : ways}
+    {waits.length ? <details><summary>다른 집도 한 채 더 짓기</summary><div className="narrow" style={{ marginTop: 14 }}>{ways}</div></details> : code ? <details><summary>이용권 없이 직접 신청하기</summary><div className="narrow" style={{ marginTop: 14 }}>{ways}</div></details> : ways}
   </main><Foot /></>;
 }

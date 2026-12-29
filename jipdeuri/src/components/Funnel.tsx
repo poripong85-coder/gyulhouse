@@ -13,6 +13,6 @@ export function Funnel({ days }: { days: number }) {
     <ol className="funnel">{steps.map(([t, n], i) => <li key={t} className={i === worst ? 'worst' : ''}><span className="row between"><span>{t}</span><span><b>{n}명</b>{i > 0 && steps[i - 1][1] > 0 && <span className="soft"> · 앞 단계의 {pct(n, steps[i - 1][1])}%</span>}</span></span><i style={{ width: Math.max(1, n / top * 100) + '%' }} /></li>)}</ol>
     {worst > 0 ? <p className="note"><b>가장 많이 떠난 곳: &lsquo;{steps[worst - 1][0]}&rsquo; 다음</b><br />{steps[worst - 1][1]}명 가운데 {steps[worst - 1][1] - steps[worst][1]}명이 멈췄어요. {steps[worst][2]}</p> : <p className="note">한 단계에 {NEED}명이 모이면 가장 많이 떠난 곳을 알려 드려요. 지금은 사람이 적어서 비율이 크게 흔들려요.</p>}
     {f.from.length > 0 && <p>온 곳: {f.from.map(s => `${FROM[s.src]} ${s.n}`).join(' · ')}</p>}
-    <p>가입 화면: 맛보기로 {f.formTaste} · 이용권으로 {f.formBuy}<br />시안 북스테이 구경 {f.cyan} · 고객 집에 놀러 온 친구 {f.guests}</p>
+    <p>가입 화면: 맛보기로 {f.formTaste} · 이용권으로 {f.formBuy}<br />시안 북스테이 구경 {f.cyan} · 고객 집에 놀러 온 친구 {f.guests}<br />선물하기 화면 {f.gift} · 선물을 받아 본 친구 {f.giftOpen}</p>
     <p className="soft">{f.first ? `방문은 ${f.first}부터 셌어요. ` : '방문은 이 화면이 올라간 뒤부터 세요. '}방문은 하루에 한 번씩 세서 같은 분이 다음 날 오면 또 늘어요. 가입부터는 이 기간에 가입한 분이 지금 어디까지 왔는지예요. 내가 시험하려고 만든 계정도 들어 있어요. 관리자로 들어온 브라우저, 심사용 계정, 시험 결제는 뺐어요.</p></section>;
 }

@@ -2,6 +2,7 @@ import { addPaid, cancelAdd, dropAdd } from '@/lib/adds';
 import { adminLogin, adminLogout, adminReady, makeReset } from '@/lib/auth';
 import { makeCodes, tidy, voidCode } from '@/lib/codes';
 import { one, run } from '@/lib/db';
+import { cancelGift, dropGift, giftPaid } from '@/lib/gifts';
 import { api, body, limit, needAdmin, Oops, text } from '@/lib/http';
 import { bankPaid, cancel, dropBank } from '@/lib/pay';
 import { PLANS, siteUrl, type Item } from '@/lib/site';
@@ -29,6 +30,9 @@ export const POST = api(async req => {
   if (b.do === 'add-paid') { addPaid(String(b.order)); return; }
   if (b.do === 'add-drop') { if (!dropAdd(String(b.order))) throw new Oops(404, '이미 처리한 신청이에요.'); return; }
   if (b.do === 'add-refund') { await cancelAdd(String(b.order)); return; }
+  if (b.do === 'gift-paid') { giftPaid(String(b.order)); return; }
+  if (b.do === 'gift-drop') { if (!dropGift(String(b.order))) throw new Oops(404, '이미 처리한 신청이에요.'); return; }
+  if (b.do === 'gift-refund') { cancelGift(String(b.order)); return; }
   if (b.do === 'charge-paid') { chargePaid(String(b.order)); return; }
   if (b.do === 'charge-drop') { if (!dropCharge(String(b.order))) throw new Oops(404, '이미 처리한 신청이에요.'); return; }
   if (b.do === 'goods-refund') { await refundGood(String(b.user), String(b.item), true); return; }
