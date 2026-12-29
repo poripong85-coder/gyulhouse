@@ -17,10 +17,10 @@ test('방문부터 결제까지 센다', async () => {
     const see = (g, at, ref = '') => g('/api/hit', { at, ref });
     await adm('/api/admin', { do: 'login', password: 'admin-pass-123' }); await k('/api/auth/join', { email: 'k@example.com', name: '심사', password: 'pass-word-1', agree: true });
     for (const g of [a, a, b, bot, adm, k]) assert.equal((await see(g, 'home', g === b ? 'search.naver.com' : '')).s, 200);
-    await see(a, 'join-taste'); await see(a, 'nope'); assert.equal((await fetch(B + '/api/hit', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' })).status, 403);
+    await see(a, 'join-taste'); await see(a, 'nope'); await see(person('Mozilla Safari', '1.1.1.6'), 'cyan', 'l.threads.com'); await see(person('Mozilla Barcelona 400', '1.1.1.7'), 'cyan'); assert.equal((await fetch(B + '/api/hit', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' })).status, 403);
     await a('/api/auth/join', { email: 'a@example.com', name: '모카', password: 'pass-word-1', agree: true });
     const d = new DatabaseSync(path.join(dir, 'jipdeuri.db')), uid = e => d.prepare('SELECT id FROM users WHERE email=?').get(e).id, now = Date.now();
-    assert.deepEqual(d.prepare('SELECT step,src,n FROM hits ORDER BY step,src').all().map(r => Object.values(r).join()), ['home,insta,1', 'home,search,1', 'join-taste,insta,1']);
+    assert.deepEqual(d.prepare('SELECT step,src,n FROM hits ORDER BY step,src').all().map(r => Object.values(r).join()), ['cyan,threads,2', 'home,insta,1', 'home,search,1', 'join-taste,insta,1']);
     const buy = (id, u, m) => d.prepare("INSERT INTO orders(id,user_id,plan,amount,status,method,created,paid_at) VALUES(?,?,'small',19900,'paid',?,?,?)").run(id, u, m, now, now);
     const row = async (t, n) => assert.match((await adm('/admin')).t.replace(/<!-- -->/g, ''), new RegExp(t + '</span><span><b>' + n + '명'));
     buy('o1', uid('a@example.com'), 'kakao-test'); buy('o2', uid('k@example.com'), 'bank'); await row('첫 화면을 봤어요', 2); await row('가입했어요', 1); await row('입금까지 했어요', 0);

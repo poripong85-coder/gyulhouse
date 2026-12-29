@@ -4,12 +4,13 @@ import { all, one, run } from './db';
 /* 손님이 어디까지 왔는지 세요. 화면 이름과 온 곳, 날짜별 숫자만 저장하고 누가 왔는지는 적지 않아요.
    같은 사람이 하루에 여러 번 봐도 한 번으로 치려고, 알아볼 수 없게 섞은 값을 그날 동안만 기억(메모리)에 둬요. */
 export const STEPS = ['home', 'cyan', 'join-taste', 'join-buy', 'join', 'house', 'gift', 'gift-open'] as const;
-export const FROM = { insta: '인스타그램', kakao: '카카오톡', search: '검색', other: '다른 곳', direct: '바로 들어옴' } as const;
+export const FROM = { insta: '인스타그램', threads: '스레드', kakao: '카카오톡', search: '검색', other: '다른 곳', direct: '바로 들어옴' } as const;
 export type From = keyof typeof FROM;
 const g = globalThis as { __hit?: { day: string; salt: string; seen: Set<string> } };
 const dayOf = (t: number) => new Date(t + 9 * 36e5).toISOString().slice(0, 10);
 
 export function source(ref: string, ua: string): From {
+  if (/barcelona/i.test(ua) || /(^|\.)threads\.(com|net)$/.test(ref)) return 'threads';
   if (/instagram/i.test(ua) || /(^|\.)instagram\.com$/.test(ref)) return 'insta';
   if (/kakaotalk/i.test(ua) || /(^|\.)kakao\.com$/.test(ref)) return 'kakao';
   if (/(^|\.)(google|naver|daum|bing)\.[a-z.]+$/.test(ref)) return 'search';
